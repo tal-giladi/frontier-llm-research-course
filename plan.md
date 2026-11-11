@@ -158,7 +158,7 @@ MODEL-SPECIFIC). Running lesson numbers are assigned in `_sidebar.md`.
 - 02.2 R · Profiling a training step — kernel timeline, launch overhead, fusion opportunities, torch.compile, activation memory and memory snapshots, activation checkpointing trade-offs.
 - 02.3 R · Communication and overlap — measuring exposed communication with DDP and FSDP2 on 2–8 GPUs; overlap, bucket sizes, what the profiler shows.
 - 02.4 R · Validating a performance claim — benchmark methodology (warm-up, synchronisation, repeats, variance, representative shapes), then one improvement to Baseline-0 measured end to end.
-- 02.5 R · FlashAttention-2, 3 and 4 — **TODO (added 2026-10-09, not written yet; placeholder page in the sidebar).** What FA-2 (work partitioning, fewer non-matmul FLOPs), FA-3 (Hopper: warp specialisation, async TMA/WGMMA, FP8) and FA-4 (Blackwell) change over FA-1; which one production training uses on which GPU; benchmark on Baseline-0.
+- 02.5 R · FlashAttention-2, 3 and 4 — (written 2026-11-11) what FA-2 (loop order, deferred normalisation, sequence parallelism, split-Q, fewer non-matmul FLOPs), FA-3 (Hopper: warp specialisation, ping-pong, intra-warpgroup overlap, FP8 with block scaling and Hadamard rotation) and FA-4 (Blackwell: software exp2, conditional rescaling, TMEM, 2-CTA backward) change over FA-1; FLOPs vs bytes, exp-vs-matmul time and utilisation per GPU; which kernel PyTorch 2.14/2.15, vLLM 0.33, TorchTitan 0.4 and Megatron-core 0.20 run on A100/H100/B200/consumer GPUs; CPU lab rebuilds the algorithms, GPU part benchmarks the SDPA backends at Baseline-0's and a 4K shape.
 - Project: performance report on Baseline-0 — predicted vs measured step time, explanation of the gap, one validated improvement. Required for all later systems comparisons.
 
 ### Stage B — Architecture questions
@@ -325,8 +325,8 @@ Optional, not a prerequisite for anything. A substantial elective rather than on
 - 21.5 X · Multimodal evaluation — what current benchmarks do and do not measure.
 - Project: a small early-fusion model with a controlled fusion comparison.
 
-**Counts:** 20 core modules with 72 required lessons and 13 extensions, plus the 5-lesson elective
-(85 core + 5 elective = 90 lessons). 20 module projects plus the capstone.
+**Counts:** 20 core modules with 74 required lessons and 13 extensions, plus the 5-lesson elective
+(87 core + 5 elective = 92 lessons; 02.5 and 17.6 added after revision 2.1, 2026-10-09 and 2026-11-11). 20 module projects plus the capstone.
 
 ## 6. Dependencies and permitted orders
 

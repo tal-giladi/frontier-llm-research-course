@@ -173,3 +173,27 @@
   explanation: >-
     The pre-stated rule is met: correct and the interval excludes 1.0. The conclusion stays scoped to
     the measured hardware and shapes; transfer to other scales needs its own arithmetic or measurement.
+
+- id: q10
+  question: >-
+    A team moves its 32K-context training from A100 to B200 and wants the fastest exact attention. A
+    teammate proposes building FlashAttention-3 because "it beat FlashAttention-2 by up to 2x". What
+    is the soundest plan?
+  options:
+    - >-
+      Build FlashAttention-3 for the B200, since its speed-up over FlashAttention-2 carries over to any
+      newer GPU.
+    - >-
+      Check cuDNN (PyTorch's default here) and FlashAttention-4 for correctness, then time both at 32K,
+      interleaved.
+    - >-
+      Keep FlashAttention-2, because it is the only one of the kernels with published end-to-end
+      training results.
+    - >-
+      Switch attention to FP8, since FlashAttention-3 shows FP8 is 2.6x more accurate and nearly twice
+      as fast.
+  correct: 1
+  explanation: >-
+    FlashAttention-3 targets Hopper and does not run on a B200; its 2x was measured against
+    FlashAttention-2 on an H100. On a B200 the candidates are cuDNN, which PyTorch picks by default, and
+    FlashAttention-4, compared at the real shape with a correctness check and a paired interval.

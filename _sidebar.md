@@ -16,7 +16,7 @@
   - [07 · Profiling a training step](lessons/module-02/lesson-02.md)
   - [08 · Communication and overlap](lessons/module-02/lesson-03.md)
   - [09 · Validating a performance claim](lessons/module-02/lesson-04.md)
-  - [10 · FlashAttention-2, 3 and 4 (not written yet)](lessons/module-02/lesson-05.md)
+  - [10 · FlashAttention-2, 3 and 4](lessons/module-02/lesson-05.md)
   - [Module 2 quiz](assessments/module-02-quiz.md)
 
 - Stage B — Architecture questions

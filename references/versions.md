@@ -51,6 +51,9 @@ re-checked when its module is written and pilot-tested.
 | nnsight | 0.7.0 | 2026-05-05 | Module 17 |
 | circuit-tracer | 0.5.0 | 2026-03-29 | Module 17.3 |
 | transformer-engine | 2.18 (re-check when piloted) | — | Module 8.3 main path (NVFP4 / MXFP8 on B200; training needs SM 10.0 / 10.3) |
+| flash-attn (FlashAttention-2) | 2.8.3.post2 | 2026-10-14 | 02.5 reference only (PyTorch's built-in flash backend is FA-2; nothing in the labs installs this) |
+| flash-attn-4 | 4.0.0b39 (pre-release; `pip install flash-attn-4==4.0.0b39`, `[cu13]` extra on CUDA 13) | 2026-11-11 | 02.5 main path, optional `--fa4` arm (H100 or B200) |
+| FlashAttention-3 | no release: build `hopper/` from github.com/Dao-AILab/flash-attention at commit `dceb374126248b17dbfee91c202514f533fd2ec6` (the `flash-attn-3` PyPI name holds only a 0.0.0 placeholder) | — | 02.5 reading only (H100) |
 
 ## Module 10 data and models (checked 2026-10-04)
 
@@ -233,4 +236,5 @@ Qwen/Qwen3-1.7B-Base @ `ea980cb0a6c2ae4b936e82123acc929f1cec04c1`; T4 Qwen/Qwen3
 `da87bfb608c14b7cf20ba1ce41287e8de496c0cd`. Frameworks as read 2026-10-07: Anthropic RSP v3.4 (effective 2026-07-08),
 OpenAI Preparedness Framework v2 (2025-04-15), Google DeepMind FSF v3.1 (2026-04-17).
 - Module 19: no new packages (matplotlib 3.11.2, already pinned, draws the lesson 19.3 figure with the Agg backend). Checked 2026-10-07.
+- Module 2, lesson 02.5 (checked 2026-11-11): torch 2.15.0 was released 2026-10-28; the course stays on 2.14.1. SDPA backend selection read in `aten/src/ATen/native/transformers/cuda/sdp_utils.cpp` at v2.14.1 and v2.15.0 (same logic): default order flash, memory-efficient, math, cuDNN; cuDNN moved first on compute capability 9.x/10.x when the runtime cuDNN > 9.15 (`TORCH_CUDNN_SDPA_DEPRIORITIZED=1` disables); PyPI Linux wheels pin nvidia-cudnn-cu13 9.24.0.43 (2.14.1) and 9.26.0.51 (2.15.0). `torch.nn.attention.activate_flash_attention_impl("FA3" | "FA4")` / `restore_flash_attention_impl()` exist in both (prototype; the FA-4 hook accepts SM 9.x and 10.x, fp16/bf16, no dropout). FlexAttention `kernel_options={"BACKEND": "FLASH"}` is experimental. flash-attn-4 main (commit dceb374): forward SM 8.x–12.x, backward SM 9.x–12.x, FP8 forward only. vLLM 0.33.0 (`fa_utils.get_flash_attn_version`: FA-3 on SM 9.x, FA-4 on SM 10.x, else FA-2; `platforms/cuda.py`: FlashInfer before FLASH_ATTN on SM 10.x causal), TorchTitan 0.4.0 (`tools/utils.get_cuda_flash_attention_impl`: FA-4 on SM ≥ 10.0, FA-3 on 9.x), Megatron-core 0.20.0 (`attention_backend=auto`, `flash_attention_version` 2/3/4). The 02.5 CPU lab needs no new package (torch 2.14.1 CPU float8_e4m3fn casts, NumPy 2.5.3).
 - Module 20: no new packages. `frontierlab.capstone` uses NumPy, SciPy (`scipy.stats.t` for the seed t-interval, already a dependency through `posttrain.arms`), PyYAML and the course loop. Checked 2026-10-07.

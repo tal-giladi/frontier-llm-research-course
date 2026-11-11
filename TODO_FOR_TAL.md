@@ -29,7 +29,7 @@ Plan revision 2 (2026-10-03, after the external review) — new decisions needed
 
 ## Later (2026-10-09)
 
-11. TODO: write lesson 02.5 · FlashAttention-2, 3 and 4 (`lessons/module-02/lesson-05.md` is an empty placeholder in the sidebar, no quiz yet, so the dry-run import will flag it until it is written). Scope in `plan.md` Module 2.
+11. DONE (2026-11-11): lesson 02.5 · FlashAttention-2, 3 and 4 written (lesson, quiz, CPU lab; Module 2 quiz now 10 questions). Not committed. Its GPU part (`labs/module-02/lesson-05/sdpa_backends.py`, H100 or B200) is not run; it belongs in the Module 2 pilot notebook.
 
 ## 2026-11-11 — lesson 17.6 "Editing weights directly" added
 
@@ -38,3 +38,4 @@ Plan revision 2 (2026-10-03, after the external review) — new decisions needed
 - 17.6 is a required lesson (required count 72 -> 73); Module 17 quiz now 10 questions; sidebar running numbers 78-86 -> 79-87.
 - Lab runs on CPU with Qwen3-0.6B (~29 min). Optional Part B (MATH-500 subset on vLLM) needs a GPU and was not run.
 - Academy dry run: 1 problem, pre-existing (02.5 FlashAttention placeholder has no quiz).
+- 02.5 FlashAttention-2/3/4 written 2026-11-11 (CPU lab tested). GPU part `labs/module-02/lesson-05/sdpa_backends.py` not run yet: needs ~10 GPU-minutes on an H100 or B200 (commands in the lab README).

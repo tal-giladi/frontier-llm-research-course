@@ -189,4 +189,4 @@ Run `fn()` `warmup` times, then for each repeat: `sync()`, read `time.perf_count
 
 ## Next
 
-The module project: [Performance report on Baseline-0](../../projects/module-02-performance-report.md). Module 3 then asks how attention should spend KV memory, and measures its decode costs with this lesson's method.
+[02.5 · FlashAttention-2, 3 and 4](lesson-05.md) applies this lesson's method to attention kernels. Then the module project: [Performance report on Baseline-0](../../projects/module-02-performance-report.md).

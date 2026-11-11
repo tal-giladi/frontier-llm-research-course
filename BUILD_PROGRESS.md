@@ -4,7 +4,7 @@ Working file. Not imported into the Academy.
 
 ## Goal
 
-Build the course in `plan.md` (revision 2.1): 20 core modules, 72 required lessons + 13 extensions
+Build the course in `plan.md` (revision 2.1): 20 core modules, 74 required lessons + 13 extensions (72 at revision 2.1, plus 02.5 and 17.6)
 (Module 21 elective comes after the first release), import-ready per
 `C:\Users\TalGiladi\OneDrive\repos\tals-academy\docs\new-course-instructions.md` (binding).
 
@@ -37,7 +37,7 @@ PROJECTED (pending pilot) and the free variants are written after the pilot, per
 - [x] Phase 0: Colab pilot notebooks for Tal (`curriculum/pilots/notebooks/NN_Px.ipynb`, one per pilot in priority order, plus `00_status.ipynb`; built by `build_notebook.py`). 2026-10-08: split from the single `pilot_phase0.ipynb` after Tal's compute units ran out mid-run; every `!python` command goes through `once.py` (skips finished commands, Drive markers in `.done/`/`.failed/`), and `runs/` and `labs/common/data` are symlinked to Drive. Tal has a partial `p1/` folder.
 - [ ] Phase 0: pilot results received (`curriculum/pilots/RESULTS.md`) and projections updated
 - [x] Module 1 — How do we know a change helped? — commit f83216e; dry-run import 0 problems
-- [x] Module 2 — Where does the time go? — commit f83216e; dry-run import 0 problems
+- [x] Module 2 — Where does the time go? — commit f83216e; dry-run import 0 problems; 02.5 FlashAttention-2, 3 and 4 written 2026-11-11 (not committed)
 - [x] Module 3 — How should attention spend KV memory? (sub-agent C, integrated)
 - [x] Module 4 — Does the model use its context? (sub-agent D, integrated)
 - [x] Module 5 — When is sub-quadratic attention worth it? (sub-agent E, integrated)
@@ -78,6 +78,7 @@ PROJECTED (pending pilot) and the free variants are written after the pilot, per
 | 2026-10-04 | RMSNorm keeps float64 as float64 (Module 3 finding); float32/bf16 behaviour unchanged |
 | 2026-10-04 | Optimizer runs go through `frontierlab.optim.train` (wraps the loop); native loop flags in `curriculum/inbox/module-07-loop-changes.md` deferred. Sidebar running numbers reserve 21–27 for Module 6 (7 lessons). |
 | 2026-11-11 | Added lesson 17.6 · Editing weights directly (required, [P]; sidebar 78, later running numbers +1; Module 17 quiz now 10 questions). Source: MIT weight-space-programming post (2026-11-02) checked against its logs (commit 4d09ba6): the 50-pass edit is W0 - 6·u(uᵀW0) on 64 columns per layer (a reversal, not a removal); direction = normalised difference of means of the residual stream over 4 matched pairs (stated in the logs' code). Free CPU lab on Qwen3-0.6B (pinned course model, loops never in practice) measures the mechanism on teacher-forced loops; the published edit is rebuilt and inspected on CPU, MATH-500 only on GPU (not run). Harmless direction only (PUBLISHING_WARNING updated). |
+| 2026-11-11 | Wrote lesson 02.5 · FlashAttention-2, 3 and 4 (required; placeholder replaced, sidebar 10 unchanged; Module 2 quiz now 10 questions; required count 73 -> 74, the 17.6 entry had not counted the 02.5 placeholder). Sources: FA-2 arXiv 2307.08691v1, FA-3 2407.08608v2, FA-4 2603.05451v1; PyTorch v2.15.0/v2.14.1 sdp_utils.cpp (cuDNN first on SM 9.x/10.x with cuDNN > 9.15), vLLM v0.33.0, TorchTitan v0.4.0, Megatron core_v0.20.0. CPU lab `labs/module-02/lesson-05` (fa_lab.py 1.3 s); GPU part `sdpa_backends.py` not run, add to the Module 2 pilot notebook. SGLang's default backend was not verified and is left out. |
 | 2026-10-08 | Module 17 main path needs two environments: circuit-tracer 0.5.0 pins transformers <=4.57.3 (17.3 only, own venv). Plan's RSP v3.0 superseded by v3.4 (2026-07-08); FSF v3.1; Preparedness Framework v2 is current. |
 | 2026-10-07 | `frontierlab.posttrain` hook changes proposed by Modules 13 (`reward_fn`, `eos_id` in `policy.sample`) and 14 (`eval_verifier`, sampler/reward hooks) deferred; Modules 13–14 wrap or patch at run time (`rlscale.runner.patched_loop`, `pipeline/recipe_r.py` own sampler). Revisit if Module 15–16 need them. |
 | 2026-10-07 | Stage D base model proposed: Qwen3-1.7B-Base (`ea980cb`, Apache-2.0), alternative OLMo-2-0425-1B; Stage D RL results carry a random/format-reward control arm (spurious-reward results). Confirmed by Tal 2026-10-07. Module 11 CPU labs use Data-v0 at vocabulary 1,024 (no iso-FLOP minimum at 8,192). Main-path Recipe-R needs the native loop changes from inbox modules 07 and 10 (wrappers cannot be stacked). |

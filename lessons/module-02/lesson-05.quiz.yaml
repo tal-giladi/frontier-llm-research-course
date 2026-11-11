@@ -1,0 +1,81 @@
+- id: q1
+  question: >-
+    A colleague trains on 8× H100 with PyTorch 2.15 from PyPI and calls F.scaled_dot_product_attention
+    with bf16 inputs and head dimension 128. They write "we use FlashAttention-2" in the run card. What
+    should you check before accepting that line?
+  options:
+    - >-
+      Nothing, because the built-in flash backend is FlashAttention-2 and PyTorch always tries it
+      before the others.
+    - >-
+      Whether flash-attn 2.8.3 is installed, because SDPA loads that package when it is present.
+    - >-
+      The kernel names in a profile, because on SM 9.x with a recent cuDNN PyTorch tries cuDNN first.
+    - >-
+      Whether the run uses torch.compile, because only compiled SDPA calls reach a fused kernel.
+  correct: 2
+  explanation: >-
+    PyTorch's default order is flash first, but on compute capability 9.x or 10.x with a runtime cuDNN
+    newer than 9.15 it moves cuDNN attention to the front. Only the profiled kernel names say which
+    backend actually ran.
+
+- id: q2
+  question: >-
+    On a B200 at head dimension 128, each attention score costs 512 matmul FLOPs and one exponential;
+    the tensor cores do 2.25 PFLOP/s and the exponential unit about 4.4 trillion exponentials per
+    second. A team moves to head dimension 64 to save KV memory. What happens to the forward kernel's
+    limit?
+  options:
+    - >-
+      It stays tensor-core-bound, because halving d halves FLOPs and exponentials alike.
+    - >-
+      It becomes exponential-bound, taking about twice the matmul time, so overlap alone cannot hide it.
+    - >-
+      It becomes HBM-bound, because smaller heads lower arithmetic intensity below the ridge point.
+    - >-
+      It becomes shared-memory-bound, because the 2-CTA mode is not available at head dimension 64.
+  correct: 1
+  explanation: >-
+    The exp/matmul time ratio is 2.25e15 / (4·d·4.4e12): 1.0 at d = 128 and 2.0 at d = 64. Halving d
+    halves the matmul FLOPs per score but not the exponentials, so the MUFU sets the speed; this is why
+    FA-4 emulates part of the exponentials on FMA units.
+
+- id: q3
+  question: >-
+    A blog post says a new attention kernel reaches 1.4 PFLOP/s on a B200, close to FlashAttention-4's
+    1,613 TFLOP/s. You find it used causal attention and counted forward FLOPs as 4·N²·d·H without
+    halving. What is the fair comparison?
+  options:
+    - >-
+      About 0.7 PFLOP/s by the FA-4 convention, which halves causal FLOPs, so it is well below FA-4.
+    - >-
+      1.4 PFLOP/s against 1,613, because both papers count the same matmuls in the forward pass.
+    - >-
+      About 2.8 PFLOP/s, because causal kernels skip half the work and should be credited for it.
+    - >-
+      1.4 PFLOP/s against FA-4's backward figure, because causal kernels are limited like a backward.
+  correct: 0
+  explanation: >-
+    The FlashAttention papers divide forward FLOPs by 2 when causal, since about half the scores are
+    never computed. Counting them anyway doubles the reported rate; by the same convention the claim is
+    about 0.7 PFLOP/s, and it still needs equal shapes and an interval before any comparison.
+
+- id: q4
+  question: >-
+    You test FP8 attention for a model with outlier activations. Per-tensor e4m3 scaling gives an output
+    RMSE three times that of bf16 attention. Following the FlashAttention-3 results, which change should
+    you try first?
+  options:
+    - >-
+      Per-block scales for Q, K and V, since one scale per tensor is set by the single largest outlier.
+    - >-
+      Keeping the softmax statistics in FP16 instead of FP32, to match the FP8 baseline's precision.
+    - >-
+      Switching from e4m3 to e5m2, since a wider exponent range removes the outlier problem.
+    - >-
+      Multiplying Q and K by a random Hadamard rotation before quantising, which leaves QKᵀ unchanged.
+  correct: 3
+  explanation: >-
+    In FA-3's Table 3, removing block quantisation barely changed the error (9.3e-3 vs 9.1e-3), while
+    removing incoherent processing brought it back to the baseline's 2.4e-2. The orthogonal rotation
+    spreads outliers across all channels; (QM)(KM)ᵀ = QKᵀ, so the output is unchanged in exact arithmetic.
