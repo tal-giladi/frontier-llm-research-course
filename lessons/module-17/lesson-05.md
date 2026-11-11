@@ -157,4 +157,4 @@ IN.experiment(model, tok, layer=18, alphas=[2.0, 4.0])                 # concept
 
 ## Next
 
-The [Module 17 project](../../projects/module-17-causal-claim.md) puts the module together: one supported causal claim about an open model's behaviour, with controls, held-out tests and a limitations section. Module 18 then uses these tools on model organisms of misalignment and on Module 16's agent traces.
+[17.6 · Editing weights directly](lesson-06.md) turns lesson 17.4's directions into permanent weight edits. The [Module 17 project](../../projects/module-17-causal-claim.md) puts the module together: one supported causal claim about an open model's behaviour, with controls, held-out tests and a limitations section. Module 18 then uses these tools on model organisms of misalignment and on Module 16's agent traces.

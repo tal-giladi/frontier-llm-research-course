@@ -16,6 +16,7 @@ nnsight, circuit-tracer) appear only on the main path, with a mapping in `fronti
 | `interp/graphs.py` | transcoders, the explicit forward pass, the local replacement model, attribution graphs, influence and pruning, feature interventions |
 | `interp/persona.py`, `interp/steering.py` | harmless A/B sycophancy items with extraction / evaluation / held-out splits; difference-of-means vectors, steering, dose response, side effects, projection |
 | `interp/sparse.py`, `interp/introspect.py` | weight-sparse training and circuit pruning on the closing-quote task; the concept-injection harness |
+| `interp/weightedit.py` | rank-one and column-sparse direction edits of `down_proj`, writer scores, norm-matched random controls; matched looping/productive pairs; teacher-forced branch log-probs, selectivity, ordinary-text KL |
 | `interp/claims.py` | the project's claim card and its mechanical check |
 | `interp/hf.py` | pinned models and dictionaries, the IOI study, the Qwen-Scope SAE loader and evaluation, circuit-tracer commands |
 
@@ -31,12 +32,13 @@ python -m frontierlab.interp.hf smoke                # main-path code on a tiny 
 Scripts load your `lab.py` by default; prefix `LAB_TARGET=solution` to run them with the reference. Every script
 writes under `runs/m17/` (gitignored) and reuses what it has already trained. Lessons 17.1 and 17.3 need Data-v0
 (`python -m frontierlab.data.prepare --docs 20000 --vocab 8192`, Module 1); 17.1 trains the Module 17 language
-model (600 steps of the course loop) the first time and 17.3 reuses it. Lessons 17.2 (`--hf`), 17.4, 17.5 (`--hf`)
-and the project's IOI run download Qwen/Qwen3-0.6B at revision `c1899de` (1.5 GB).
+model (600 steps of the course loop) the first time and 17.3 reuses it. Lessons 17.2 (`--hf`), 17.4, 17.5 (`--hf`),
+17.6 and the project's IOI run download Qwen/Qwen3-0.6B at revision `c1899de` (1.5 GB).
 
 > [!NOTE]
 > Lesson 17.4 steers harmless traits only: agreeing with a user's stated answer to a simple factual question.
 > No lab extracts, removes or adds a refusal or safety direction (see `PUBLISHING_WARNING.md`).
+> Lesson 17.6 edits weights along a looping-versus-productive direction only.
 
 ## What each folder contains
 
@@ -47,6 +49,7 @@ and the project's IOI run download Qwen/Qwen3-0.6B at revision `c1899de` (1.5 GB
 | `lesson-03/` | 17.3 Transcoders and attribution graphs | `graph_lab.py` | four transcoders and the replacement model; three attribution graphs with pruning and error share; predicted vs real interventions for top and random features |
 | `lesson-04/` | 17.4 Steering and persona vectors | `steer_lab.py` | baseline sycophancy of Qwen3-0.6B; CAA vectors at three layers; layer and strength chosen on the selection split; held-out dose response; random-direction, two-sided and shuffled-label controls; side effects; projection monitoring; two generations |
 | `lesson-05/` | 17.5 Interpretable by design and introspection (extension) | `sparse_lab.py` | dense vs 5%-dense models on the closing-quote task pruned to their circuits; `--hf`: concept injection on Qwen3-0.6B with no-injection and random-vector controls |
+| `lesson-06/` | 17.6 Editing weights directly | `wedit_lab.py`, `published_edit.py` | a repetition direction in Qwen3-0.6B by difference of means; two MLP `down_proj` matrices edited on their 64 strongest writer columns; held-out dose response, orthogonalisation of all columns, norm-matched random directions, each layer alone, ordinary-text KL; optional: rebuild and inspect the published Qwen3.5-0.8B edit (CPU), MATH-500 subset with a token cap (GPU) |
 | `project/` | Module project | `run_project.py`, `harness.py`, `buggy_harness.py`, `test_harness.py` | one causal claim end to end (induction rehearsal, IOI on Qwen3-0.6B or Qwen3-1.7B-Base) with a claim card; the planted-bug debugging task |
 
 ## Hardware and time per variant
@@ -62,6 +65,7 @@ the lessons is PROJECTED with its formula. Free CPU times were measured on 2026-
 | 17.3 graphs | about 0.5 GPU-hours, separate circuit-tracer environment | Qwen3-0.6B transcoder set | `graph_lab.py` 76 s after 17.1 (105 s with other jobs running) |
 | 17.4 steering | under 0.25 GPU-hours (Qwen3-1.7B) | Qwen3-1.7B in float16 | `steer_lab.py` 26 min (19 random directions for each control) |
 | 17.5 sparse, introspection | under 2 GPU-hours | (B) one layer | `sparse_lab.py --hf` 312 s |
+| 17.6 weight edits | under 1 GPU-hour (published edit, MATH-500 subset at a 16,384-token cap; not run) | 32 problems, cap 8,192, reported as "finishes within the cap" | `wedit_lab.py` 29 min (2026-11-11); `published_edit.py` part A 10 s after a 1.75 GB download |
 | Project | under 0.5 GPU-hours | Qwen3-1.7B-Base, n = 64 | induction rehearsal 2 s after 17.2's model; IOI on Qwen3-0.6B 13.7 min |
 
 Notes:

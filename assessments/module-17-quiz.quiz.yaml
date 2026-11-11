@@ -197,3 +197,27 @@
   explanation: >-
     Picking the best of several options on the data you report on inflates the result, the same mistake as
     tuning on the test set. Selection and evaluation need separate splits.
+
+- id: q10
+  question: >-
+    An LLM editor reports that subtracting a "loop direction" from 128 MLP columns raised a small reasoning
+    model's practice accuracy from 10.6% to 60.4% on 1,152 fresh problems, with 579 rescues and 5
+    regressions. A norm-matched random edit gained +1.6 points. What should you ask for before calling the
+    edit a better way to improve the model?
+  options:
+    - >-
+      The same comparison against cheaper fixes for looping, such as decoding changes or a larger token
+      budget, on the same problems.
+    - >-
+      More random directions, because one random control cannot rule out that the 64 columns per layer were
+      chosen by chance.
+    - >-
+      A larger confirmation set, because 1,152 problems are too few to separate 60.4% from 10.6% with
+      any confidence.
+    - >-
+      Evidence that the edit changed fewer weights than a LoRA adapter would, since parameter count decides
+      which method is better.
+  correct: 0
+  explanation: >-
+    The edit beats the unedited model by a wide margin, so precision is not the issue. A claim that it is a
+    better route needs the alternatives that fix the same failure, run on the same problems.

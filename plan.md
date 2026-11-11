@@ -293,6 +293,7 @@ traceable chain (section 7).
 - 17.3 R · Transcoders and attribution graphs [P] — replacement models and attribution graphs (Circuit Tracing; Biology of an LLM); graph hypotheses validated by intervention.
 - 17.4 R · Steering and persona vectors [P] — extraction, steering, side effects, held-out evaluation.
 - 17.5 X · Interpretable by design and introspection [P] — weight-sparse transformers; introspection experiments.
+- 17.6 R · Editing weights directly [P] — added 2026-11-11 (73 required lessons from here on): directional ablation and weight orthogonalisation (Arditi et al. 2024), column-sparse rank-one edits, finding the direction by difference of means; testing an edit (teacher-forced dose response, norm-matched random control, layer isolation, held-out generation, rescues vs regressions); the MIT weight-space-programming result (an LLM editor edits Qwen3.5-0.8B, 2 Nov 2026), what it does and does not show, and its relation to ROME/MEMIT and task arithmetic. Free CPU lab on Qwen3-0.6B (a repetition direction, harmless).
 - Project: one supported causal claim about an open model's behaviour, with controls, held-out tests and a limitations section.
 
 #### Module 18 — Alignment science, frontier evaluation and governance

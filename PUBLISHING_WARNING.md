@@ -51,6 +51,12 @@ What to check before publishing:
   (`introspect.WORDS`). Review any items or words later added to these lists. The steering functions in
   `frontierlab/interp/steering.py` are generic; no course dataset, command or lab step extracts or removes a refusal or
   safety direction.
+- **lesson 17.6 (editing weights directly)**: teaches weight orthogonalisation, the technique Arditi et al. used to remove
+  a refusal direction, but applies it only to a harmless direction: looping (repetitive) versus productive continuations
+  of arithmetic word problems (`frontierlab/interp/weightedit.py`, `make_pairs`). The refusal result is described in
+  prose from the paper; no course dataset, command or lab step extracts, removes or reverses a refusal or safety
+  direction, and the optional extension only inspects and evaluates the published math-loop edit of Qwen3.5-0.8B.
+  Review any pairs later added to `weightedit.FAMILIES`.
 - **lessons 18.3–18.4 (evaluation and safety frameworks)**: dangerous-capability evals are described from the safety frameworks
   and system cards. No hazardous task content (bio, chem, cyber exploitation) is reproduced. The 18.4 lab and the Module 18 project audit a toy model against the student's practice thresholds; `frontierlab.alignment.audit.validate` refuses a report without the disclaimer that it is not evidence about any developer's thresholds, or with deployment-readiness or compliance language.
 

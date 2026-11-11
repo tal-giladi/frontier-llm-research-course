@@ -1,0 +1,88 @@
+- id: q1
+  question: >-
+    You apply W' = W − α û(ûᵀW) to 64 columns of one MLP down_proj with α = 6, as in the published
+    Qwen3.5-0.8B edit. A colleague calls it "removing the loop direction". What does it do to each edited
+    column's component along û?
+  options:
+    - >-
+      It sets the component to zero, exactly as α = 1 would, because the projection removes it whatever
+      the value of α.
+    - >-
+      It multiplies the component by −5, so those neurons now write against the loop direction, five times
+      as strongly as they wrote along it.
+    - >-
+      It multiplies the whole column by 1 − 6 = −5, so the neurons reverse every direction they write,
+      not only the loop direction.
+    - >-
+      It shrinks the component to one sixth of its value, because α divides the projection of the column
+      onto the direction.
+  correct: 1
+  explanation: >-
+    The component along û becomes (1 − α) times its old value: 0 at α = 1 (removal), −1 at α = 2
+    (reflection), −5 at α = 6. Components orthogonal to û are untouched, so it is not a column-wide sign flip.
+
+- id: q2
+  question: >-
+    Your weight edit lowers the teacher-forced log-prob of held-out looping continuations by 0.10 nats per
+    token and of productive continuations by 0.01. What is the most informative next control?
+  options:
+    - >-
+      Repeat the same measurement on the extraction pairs, to confirm the effect is as large on the text the
+      direction was computed from.
+    - >-
+      Raise α until the looping log-prob falls by a full nat per token, so the effect is too large to be noise.
+    - >-
+      Edit the same columns along random directions orthogonal to û with the same change norm, and compare
+      the selectivity.
+    - >-
+      Edit all columns of the matrix instead of 64, since a whole-matrix edit is the standard form of weight
+      orthogonalisation.
+  correct: 2
+  explanation: >-
+    A matched random edit separates "this direction matters" from "perturbing these neurons by this much
+    hurts repetitive text". Extraction-set results are biased, and a bigger α only shows that damage grows.
+
+- id: q3
+  question: >-
+    An edited model scores 48.1% on MATH-500 against 7.9% for the original, with the share of answers cut at
+    the 32,768-token limit falling from 93% to 33%. The only comparison is the unedited model. Which claim
+    does this support?
+  options:
+    - >-
+      The edit removes an obstacle that kept most answers from finishing; it was not compared with cheaper
+      fixes such as decoding changes.
+    - >-
+      The edit taught the model mathematics it did not know, because accuracy rose six-fold on problems the
+      editor never saw.
+    - >-
+      Weight editing by an LLM outperforms fine-tuning for reasoning, because it changed 0.016% of the
+      weights and still gained 40 points.
+    - >-
+      The gain is an artefact of the grader, because answers that finish are always graded more leniently
+      than answers that are cut off.
+  correct: 0
+  explanation: >-
+    Almost all rescues were answers that used to hit the limit, and a model that rarely loops (Gemma 3 270M)
+    gained nothing. Without decoding, budget or fine-tuning baselines the claim stops at "removes an obstacle".
+
+- id: q4
+  question: >-
+    Arditi et al. orthogonalise every matrix that writes into the residual stream. You orthogonalise only the
+    down_proj of two layers against û. What remains true after your edit?
+  options:
+    - >-
+      No component of the model can write along û any more, because the residual stream is a sum of all
+      writes and two of them are now zero.
+    - >-
+      The residual stream at every later layer has no component along û, because the edited MLPs remove
+      what earlier layers wrote.
+    - >-
+      Nothing changes at inference, because weight orthogonalisation is only equivalent to ablation when
+      every layer is edited.
+    - >-
+      Those two MLPs can no longer write along û for any token, but embeddings, attention and other MLPs
+      still can, so the stream may still carry û.
+  correct: 3
+  explanation: >-
+    Orthogonalising W makes ûᵀW = 0, so that matrix's output has no û component for any input. It does
+    not subtract what other components write; that needs every writer edited, as in Arditi et al.

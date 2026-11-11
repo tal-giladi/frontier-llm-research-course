@@ -180,4 +180,4 @@ Clone the activation, then add `alpha * vec` to `y[:, start:]`. `vec` has shape 
 
 ## Next
 
-[17.5 · Interpretable by design and introspection](lesson-05.md) (extension), or go straight to the [Module 17 project](../../projects/module-17-causal-claim.md).
+[17.5 · Interpretable by design and introspection](lesson-05.md) (extension), then [17.6 · Editing weights directly](lesson-06.md), which makes a direction edit permanent in the weights, and the [Module 17 project](../../projects/module-17-causal-claim.md).

@@ -30,3 +30,11 @@ Plan revision 2 (2026-10-03, after the external review) — new decisions needed
 ## Later (2026-10-09)
 
 11. TODO: write lesson 02.5 · FlashAttention-2, 3 and 4 (`lessons/module-02/lesson-05.md` is an empty placeholder in the sidebar, no quiz yet, so the dry-run import will flag it until it is written). Scope in `plan.md` Module 2.
+
+## 2026-11-11 — lesson 17.6 "Editing weights directly" added
+
+- Source: MIT CSAIL "Sparks of Weight-Space Programming" (2 Nov 2026), its logs (commit 4d09ba6) and an unreviewed aiXiv replication draft; prior work Arditi et al., ROME, MEMIT, task arithmetic.
+- Correction to the chat summary: the final edit does not just remove the loop direction; it is W0 - 6*u(u^T W0) on 64 columns per layer, which reverses and amplifies it (component becomes -5x).
+- 17.6 is a required lesson (required count 72 -> 73); Module 17 quiz now 10 questions; sidebar running numbers 78-86 -> 79-87.
+- Lab runs on CPU with Qwen3-0.6B (~29 min). Optional Part B (MATH-500 subset on vLLM) needs a GPU and was not run.
+- Academy dry run: 1 problem, pre-existing (02.5 FlashAttention placeholder has no quiz).

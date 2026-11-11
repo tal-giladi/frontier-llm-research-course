@@ -130,12 +130,15 @@ Full SHA-256 values: `labs/common/frontierlab/pipeline/hf_stages.py`, `DATA`.
 
 | Item | Revision | Licence | Used in |
 |---|---|---|---|
-| Qwen/Qwen3-0.6B (free-CPU open model; post-trained, hybrid thinking) | `c1899de289a04d12100db370d81485cdf75e47ca` (as Module 10) | Apache-2.0 | 17.2, 17.4, 17.5, project (free CPU) |
+| Qwen/Qwen3-0.6B (free-CPU open model; post-trained, hybrid thinking) | `c1899de289a04d12100db370d81485cdf75e47ca` (as Module 10) | Apache-2.0 | 17.2, 17.4, 17.5, 17.6, project (free CPU) |
 | Qwen/Qwen3-1.7B-Base | `ea980cb0a6c2ae4b936e82123acc929f1cec04c1` (as Module 12) | Apache-2.0 | 17.1, 17.2, project main path |
 | Qwen/Qwen3-1.7B (post-trained) | `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` (as Module 13) | Apache-2.0 | 17.3, 17.4, 17.5 main path |
 | Qwen/SAE-Res-Qwen3-1.7B-Base-W32K-L0_50 (Qwen-Scope TopK SAEs, 32,768 latents, k = 50, residual stream after each of the 28 layers; SAELens release `qwen-scope-3-1.7b-base-w32k-l50`, ids `layer0`..`layer27`) | `ce1a79d9c5163932d65c417380e53230e1086370` | Qwen licence (`license: other`, with a use-restriction clause; read it) | 17.1 main path |
 | mwhanna/qwen3-1.7b-transcoders-lowl0 (per-layer transcoders for Qwen/Qwen3-1.7B, not -Base; `mlp.hook_in` -> `mlp.hook_out`) | `9c1b17dfb156d82162ccd2cb7f047ac7f3d3585d` | MIT | 17.3 main path |
 | mwhanna/qwen3-0.6b-transcoders-lowl0 | pin at the pilot | MIT (check) | 17.3 T4 |
+| Qwen/Qwen3.5-0.8B (base of the published edit; text model of the multimodal release, 24 layers, hybrid Gated DeltaNet + gated attention; checked 2026-11-11) | `2fc06364715b967f1860aea9cf38778875588b17` (current main) | Apache-2.0 | 17.6 extension |
+| RikiyaT/Qwen3.5-0.8B-weight-space-programming (the published 50-pass edit; checked 2026-11-11) | `d1671a178705bcab7644806d23c535517f35723b` | Apache-2.0 | 17.6 extension (GPU) |
+| github.com/RikiyaT/lm_understand-logs (Experiment 8 logs, `exp8_math/runs/p50c/edit`, `code/apply_edit.py`; checked 2026-11-11) | `4d09ba6d6a7e891dd8063974dfe81b3d78e3494f` | logs and data CC BY 4.0, scripts MIT | 17.6 extension |
 
 Tool compatibility (from the packages' metadata, 2026-10-07): sae-lens 6.53.0 requires `transformer-lens>=2.16.1,<4.0.0`;
 transformer-lens 4.0.0 requires `transformers>=5.9.0` and removed `HookedTransformer.from_pretrained` (use

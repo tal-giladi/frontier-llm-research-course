@@ -359,3 +359,58 @@ def test_claim_card_checks():
     bad = CL.ClaimCard("c", "m", "i", 0.8, (0.6, 0.9), "random components", 0.2, 9, 0.1, (-0.1, 0.3), "", 0.2, ["one"])
     probs = CL.check(bad)
     assert len(probs) >= 5
+
+
+# ------------------------------------------------------------------------------------ weight editing (17.6)
+
+def test_weight_orthogonalisation_equals_activation_projection():
+    from frontierlab.interp import weightedit as WE
+    model, _ = hf_tiny()
+    model = model.double()
+    torch.manual_seed(0)
+    ids = torch.randint(2, 512, (2, 9))
+    u = torch.randn(64, dtype=torch.float64)
+    uu = u / u.norm()
+    _, a0 = HK.capture(model, ids, ["mlp_out.1"])
+    W = WE.down_proj(model, 1).weight.data
+    with WE.edited(model, {1: WE.ablate_direction(W, u, 1.0)}):
+        _, a1 = HK.capture(model, ids, ["mlp_out.1"])
+    proj = a0["mlp_out.1"] - (a0["mlp_out.1"] @ uu)[..., None] * uu
+    assert torch.allclose(a1["mlp_out.1"], proj, atol=1e-10)      # the weight edit = projecting every token
+    assert float((a1["mlp_out.1"] @ uu).abs().max()) < 1e-10
+    assert torch.equal(WE.down_proj(model, 1).weight.data, W)     # restored after the context
+
+
+def test_column_edit_alpha_and_controls():
+    from frontierlab.interp import weightedit as WE
+    torch.manual_seed(1)
+    W, u = torch.randn(32, 50, dtype=torch.float64), torch.randn(32, dtype=torch.float64)
+    cols = [0, 5, 9]
+    out = WE.ablate_columns(W, u, cols, 6.0)
+    uu = WE.unit(u)
+    assert torch.allclose(uu @ out[:, cols], -5 * (uu @ W[:, cols]))
+    assert torch.equal(out[:, 1:5], W[:, 1:5])
+    r = WE.random_orthogonal(u, 5, seed=0)
+    assert torch.allclose(r @ uu, torch.zeros(5, dtype=torch.float64), atol=1e-12)
+    assert torch.allclose(r.norm(dim=1), torch.ones(5, dtype=torch.float64))
+    al = WE.matched_alpha(W, u, r[0], cols, 6.0)
+    assert abs(float((WE.ablate_columns(W, r[0], cols, al) - W).norm()) - float((out - W).norm())) < 1e-9
+    s = WE.writer_scores(W, u, torch.ones(50, dtype=torch.float64))
+    assert torch.allclose(s, uu @ W)
+
+
+def test_repetition_pairs_and_branch_logprob_padding():
+    from frontierlab.interp import weightedit as WE
+    ex, he = WE.make_pairs("extract", 6), WE.make_pairs("heldout", 6)
+    assert {p["question"] for p in ex}.isdisjoint({p["question"] for p in he})
+    assert all(p["productive"] != p["repetitive"] for p in ex)
+    assert WE.make_pairs("extract", 6) == ex                       # fixed by the split's seed
+    model, tok = hf_tiny()
+    enc = WE.encode_pairs(tok, ex)
+    assert all(len(e["productive"]) == len(e["repetitive"]) == e["start"] + e["n"] for e in enc)
+    batched = WE.branch_logprob(model, enc, "repetitive", batch=6)
+    single = WE.branch_logprob(model, enc, "repetitive", batch=1)
+    assert np.allclose(batched, single, atol=1e-4)
+    res, act = WE.branch_means(model, enc, "productive", [0, 2])
+    assert res[2].shape == (6, 64) and act[0].shape == (6, 128)
+    assert HK.n_hooks(model) == 0
