@@ -19,7 +19,11 @@ sources:
     url: https://arxiv.org/abs/2501.12326
   - title: "UI-TARS-2 Technical Report: Advancing GUI Agent with Multi-Turn Reinforcement Learning (abstract: OSWorld 47.5)"
     url: https://arxiv.org/abs/2509.02544
-last_verified: "2026-10-07"
+  - title: "OpenAI, Introducing GPT-5.5 (2026-04-23: OSWorld-Verified 78.7% for GPT-5.5, 78.0% for Claude Opus 4.7)"
+    url: https://openai.com/index/introducing-gpt-5-5/
+  - title: "Yuan, Zhou, Xiong et al., OSWorld 2.0: Benchmarking Computer Use Agents on Long-Horizon Real-World Tasks (2026-06-28; 108 tasks, 500-step limit)"
+    url: https://arxiv.org/abs/2606.29537
+last_verified: "2026-11-30"
 ---
 
 # 16.5 · Computer-use agents
@@ -55,6 +59,12 @@ The July 2025 revision (company blog) repaired the benchmark in four categories:
 UI-TARS (Qin et al., January 2025) is a "native" agent: one model maps screenshots to keyboard and mouse actions, instead of a general model wrapped in hand-written prompts. It combines large-scale GUI screenshot data for perception, a unified action space across platforms, "System-2" reasoning, and iterative training on reflective online traces collected on many virtual machines. It reports 24.6 on OSWorld with 50 steps and 22.7 with 15 steps, against 22.0 and 14.9 for Claude in the same comparison (abstract; PUBLICLY DOCUMENTED, (company claim)). The 15/50 pair is the useful part for this lesson: the step budget is part of the result.
 
 UI-TARS-2 (September 2025) adds a data flywheel, "a stabilized multi-turn RL framework" (lesson 16.3's problems at GUI scale) and a unified sandbox, and reports 47.5 on OSWorld, 50.6 on WindowsAgentArena and 73.3 on AndroidWorld (abstract; (company claim)). The abstract does not say which OSWorld version or step budget produced 47.5. Find it in the report before comparing it with anything.
+
+### Update (Nov 2026): past the human figure, and OSWorld 2.0
+
+The numbers above are from 2024–2025, and frontier scores have since moved past the human figure. OpenAI's GPT-5.5 announcement (2026-04-23) reports 78.7% on OSWorld-Verified for GPT-5.5 and 78.0% for Claude Opus 4.7, above the 72.36% human figure of the original paper ((company claim); find the step budget and harness for each number before comparing them, as this lesson's checklist requires). Two cautions follow from this lesson. The human figure was measured on the original OSWorld, not on OSWorld-Verified's repaired tasks, so "superhuman" compares two different versions. And near the top, the FAIL floor, checker false rejects and environment errors are each a large share of the remaining gap.
+
+XLANG's answer is a new benchmark, not a repair. OSWorld 2.0 (arXiv 2606.29537, June 2026; the original OSWorld site now points to it) has 108 long-horizon workflows that take skilled people a median of about 1.6 hours; tasks need an average of 318 tool calls against about 30 in OSWorld; the primary metric is binary completion within 500 steps, with a partial score from checkpoints (27.25 per task on average) as a second metric. The best result in the paper is Claude Opus 4.8 with maximum thinking: 20.6% completed, 54.8% partial score; GPT-5.5 is near 13–14% at far fewer output tokens (PUBLICLY DOCUMENTED, authors' runs). Token use per task (about 39K to 244K output tokens in the paper) now belongs in the reported setting, next to the step budget.
 
 ### What an evaluation of a computer-use agent must state
 
@@ -100,6 +110,7 @@ The lab's script fills an OSWorld-shaped task list (369 tasks, 30 infeasible, te
 - **Execution-based checking of the final state: ESTABLISHED** for computer-use benchmarks (OSWorld section 2.2.3; PUBLICLY DOCUMENTED).
 - **Benchmarks of live software decay and need repair: PUBLICLY DOCUMENTED** (OSWorld-Verified, company blog).
 - **Native screenshot-to-action models trained with online traces and multi-turn RL: PROMISING** (UI-TARS, UI-TARS-2; one lab, (company claim) numbers).
+- **Update (Nov 2026): OSWorld-Verified is near saturation and OSWorld 2.0 is its successor: PUBLICLY DOCUMENTED** (OpenAI's GPT-5.5 announcement, company claims; the OSWorld 2.0 paper). Whether partial-credit scoring on long workflows ranks agents more stably than binary success is not yet shown by anyone outside the benchmark's authors.
 - **Step budget and infeasible-task rule change scores and rankings: PUBLICLY DOCUMENTED** for the budget (UI-TARS's two numbers); INFERENCE for the FAIL floor, from OSWorld's reward rule.
 - **Course measurement (simulated, 2026-10-07):** on the simulated task list, agent B ranked above agent A at 15 steps (0.244 against 0.214), entirely through infeasible tasks (0.533 against 0.200 there; 0.218 against 0.215 on feasible tasks). A ranked above B at 50 steps on feasible tasks (0.316 against 0.271). The always-FAIL agent scored 0.081. These are properties of the simulation, not of any real agent.
 
@@ -150,6 +161,8 @@ Measured 2026-10-07, 1 s. At 15 steps: agent A 0.214 (Wilson [0.175, 0.259], app
 - XLANG Lab, *Introducing OSWorld-Verified*, 2025-07-28. https://xlang.ai/blog/osworld-verified
 - Y. Qin et al., *UI-TARS: Pioneering Automated GUI Interaction with Native Agents*, 2025. https://arxiv.org/abs/2501.12326
 - H. Wang et al., *UI-TARS-2 Technical Report: Advancing GUI Agent with Multi-Turn Reinforcement Learning*, 2025. https://arxiv.org/abs/2509.02544
+- OpenAI, *Introducing GPT-5.5*, 2026-04-23 (OSWorld-Verified table). https://openai.com/index/introducing-gpt-5-5/
+- M. Yuan, Z. Zhou, X. Xiong et al., *OSWorld 2.0: Benchmarking Computer Use Agents on Long-Horizon Real-World Tasks*, 2026. https://arxiv.org/abs/2606.29537
 
 ## Next
 

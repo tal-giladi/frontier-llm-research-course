@@ -21,7 +21,9 @@ sources:
     url: https://arxiv.org/abs/2305.16264
   - title: "HuggingFaceFW/fineweb-edu-llama3-annotations (the annotation dataset)"
     url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu-llama3-annotations
-last_verified: "2026-10-04"
+  - title: "Team Olmo, Olmo 3 (section 3.4.4 and appendix A.2: quality-aware upsampling, 7x cap)"
+    url: https://arxiv.org/abs/2512.13961
+last_verified: "2026-11-30"
 ---
 
 # 10.2 · Model-based quality filtering
@@ -43,6 +45,8 @@ A filter decides most of what a model reads. It is also easy to evaluate badly. 
 **Nemotron-CC** (sections 2.1–2.2; PUBLICLY DOCUMENTED). Three classifiers "each of which has different high-quality preferences": one trained on Mistral 8x22B-instruct annotations, one on Nemotron-340B-instruct annotations, and the DCLM fastText classifier, combined by taking the **maximum** score, then split into 20 buckets of about 5% of documents each. The paper's motivation is the cost of aggressive filtering: FineWeb-Edu and DCLM "remove around 90% of the data", and both "contain around 80% near-duplicates (1T and 0.2T unique tokens, respectively)", so training on them "for many trillions of tokens implies seeing essentially the same samples many times", with diminishing returns after about four epochs (Muennighoff et al.). The results: at 1T tokens an 8B model on a high-quality subset improves MMLU by 5.6 over DCLM; the full 6.3T-token dataset (4.4T unique real tokens plus 1.9T synthetic) "matches DCLM on MMLU" with "four times more unique real tokens"; and an 8B model trained for 15T tokens, 7.2T of them from Nemotron-CC, beats Llama 3.1 8B by 5 MMLU points.
 
 Read the last result carefully. It compares with Llama 3.1 8B, a different recipe, not with a DCLM-only run at 15T. That aggressive filtering loses at long horizons is the paper's argument from unique-token counts plus the repetition result, not an ablation at 15T (the 15T comparison: company claim; the mechanism: INFERENCE, plausible).
+
+**Update (checked 2026-11-30): quality-aware upsampling in Olmo 3.** Olmo 3 (December 2025; PUBLICLY DOCUMENTED, section 3.4.4 and appendix A.2) replaces a hard threshold with a per-topic *upsampling curve*. Web pages are grouped into 24 WebOrganizer topics and 20 quality buckets of 5 percentiles each (480 subsets). Each topic gets a curve from quality percentile to an upsampling factor. The curve's integral is fixed by the topic's share and the token target, and its maximum is capped at 7 repetitions, a cap the report calls empirically determined. In the report's example, the bottom 40% is dropped and the top 5% is repeated 7 times. That is this lesson's trade-off made explicit: the threshold decides how much to keep, the repetition cap decides how far the best pages can be reused. The cap sits above the four-epoch point of Muennighoff et al. (MODEL-SPECIFIC; one lab's choice for a 6T-token mix).
 
 ### The classifier, written out
 
@@ -108,6 +112,7 @@ The subset is an ordinary source folder (Data-v0 layout, provenance of the paren
 - **Which labeller and which threshold: MODEL-SPECIFIC.** Each report chose its labels and threshold by its own evaluations; the choices do not transfer automatically to another tokenizer, model size or benchmark set.
 - **Aggressive filtering hurts at long horizons: PROMISING.** Nemotron-CC's argument (unique tokens, repetition) is sound and its 15T result is strong, but the 15T comparison is against a different model's recipe, not a controlled ablation (company claim for the comparison; INFERENCE for the mechanism).
 - **Ensembles of classifiers with different preferences: PROMISING** (Nemotron-CC section 2.2, one lab).
+- **Upsampling by quality with a repetition cap instead of a hard threshold: PROMISING** (Olmo 3 section 3.4.4, one lab; the 7× cap is MODEL-SPECIFIC).
 - **Course measurement (free CPU, 2026-10-04, other jobs running):** classifier Spearman 0.59 with the Llama-3 labels on 4,713 held-out annotations, F1 0.02 at the fixed threshold 3 and 0.50 at a matched positive rate; at 1.02M training tokens, keeping the top 30% of an 8,000-document web pool was inconclusive on every held-out set (Wikipedia −0.037, 95% CI [−0.124, +0.050]); keeping 10% (1.2 epochs) or 3% (4.3 epochs) made web held-out loss and LAMBADA clearly worse, and 3% also Wikipedia (+0.091 [+0.000, +0.182]). A course-scale null for moderate filtering and a measured cost for aggressive filtering; neither is evidence about 1B+ models.
 
 ## Lab
@@ -192,6 +197,7 @@ What it shows. (1) The seed std of the unfiltered arm is small (Wikipedia 0.008,
 - J. Li et al., *DataComp-LM: In search of the next generation of training sets for language models*, 2024, section 4.4, Table 4, Table 8. https://arxiv.org/abs/2406.11794
 - D. Su et al., *Nemotron-CC: Transforming Common Crawl into a Refined Long-Horizon Pretraining Dataset*, 2024, abstract, sections 2.1–2.2, 3.2. https://arxiv.org/abs/2412.02595
 - N. Muennighoff et al., *Scaling Data-Constrained Language Models*, 2023. https://arxiv.org/abs/2305.16264
+- Team Olmo, *Olmo 3*, 2025 (v2 April 2026), section 3.4.4 and appendix A.2. https://arxiv.org/abs/2512.13961
 - Annotation dataset: https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu-llama3-annotations (revision `72df4c92fb1b48beceb16016e8f695ec40a6c3a5`).
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 

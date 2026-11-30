@@ -27,7 +27,9 @@ sources:
     url: https://arxiv.org/abs/1910.02054
   - title: "Hugging Face — The Ultra-Scale Playbook"
     url: https://huggingface.co/spaces/nanotron/ultrascale-playbook
-last_verified: "2026-10-04"
+  - title: "PyTorch blog (EUROPA consortium) — Training a 1T-Parameter MoE on EU Public Infrastructure with PyTorch and TorchTitan (layout on JUPITER GH200 nodes)"
+    url: https://pytorch.org/blog/training-a-1t-parameter-moe-on-eu-public-infrastructure-with-pytorch-and-torchtitan/
+last_verified: "2026-11-30"
 ---
 
 # 09.1 · Parallelism layouts at scale
@@ -87,6 +89,8 @@ Dividing each by the bandwidth of the link its group uses gives an upper bound o
 **Llama 3 405B** (PUBLICLY DOCUMENTED, section 3.3.2 and Table 4): 4D parallelism ordered `[TP, CP, PP, DP]`; TP = 8, PP = 16; DP = 64 on 8,192 GPUs (43% BF16 MFU) and DP = 128 on 16,384 GPUs (41%) at 8,192-token sequences; for 131,072-token sequences CP = 16, DP = 8 on 16,384 GPUs (38%). 16M tokens per batch in all three. The pipeline uses an interleaved schedule with a flexible number of micro-batches and removes one transformer layer from the first and from the last stage to balance memory and compute. Their CP is not a ring: K and V are **all-gathered**, then each rank computes attention for its local queries; the sequence is cut into $2 \times \text{CP}$ chunks so that every rank gets two (one early, one late) for load balance.
 
 **DeepSeek-V3** (PUBLICLY DOCUMENTED, sections 3.1–3.2): 2,048 H800 GPUs, 8 per node, NVLink 160 GB/s inside a node and InfiniBand 50 GB/s between nodes. "16-way Pipeline Parallelism (PP), 64-way Expert Parallelism (EP) spanning 8 nodes, and ZeRO-1 Data Parallelism (DP)", and no TP: the report says memory optimisations (recomputing RMSNorm and the MLA up-projections, keeping an EMA on the CPU, sharing embedding and output head on one PP rank, FP8 activation caching from lesson 08.2) make TP unnecessary, so its communication is avoided. Their cross-node all-to-all uses 20 SMs and sends each token to at most 4 nodes.
+
+> **Update (checked 2026-11-30): a third documented layout — FSDP only, on a thin network.** The EUROPA consortium (Domyn, Fraunhofer IAIS and IIS) trains a 951.9B-total / 32.8B-active MoE (74 layers, hidden 6,144, 384 routed experts, top-8, 65,536-token sequences, Muon + AdamW) on JUPITER's GH200 nodes: 4 GPUs per node on NVLink at 150 GB/s per direction, but only about 25 GB/s of InfiniBand per GPU. Their layout is "384-way FSDP with 4-way expert parallelism inside each node and no pipeline parallelism", replicated 4 times (1,536 GPUs), with about 25M tokens per step; the expert all-to-all stays on NVLink because it is hard to overlap, and FSDP's per-layer all-gathers are hidden behind long sequences, activation offload to the Grace CPU's memory, and whole-expert ownership for the optimizer (PyTorch blog, 2026-11-12; consortium claims, about 1,300 tokens/s per GPU). The same rule as Llama 3 and DeepSeek-V3 — the talkative dimension on the fast link — gives a different answer when there are only 4 GPUs per fast domain and the model's state does not fit without sharding everything. Running it through the planner (EP 4, DP 384, ZeRO-3) is a good exercise: which dimension moves the most bytes over InfiniBand, and how much of it must overlap hide for the reported throughput to be possible?
 
 ### Context parallelism with a ring
 
@@ -259,6 +263,7 @@ Balanced vs contiguous: 0.99× [0.87, 1.11]. The rule says "not distinguishable 
 - D. Narayanan et al., *Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM*. https://arxiv.org/abs/2104.04473
 - S. Rajbhandari et al., *ZeRO: Memory Optimizations Toward Training Trillion Parameter Models*. https://arxiv.org/abs/1910.02054
 - Hugging Face, *The Ultra-Scale Playbook*. https://huggingface.co/spaces/nanotron/ultrascale-playbook
+- EUROPA consortium, *Training a 1T-Parameter MoE on EU Public Infrastructure with PyTorch and TorchTitan* (PyTorch blog, 2026-11-12). https://pytorch.org/blog/training-a-1t-parameter-moe-on-eu-public-infrastructure-with-pytorch-and-torchtitan/
 - Shared code: `labs/common/frontierlab/dist/layout.py`, `ring_attention.py`; versions in [references/versions.md](../../references/versions.md).
 
 ## Next

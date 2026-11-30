@@ -25,7 +25,11 @@ sources:
     url: https://arxiv.org/abs/2408.14158
   - title: "Gemini 2.5 technical report (section 2.3: TPUv5p pods across data centres)"
     url: https://arxiv.org/abs/2507.06261
-last_verified: "2026-10-04"
+  - title: "Google Cloud blog — Ironwood TPUs and new Axion-based VMs for your AI workloads (2025-11-06)"
+    url: https://cloud.google.com/blog/products/compute/ironwood-tpus-and-new-axion-based-vms-for-your-ai-workloads/
+  - title: "How to Scale Your Model — All About TPUs (spec table including TPU7x)"
+    url: https://jax-ml.github.io/scaling-book/tpus/
+last_verified: "2026-11-30"
 ---
 
 # 09.5 · TPUs, JAX and hardware co-design
@@ -45,6 +49,8 @@ TPU v4 (Jouppi et al., 2023; PUBLICLY DOCUMENTED, company figures) connects 4,09
 In a 3D torus each chip has six neighbours; **wraparound** links join the two ends of every row, so the distance along an axis of $n$ chips is $\min(d, n - d)$. Two quantities describe the network: the worst-case number of hops, $\sum_i \lfloor n_i / 2 \rfloor$, and the **bisection** — the links cut when the machine is split in half across its longest axis, $2 \prod_i n_i / n_{\max}$ with wraparound (each ring is cut twice).
 
 The Scaling Book's TPU table (read 2026-10-04) gives per chip: v4p $2.75 \times 10^{14}$ BF16 FLOP/s, 32 GB HBM at $1.2 \times 10^{12}$ B/s, ICI links of $4.5 \times 10^{10}$ B/s one way, pods of $16 \times 16 \times 16$; v5p $4.59 \times 10^{14}$ FLOP/s, 96 GB at $2.8 \times 10^{12}$ B/s, $9 \times 10^{10}$ B/s per link, pods of $16 \times 20 \times 28 = 8{,}960$ chips. Between pods traffic goes over the data-centre network (DCN), about $6.25$–$12.5 \times 10^{9}$ B/s per chip — two orders of magnitude below ICI, the TPU world's equivalent of NVLink vs InfiniBand. Gemini 2.5 trained with synchronous data parallelism across multiple 8,960-chip v5p pods in several data centres (report section 2.3): the data-parallel axis is the one that crosses the DCN.
+
+> **Update (checked 2026-11-30): Ironwood (TPU7x), the current generation.** On 2025-11-06 Google announced that its seventh-generation TPU, Ironwood, would become generally available within weeks: up to 9,216 chips in one superpod on ICI, 1.77 PB of HBM across the superpod, and optical circuit switching that "instantly routes around interruptions" (Google Cloud blog; company figures). The Scaling Book's table now has a TPU7x row: $2.31 \times 10^{15}$ BF16 FLOP/s, 192 GiB of HBM at $7.4 \times 10^{12}$ B/s, ICI links of $9 \times 10^{10}$ B/s one way (the same per-link figure as v5p), built from reconfigurable $4 \times 4 \times 4$ cubes into a 3D torus, and about $1.25 \times 10^{10}$ B/s of DCN per chip. So per chip, compute grew about 5× and HBM bandwidth 2.6× over v5p while each ICI link stayed the same: the ratio of FLOPs to link bandwidth, which decides how much communication a layout can hide, got about 5× harder (our arithmetic from the table). The concepts of this lesson — torus hops, bisection, mesh axes, DCN between superpods — carry over unchanged; plug the new row into `scaling_book.py`'s functions to redo the worked numbers.
 
 ### The Scaling Book's notation
 
@@ -167,6 +173,8 @@ Give the most talkative dimension (TP) an axis inside the slice with short rings
 - deepseek-ai, *3FS* README. https://github.com/deepseek-ai/3FS
 - DeepSeek-AI, *Fire-Flyer AI-HPC: A Cost-Effective Software-Hardware Co-Design for Deep Learning*. https://arxiv.org/abs/2408.14158
 - Gemini Team, *Gemini 2.5* technical report, section 2.3. https://arxiv.org/abs/2507.06261
+- Google Cloud, *Ironwood TPUs and new Axion-based VMs for your AI workloads* (2025-11-06). https://cloud.google.com/blog/products/compute/ironwood-tpus-and-new-axion-based-vms-for-your-ai-workloads/
+- J. Austin et al., *How to Scale Your Model*, "All About TPUs" (TPU7x row, read 2026-11-30). https://jax-ml.github.io/scaling-book/tpus/
 
 ## Next
 

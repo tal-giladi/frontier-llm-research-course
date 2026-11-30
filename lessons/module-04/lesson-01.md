@@ -23,7 +23,7 @@ sources:
     url: https://arxiv.org/abs/2407.21783
   - title: "Why Did MiniMax M2 End Up as a Full Attention Model? (MiniMax, Hugging Face blog)"
     url: https://huggingface.co/blog/MiniMax-AI/why-did-m2-end-up-as-a-full-attention-model
-last_verified: "2026-10-03"
+last_verified: "2026-11-30"
 ---
 
 # 04.1 · Long-context evaluation that means something

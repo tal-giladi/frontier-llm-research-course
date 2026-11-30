@@ -23,7 +23,7 @@ sources:
     url: https://arxiv.org/abs/2402.10171
   - title: "Peng et al., YaRN (v3, section 4.1: training budget)"
     url: https://arxiv.org/abs/2309.00071
-last_verified: "2026-10-03"
+last_verified: "2026-11-30"
 ---
 
 # 04.3 · Extending context by continued training

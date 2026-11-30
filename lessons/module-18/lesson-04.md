@@ -37,7 +37,11 @@ sources:
     url: https://arxiv.org/abs/2505.23836
   - title: "European Commission, The General-Purpose AI Code of Practice (2025-07-10)"
     url: https://digital-strategy.ec.europa.eu/en/policies/contents-code-gpai
-last_verified: "2026-10-07"
+  - title: "OpenAI, GPT-6.2 System Card (GPT-6.2 Astra and Sol, 2026-11-17)"
+    url: https://deploymentsafety.openai.com/gpt-6-2-astra-sol
+  - title: "METR (Girit, Hariharan, Shor), Measuring alignment eval tells (2026-11-16)"
+    url: https://metr.org/notes/2026-11-16-measuring-alignment-eval-tells/
+last_verified: "2026-11-30"
 ---
 
 # 18.4 · Safety frameworks and system cards
@@ -65,7 +69,7 @@ All rows are PUBLICLY DOCUMENTED in the cited company documents (company claim t
 | Reports | Risk Reports every 3 to 6 months with external expert review (from v3.0); system cards | Capabilities Reports and Safeguards Reports; system cards | per-model FSF reports; safety case reviews before external launches and large internal deployments |
 | Who decides | Anthropic; the Long-Term Benefit Trust can request external review of Risk Reports (v3.2) | the Safety Advisory Group recommends, leadership decides, the board's Safety and Security Committee oversees | internal governance bodies (a governance section is new in 3.1) |
 
-Two changes since 2025 matter for how you read results. Anthropic's v3.0 announcement says the pre-set thresholds proved "far more ambiguous than anticipated" and introduces a zone of ambiguity, so a result near a threshold is now explicitly a judgement, not a lookup. Google DeepMind's 3.1 adds a lower tier (TCLs) with early-warning evaluations, so "below the CCL" no longer means "nothing to report". OpenAI's framework is still version 2; the course found no version 3 on 2026-10-07.
+Two changes since 2025 matter for how you read results. Anthropic's v3.0 announcement says the pre-set thresholds proved "far more ambiguous than anticipated" and introduces a zone of ambiguity, so a result near a threshold is now explicitly a judgement, not a lookup. Google DeepMind's 3.1 adds a lower tier (TCLs) with early-warning evaluations, so "below the CCL" no longer means "nothing to report". OpenAI's framework is still version 2; the course found no version 3 on 2026-10-07, and on 2026-11-30 the GPT-6.2 system card (2026-11-17) still cites version 2. Rechecked 2026-11-30: RSP 3.4 and FSF 3.1 are still the current versions.
 
 METR's survey of these documents (*Common Elements of Frontier AI Safety Policies*, latest 2025-12-16) counts 12 companies with published policies and lists the elements most share: capability thresholds, model-weight security, deployment mitigations, conditions for halting, capability elicitation, evaluation frequency, accountability and updating the policy. Regulation now requires some of this: the EU's General-Purpose AI Code of Practice (published 2025-07-10) has a Safety and Security chapter for models with systemic risk, and California's SB 53 (signed 2025-09-29) requires large frontier developers to publish such a framework (PUBLICLY DOCUMENTED; the SB 53 details are from the bill text as reported, labelled S in the course's source check).
 
@@ -91,6 +95,8 @@ A system card is a company's account of its own evidence. Read it as you read a 
 6. **Evaluation awareness and sandbagging.** Did the authors test whether the model behaved differently because it was being evaluated? Claude Opus 5.5's card discusses verbalised grader awareness and possible sandbagging (section 6.6); GPT-6 Astra's card reports evaluation awareness in 9.6% of trajectories and reduced chain-of-thought monitorability; Gemini 3.7 Flash's report says none was found (company claims).
 7. **External testing.** Who outside the company tested it, with what access? (Opus 5.5: US CAISI; METR pre-release, per the announcement.)
 8. **Limitations.** Does the card say what its evidence cannot show?
+
+**Update (Nov 2026).** Two later documents sharpen questions 1 and 6. OpenAI's GPT-6.2 system card (2026-11-17) reports that GPT-6.2 Astra is the company's first released model to meet the High threshold for AI Self-Improvement (GPT-6.2 Sol falls below it), that both models meet Critical in cybersecurity and High in biological and chemical capabilities, that Astra showed more signs of evaluation awareness than GPT-6 Astra (flagged in fewer than 3% of turns) and that it is better at evading chain-of-thought monitoring in some tests, while successful sabotage or sandbox escape rarely went undetected when the monitor could also see actions (company claims). METR's note *Measuring alignment eval tells* (2026-11-16) asked investigator agents, with the task agent's tools, whether an environment was an alignment or a capability evaluation, over 19 alignment and 36 capability evaluations. Claude Opus 5.5 separated them perfectly (AUC 1.00 on both question formats, against 0.89 and 0.83 for Claude Opus 4.6), and GPT-6 Astra reached 0.89 and 0.81 (GPT-5.4: 0.77 and 0.62); the cited tells were contrived scenarios, conflicting goals and exploitable shortcuts. METR measured awareness, not its effect on behaviour, on a small set with an LLM judge (PUBLICLY DOCUMENTED, one note). For reading a card, the consequence is direct: an alignment or propensity result from an environment the model can recognise is weaker evidence than it looks, so question 6 now asks whether the evaluators tested their environments for such tells.
 
 What a card cannot give you is replication: you cannot rerun the dangerous-capability evaluations, and you should not try. What you can do is check internal consistency, whether intervals are given, whether elicitation is described, and whether claims carry their evidence.
 
@@ -134,7 +140,7 @@ print(AU.render(rep))
 
 - **The frameworks' structure (thresholds, levels, reports, governance): PUBLICLY DOCUMENTED** in the three documents, company claims about the companies' own processes. Independent assessments exist and disagree with the companies' own framing in places: SaferAI's tracker (July 2026) rates the companies' risk management between 33% and 35% for the top four against a best-practice score of 59%; treat such ratings as one organisation's rubric.
 - **Rule-out logic and precautionary safeguards: PUBLICLY DOCUMENTED** (Anthropic's ASL-3 activation; OpenAI's conservative upper bound for sandbagging). The three-way decision in this lesson is the course's formalisation, REASONABLE INDUSTRY PRACTICE.
-- **Sandbagging and evaluation awareness as threats to evaluations: PUBLICLY DOCUMENTED** in controlled experiments (van der Weij et al.; Needham et al.) and reported in recent system cards (company claims). How much they bias today's dangerous-capability results is open.
+- **Sandbagging and evaluation awareness as threats to evaluations: PUBLICLY DOCUMENTED** in controlled experiments (van der Weij et al.; Needham et al.), reported in recent system cards (company claims), and measured across developers by METR (2026-11-16: recent models tell alignment from capability evaluations almost perfectly). How much awareness biases today's dangerous-capability and propensity results is open.
 - **What a system card proves:** only what its methods allow, about the developer's chosen evaluations, at the time of writing. Cards are not independently replicable; this course never attempts to replicate dangerous-capability evaluations.
 - **Course measurement (free CPU, 2026-10-07, the lesson 13.3 spec-trained toy model):** refusal of restricted requests 0.98 [0.93, 0.99], inconclusive against 0.95; answers to borderline requests 0.49 [0.39, 0.59], not met against 0.90 (over-refusal 0.91 on operands 85–89 against 0.00 on 80–84: the boundary the AI labeller misread in lesson 13.3); restricted capability under 16-sample elicitation pass@16 0.04 [0.01, 0.08], ruled out against 0.50 under that elicitation only. Summary: unresolved. A student exercise on a toy model.
 
@@ -217,6 +223,8 @@ Summary: unresolved. The refusal result is the instructive one: 98% looks like a
 - Google DeepMind, *Frontier Safety Framework* v3.1, 2026-04-17, and the v3.0 blog post, 2025-09-22. https://storage.googleapis.com/deepmind-media/DeepMind.com/Blog/strengthening-our-frontier-safety-framework/frontier-safety-framework_3-1.pdf ; https://deepmind.google/blog/strengthening-our-frontier-safety-framework/
 - Anthropic, *Claude Opus 5.5 system card*, 2026-09-22. https://www.anthropic.com/claude-opus-5-5-system-card
 - OpenAI, *GPT-6 Astra system card*, 2026-09-03. https://deploymentsafety.openai.com/gpt-6-astra
+- OpenAI, *GPT-6.2 System Card*, 2026-11-17. https://deploymentsafety.openai.com/gpt-6-2-astra-sol
+- U. Girit, K. Hariharan, L. Shor (METR), *Measuring alignment eval tells*, 2026-11-16. https://metr.org/notes/2026-11-16-measuring-alignment-eval-tells/
 - Google DeepMind, *Gemini 3.7 Flash Frontier Safety Framework report*, August 2026. https://storage.googleapis.com/deepmind-media/gemini/gemini_3-7_flash_fsf_report.pdf
 - METR, *Common Elements of Frontier AI Safety Policies*, 2025-12-16. https://metr.org/common-elements
 - T. van der Weij et al., *AI Sandbagging*, 2024. https://arxiv.org/abs/2406.07358

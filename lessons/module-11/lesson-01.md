@@ -33,7 +33,9 @@ sources:
     url: https://arxiv.org/abs/2401.02954
   - title: "Hu et al., MiniCPM (section 4.5: 192 tokens per parameter under WSD)"
     url: https://arxiv.org/abs/2404.06395
-last_verified: "2026-10-06"
+  - title: "Qin, Hamidieh and Alvarez-Melis, Bridging Compute- and Data-Optimal Pretraining (abstract; NeurIPS 2026 oral)"
+    url: https://arxiv.org/abs/2607.25271
+last_verified: "2026-11-30"
 ---
 
 # 11.1 · Compute-optimal and over-trained regimes
@@ -99,6 +101,8 @@ $$D' = U + U R^{*} \left(1 - e^{-R/R^{*}}\right), \qquad R = \frac{D}{U} - 1 ,$$
 
 with $R^* \approx 15.4$ fitted (appendix A). Their abstract: "up to 4 epochs of repeated data yields negligible changes to loss compared to having unique data"; returns diminish fast after about 16 epochs and "at 40 epochs, repeating is worthless" (Figure 1). This is the regime of every high-quality source a lab has more compute than tokens for: math, code, a curated anneal mix (the 2× and 4× repetitions of lesson 10.4).
 
+Update (checked 2026-11-30): Qin, Hamidieh and Alvarez-Melis (*Bridging Compute- and Data-Optimal Pretraining*, NeurIPS 2026 oral) generalise $D'$ into a token-effectiveness function for derived tokens (repeated *or* paraphrased) and fit it on Dolma 3 with models of 14M–600M parameters. In their fits it is not a constant like $R^*$: it depends on model size, tokens per parameter and the amount of derived data. They split training into compute-bound, data-bound and model-bound regimes, and they report that the classical compute-optimal allocation is suboptimal in most practically relevant settings (abstract; authors' claim, one study at small scale). For this lesson the practical point is that once $U$ binds, the Chinchilla optimum of the previous sections is no longer the right target.
+
 ## Worked example
 
 ### Chinchilla's optimum at Gopher's budget
@@ -157,7 +161,7 @@ fit.holdout(N, D, L, test_mask=budget == 1e13)     # fit on the rest, error on t
 - **Compute-optimal scaling with roughly equal growth of parameters and tokens: ESTABLISHED** (Hoffmann et al. three ways; reconciled with Kaplan by Porian et al. and by Pearce and Song; replicated by Besiroglu et al.; used by Llama 3, section 3.2.1, which fits the optimal token count as $0.29\,C^{0.53}$ and extrapolates to 402B parameters on 16.55T tokens at $3.8 \times 10^{25}$ FLOPs).
 - **The fitted constants: MODEL-SPECIFIC.** They depend on data (DeepSeek LLM Table 4), schedule (MiniCPM's 192 tokens per parameter under WSD), tokenizer and parameter counting. Rounded published constants can mislead (Besiroglu et al.).
 - **Training past the optimum when the model will be served: ESTABLISHED practice** (Llama 3, Gemma 3, Qwen3 token counts), with the predictability of over-trained runs PROMISING (Gadre et al., one testbed up to 6.9B) and inference-aware sizing PROMISING (Sardana et al.).
-- **Up to about 4 epochs of repetition costing little: PROMISING** (one large study, Muennighoff et al., up to 9B parameters and 900B tokens; widely used as a rule of thumb).
+- **Up to about 4 epochs of repetition costing little: PROMISING** (one large study, Muennighoff et al., up to 9B parameters and 900B tokens; widely used as a rule of thumb). A 2026 refinement (Qin et al., 14M–600M parameters) finds the value of a repeated token depends on model size and tokens per parameter: PROMISING, one study.
 - **Course measurement (free CPU, 2026-10-06):** 16 runs of 46K–2.2M parameters. Every budget had an interior minimum. With the restricted procedure (3 lowest points per budget, runs with at least 4 tokens per parameter) the allocation exponent was 0.59 with total parameters and 0.82 with non-embedding parameters, and the parametric fit predicted a held-out budget to 0.014 nats; with all points, 0.96 and 0.165 nats. Four epochs of repetition cost 0.11 nats at this scale. Nothing here says anything about the exponents at frontier scale.
 
 ## Lab
@@ -269,6 +273,7 @@ Four epochs are far from free here. The penalty is +0.11 nats, about 30 times th
 - Llama Team, *The Llama 3 Herd of Models*, 2024, section 3.2.1. https://arxiv.org/abs/2407.21783
 - DeepSeek-AI, *DeepSeek LLM*, 2024, sections 3.2–3.3, Table 4. https://arxiv.org/abs/2401.02954
 - S. Hu et al., *MiniCPM*, 2024, section 4.5. https://arxiv.org/abs/2404.06395
+- T. Qin, K. Hamidieh, D. Alvarez-Melis, *Bridging Compute- and Data-Optimal Pretraining*, 2026 (NeurIPS 2026 oral). https://arxiv.org/abs/2607.25271
 - Gemma Team, *Gemma 3 Technical Report*, 2025, section 2.2. https://arxiv.org/abs/2503.19786
 - Qwen Team, *Qwen3 Technical Report*, 2025, section 3.1. https://arxiv.org/abs/2505.09388
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).

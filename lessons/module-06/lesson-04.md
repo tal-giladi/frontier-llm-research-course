@@ -15,7 +15,13 @@ sources:
     url: https://arxiv.org/abs/2601.07372
   - title: "DeepSeek-AI — DeepSeekMoE (fine-grained and shared experts)"
     url: https://arxiv.org/abs/2401.06066
-last_verified: "2026-10-04"
+  - title: "DeepSeek-V4 technical report (sections 2.1 and 4.2.1: no Engram module; section 6: sparse embedding modules as future work)"
+    url: https://arxiv.org/abs/2606.19348
+  - title: "DeepSeek-V4.1-Flash model card and config.json (Engram, 196B parameters; engram_layer_ids)"
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+  - title: "Tencent Hy4-flash config.json (engram_layer_ids 2, 12, 22, 32; engram_max_ngram_size 3)"
+    url: https://huggingface.co/tencent/Hy4-flash/blob/main/config.json
+last_verified: "2026-11-30"
 ---
 
 # 06.4 · Conditional memory and lookup sparsity: Engram
@@ -106,7 +112,8 @@ The wrapper keeps Engram tables out of weight decay (as the paper does) but uses
 
 ## What the evidence says
 
-- **Conditional memory as a sparsity axis — PROMISING, one lab.** PUBLICLY DOCUMENTED by DeepSeek (this paper); no independent replication found. Related lookup ideas are older (N-gram embeddings; hash embeddings; BLT's encoder hash embeddings, lesson 06.6), but the allocation result against MoE is this paper's.
+- **Conditional memory as a sparsity axis — PROMISING.** PUBLICLY DOCUMENTED by DeepSeek (this paper); no independent replication of the allocation result found (checked again 2026-11-30).
+- **Update (Nov 2026): Engram now ships in released models.** DeepSeek-V4 (April 2026) did not use it: its architecture (sections 2.1 and 4.2.1) has no Engram module, and section 6 lists further "sparse embedding modules" as future work, citing the Engram paper. (V4's hash routing in its first MoE layers routes tokens to experts; it is not a lookup table.) DeepSeek-V4.1-Flash (on Hugging Face since 2026-09-10) does: its card lists "Engram conditional memory (196B parameters, sparsely accessed via token-based lookup)", and its config places Engram at layers 1 and 14 with N-grams up to 4 (`engram_layer_ids`, `engram_max_ngram_size`). Tencent's Hy4-flash (2026-11-17) is a second lab's adoption: Engram at layers 2, 12, 22 and 32, N-grams up to 3, 8 hash heads per N-gram order (config), 63.5B of its parameters in Engram tables by its card's count (company claim). Both are adoptions, not tests of the U-shaped law: neither card reports an allocation sweep. Related lookup ideas are older (N-gram embeddings; hash embeddings; BLT's encoder hash embeddings, lesson 06.6), but the allocation result against MoE is this paper's.
 - **Reported results** (section 4, Table 1; all models 262B tokens, 3.8B activated parameters): Engram-27B against an iso-parameter, iso-FLOPs MoE-27B — BBH +5.0, ARC-Challenge +3.7, DROP +3.3, HumanEval +3.0, MATH +2.4, GSM8K +2.2, MMLU-Pro +1.8, CMMLU +4.0. MMLU is +3.0 in Table 1 (57.4 → 60.4) and in section 4's text; the abstract and introduction say "MMLU +3.4", which matches the table's MMLU-Redux row (60.6 → 64.0) — the course uses the table. Long context (section 5): Multi-Query NIAH 84.2 → 97.0 at matched pre-training loss. Mechanistic claim (section 6.1): early Engram layers make the backbone's representations at layer 5 look like the MoE baseline's at about layer 12 — "effectively deepening the network".
 - **Placement** (section 6.2): a single module works best at layer 2 among the layers swept; the system design wants it deeper to hide prefetch latency — a modelling/systems trade-off the paper states explicitly.
 - **The U-shape** is reported at two budgets with one sparsity ratio; whether the optimum moves at other ratios or scales is open.
@@ -181,6 +188,9 @@ Build the padded matrix once with `torch.cat([torch.full((B, n - 1), pad), ids],
 
 - DeepSeek-AI, *Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models*, sections 2.1–2.5, 3.1, 4, 5, 6.1–6.4. https://arxiv.org/abs/2601.07372
 - D. Dai et al., *DeepSeekMoE*. https://arxiv.org/abs/2401.06066
+- DeepSeek-AI, *DeepSeek-V4*, sections 2.1, 4.2.1 and 6. https://arxiv.org/abs/2606.19348
+- DeepSeek-AI, *DeepSeek-V4.1-Flash* model card and `config.json` (checked 2026-11-30). https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+- Tencent, *Hy4-flash* model card and `config.json` (checked 2026-11-30). https://huggingface.co/tencent/Hy4-flash/blob/main/config.json
 - Shared code: `labs/common/frontierlab/blocks/engram.py`, `moe.py`. Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next

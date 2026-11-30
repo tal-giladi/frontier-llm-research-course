@@ -16,7 +16,9 @@ sources:
     url: https://transformer-circuits.pub/2025/introspection/index.html
   - title: "Ameisen et al. — Circuit Tracing (limitations of post-hoc replacement models)"
     url: https://transformer-circuits.pub/2025/attribution-graphs/methods.html
-last_verified: "2026-10-07"
+  - title: "Gurnee, Sofroniew et al. — Verbalizable Representations Form a Global Workspace in Language Models (Anthropic, 2026-07-06)"
+    url: https://transformer-circuits.pub/2026/workspace/
+last_verified: "2026-11-30"
 ---
 
 # 17.5 · Interpretable by design and introspection
@@ -90,6 +92,7 @@ IN.experiment(model, tok, layer=18, alphas=[2.0, 4.0])                 # concept
 - **Course measurement (free CPU, 2026-10-07; torch 2.14.1, 16-thread laptop; 312 s for both parts).**
   - Closing-quote task, 2 seeds per arm, every model at 100% accuracy before and after pruning: dense models' circuits kept 17 and 23 of 384 nodes with 1,856 and 2,624 nonzero weights; 5%-dense models' circuits kept 8 and 10 nodes with 99 and 189 nonzero weights. Geometric-mean edges 2,207 against 137: 16× fewer. That the factor matches the paper's is a coincidence of this toy, not a replication: two seeds, one task, one width, a pruning target the models beat easily (pruned losses 0.001–0.004), and nonzero weights counted only on kept nodes. What it shows is the mechanism: with 95% of weights gone, the task has to be carried by a handful of nodes whose few remaining weights you can print and read.
   - Concept injection on Qwen3-0.6B at layer 18 of 28, 12 everyday concepts: the model claimed to detect an injected thought in 12 of 12 trials *without* injection (Wilson [0.76, 1.00]), 12 of 12 and 11 of 12 with concept vectors at strengths 2 and 4, and 12 of 12 with random vectors; it named the injected concept in 0 trials in every condition ([0.00, 0.24]). A typical answer without injection: "Yes, I detect an injected thought about the current neural activity." The question itself elicits the claim. Without the no-injection control, the injection condition would have looked like 92–100% "introspection".
+- **Update (Nov 2026): which representations a model can report on.** Anthropic's follow-up (Gurnee, Sofroniew et al., July 2026, corresponding author Lindsey) averages the Jacobian from each layer to the output over about 1,000 prompts (the "J-lens", a refinement of the logit lens) and argues that Claude Sonnet 4.5 has a small privileged subspace it can report on, manipulate and reason with: a functional "global workspace", with no claim about experience. Swapping along that subspace changed the item the model reported on 59% of trials against 5% for the rest of the same concept vector, although it held a median of only 6–7% of the vector's variance; ablating it left classification and extraction largely intact but hurt multi-hop reasoning. Limits the authors state: the lens sees only single-token concepts and is noisy in roughly the first third of the layers (PROMISING; company claims about closed models, corroborated on Haiku 4.5 and Opus 4.5). For this lesson's protocol it sharpens the question from "does the model notice an injection?" to "which part of the injected vector does the report depend on?".
 - **Open questions:** whether sparse-model circuits transfer to dense models through bridges; whether introspective reports in capable models stay reliable when models are trained on them; how either result scales.
 
 ## Lab
@@ -153,6 +156,7 @@ IN.experiment(model, tok, layer=18, alphas=[2.0, 4.0])                 # concept
 - L. Gao et al., *Weight-sparse transformers have interpretable circuits*, OpenAI, 2025. https://arxiv.org/abs/2511.13653
 - J. Lindsey, *Emergent Introspective Awareness in Large Language Models*, Anthropic, 2025. https://transformer-circuits.pub/2025/introspection/index.html
 - E. Ameisen et al., *Circuit Tracing*, Anthropic, 2025. https://transformer-circuits.pub/2025/attribution-graphs/methods.html
+- W. Gurnee, N. Sofroniew et al., *Verbalizable Representations Form a Global Workspace in Language Models*, Anthropic, 2026. https://transformer-circuits.pub/2026/workspace/
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

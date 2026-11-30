@@ -36,7 +36,7 @@ sources:
     url: https://arxiv.org/abs/1506.02438
   - title: "He et al., Skywork Open Reasoner 1 Technical Report (section 3.1)"
     url: https://arxiv.org/abs/2505.22312
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 12.2 · Policy-gradient estimators for LLMs
@@ -164,7 +164,7 @@ The RL loop `python -m frontierlab.posttrain.rl` exposes every choice as a flag:
 
 ### Mapping to the frameworks
 
-You will meet the same choices under other names in TRL (Module 13) and verl (Module 14). The names below were read from the source at the pinned tags, TRL v1.14.1 (`trl/trainer/grpo_config.py`, `grpo_trainer.py`, `rloo_trainer.py`) and verl v0.9.1 (`verl/trainer/config/actor/actor.yaml`, `verl/trainer/config/algorithm.py`, `verl/trainer/ppo/core_algos.py`), on 2026-10-07. Defaults move between releases; check the installed version's config before relying on one.
+You will meet the same choices under other names in TRL (Module 13) and verl (Module 14). The names below were read from the source at the pinned tags, TRL v1.14.1 (`trl/trainer/grpo_config.py`, `grpo_trainer.py`, `rloo_trainer.py`) and verl v0.9.1 (`verl/trainer/config/actor/actor.yaml`, `verl/trainer/config/algorithm.py`, `verl/trainer/ppo/core_algos.py`), on 2026-10-07. Defaults move between releases; check the installed version's config before relying on one. Re-checked 2026-11-30 against TRL v1.19.0 (`grpo_config.py`, `rloo_config.py`, `rloo_trainer.py`): every TRL name and default in the table is unchanged; verl v0.9.1 is still its latest release.
 
 | Course flag | TRL v1.14.1 | verl v0.9.1 |
 |---|---|---|

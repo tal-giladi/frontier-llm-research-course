@@ -28,7 +28,11 @@ sources:
     url: https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/
   - title: "Noukhovitch et al., Asynchronous RLHF: Faster and More Efficient Off-Policy RL for Language Models"
     url: https://arxiv.org/abs/2410.18252
-last_verified: "2026-10-07"
+  - title: "Marek and Ryabinin, Score Centering Stabilizes Off-policy Reinforcement Learning (abstract)"
+    url: https://arxiv.org/abs/2609.20807
+  - title: "TRL v1.17.0 release notes (candidate-set log-probabilities; AsyncGRPO score centering default)"
+    url: https://github.com/huggingface/trl/releases/tag/v1.17.0
+last_verified: "2026-11-30"
 ---
 
 # 12.3 · Details that change results
@@ -84,7 +88,9 @@ The check that catches most ratio bugs: **on-policy, on the first minibatch, $\r
 
 Asynchronous RL generates the next batch while the trainer updates on the current one (Noukhovitch et al.; ScaleRL's PipelineRL with up to 8 steps of off-policyness). The batch was then sampled by a policy $k$ updates old. Using the *behaviour* policy's log-probabilities as $\pi_{\text{old}}$ keeps the ratio an honest importance weight and lets clipping bound the update. Recomputing $\pi_{\text{old}}$ with the current weights (treating the batch as on-policy) makes every ratio 1 at the start of the update and silently drops the correction: the gradient is then for a different policy than the one that produced the data.
 
-Even with $k = 0$, the sampler and the trainer are different programs. An inference engine uses other kernels, other batch shapes and often lower precision, so its probabilities differ from the trainer's for the same weights; inference itself is not batch-invariant (He and Thinking Machines Lab: 1,000 identical requests gave 80 distinct completions until the kernels were made batch-invariant). Yao et al. show that this mismatch makes "on-policy" RL silently off-policy, and correct it with **truncated importance sampling**: weight each token by $\min(\pi_{\text{old,trainer}}/\pi_{\text{sampler}}, C)$, comparing $C = 2$ and $C = 8$ (their Figure 4; TRL v1.14.1 defaults to a cap of 3.0, verl v0.9.1's `rollout_is_threshold` to 2.0). ScaleRL computes the LM head's logits in FP32 in both generator and trainer to shrink the mismatch at its source (section 3.2).
+Even with $k = 0$, the sampler and the trainer are different programs. An inference engine uses other kernels, other batch shapes and often lower precision, so its probabilities differ from the trainer's for the same weights; inference itself is not batch-invariant (He and Thinking Machines Lab: 1,000 identical requests gave 80 distinct completions until the kernels were made batch-invariant). Yao et al. show that this mismatch makes "on-policy" RL silently off-policy, and correct it with **truncated importance sampling**: weight each token by $\min(\pi_{\text{old,trainer}}/\pi_{\text{sampler}}, C)$, comparing $C = 2$ and $C = 8$ (their Figure 4). Framework defaults differ in more than the cap: TRL's `GRPOConfig` (v1.14.1, unchanged in v1.19.0) defaults to `vllm_importance_sampling_mode="sequence_mask"`, which drops whole sequences whose ratio falls outside $[C_{\min}, C_{\max}]$ with `vllm_importance_sampling_clip_max=3.0`; token-level truncation as in Yao et al. is `"token_truncate"`. verl v0.9.1's `rollout_is_threshold` defaults to 2.0. ScaleRL computes the LM head's logits in FP32 in both generator and trainer to shrink the mismatch at its source (section 3.2).
+
+**Update (checked 2026-11-30): two changes in TRL since the course pins.** (1) TRL v1.17.0 (2026-10-29) normalises the trainer's log-probabilities over the candidate set each token was actually sampled from when the sampler uses top-k, top-p or min-p. Before that change, the ratio against a top-p sampler was biased; the release notes give about $10^{-4}$ instead of 1 with `top_p=0.9`. With the correction on, `GRPOConfig` now refuses `top_p < 1` or `min_p > 0` without `top_k > 0`. This is the sampling-transform source of mismatch: a truncated sampler is a different distribution, and the ratio has to be computed against that distribution. (2) The same release made **score centering** the default of TRL's asynchronous trainer (`AsyncGRPOConfig.score_centering=True`, still the default in v1.19.0). Each sampled token's importance-weighted score has its expectation under the sampler subtracted, estimated from the sampler's top-8 log-probabilities (`num_sampler_logprobs=8`), and tokens whose ratio falls outside $[0.5, 5.0]$ are dropped. Rollouts more than `max_staleness=4` updates old are discarded. The method is from Marek and Ryabinin (September 2026, preprint). They report that it matches or beats importance-sampling corrections under quantised-sampler mismatch from 0.6B to 30B parameters, and that it combines with importance sampling under staleness (authors' claim; one group). Treat it as PROMISING: adopted as a framework default, not yet independently replicated. The TRL release notes put its cost at roughly 15–20% lower generation throughput.
 
 ## Worked example
 
@@ -143,7 +149,8 @@ The loop flags: `--aggregation`, `--overlong none|filter|soft --l-cache`, `--rat
 - **Overlong handling matters for long-response RL: PROMISING** (DAPO's ablation; ScaleRL's interruption control). The right $L_{\text{cache}}$ is setup-specific (MODEL-SPECIFIC).
 - **Clip-higher: PROMISING** (DAPO section 3.1; adopted in several later recipes; TRL's help text recommends 0.28). **Sequence-level ratios (GSPO): PROMISING**, reported to stabilise MoE training in particular (Module 14).
 - **Masking prompts and padding and including EOS: ESTABLISHED** (every framework does it; REASONABLE INDUSTRY PRACTICE to unit-test it).
-- **Rollout-trainer mismatch makes on-policy RL off-policy: PUBLICLY DOCUMENTED** (Yao et al.; He and Thinking Machines Lab on batch invariance); **truncated IS as the fix: PROMISING and now a framework default** (TRL v1.14.1 `vllm_importance_sampling_correction=True`).
+- **Rollout-trainer mismatch makes on-policy RL off-policy: PUBLICLY DOCUMENTED** (Yao et al.; He and Thinking Machines Lab on batch invariance); **truncated IS as the fix: PROMISING**; an importance correction for the sampler is now a framework default (TRL v1.14.1–v1.19.0 `vllm_importance_sampling_correction=True`, a sequence-level mask by default).
+- **Score centering for mismatch and staleness: PROMISING** (Marek and Ryabinin, preprint, September 2026; TRL's `AsyncGRPOConfig` default since v1.17.0).
 - **Bounded staleness with importance correction is workable: PROMISING** (Asynchronous RLHF; ScaleRL's PipelineRL-8). How much staleness a recipe tolerates depends on the learning rate and the clip range (INFERENCE).
 - **Course measurement (free CPU, 2026-10-07, 2 seeds):** aggregation made no difference at 2–4-token responses; a soft overlong penalty with a threshold below the needed length taught the policy to answer every unsolvable problem with a short wrong number; a mask that includes padding cost 0.087 accuracy and raised entropy by 0.12; stale rollouts with behaviour log-probabilities trained as well as on-policy ones, while the same rollouts treated as on-policy fell below the SFT start in both seeds. Details in the lab's results box.
 
@@ -254,6 +261,8 @@ Stale data with the behaviour policy's log-probabilities trained as well as on-p
 - F. Yao et al., *Your Efficient RL Framework Secretly Brings You Off-Policy RL Training*, 2025. https://fengyao.notion.site/off-policy-rl
 - H. He and Thinking Machines Lab, *Defeating Nondeterminism in LLM Inference*, 2025. https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/
 - M. Noukhovitch et al., *Asynchronous RLHF: Faster and More Efficient Off-Policy RL for Language Models*, 2024. https://arxiv.org/abs/2410.18252
+- M. Marek, M. Ryabinin, *Score Centering Stabilizes Off-policy Reinforcement Learning*, 2026. https://arxiv.org/abs/2609.20807
+- Hugging Face, TRL v1.17.0 release notes, 2026-10-29. https://github.com/huggingface/trl/releases/tag/v1.17.0 ; `trl/trainer/grpo_config.py` and `trl/trainer/async_grpo_config.py` at tag v1.19.0 (read 2026-11-30).
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

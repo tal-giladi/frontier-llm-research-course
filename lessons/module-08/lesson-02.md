@@ -24,7 +24,9 @@ sources:
     url: https://docs.nvidia.com/deeplearning/transformer-engine/api/common.html
   - title: "NVIDIA H100 and L4 product pages (FP8 and BF16 tensor-core peaks)"
     url: https://www.nvidia.com/en-us/data-center/h100/
-last_verified: "2026-10-04"
+  - title: "torchao 0.18.0 — prototype blockwise FP8 training (Float8BlockwiseLinear), source at tag v0.18.0"
+    url: https://github.com/pytorch/ao/tree/v0.18.0/torchao/prototype/blockwise_fp8_training
+last_verified: "2026-11-30"
 ---
 
 # 08.2 · FP8 training
@@ -69,7 +71,9 @@ convert_to_float8_training(model, module_filter_fn=lambda mod, fqn: fqn != "lm_h
 model = torch.compile(model)
 ```
 
-Its recipes, from `torchao/float8/config.py` at v0.18.0: **tensorwise** (the default, "fastest"): one scale per tensor, E4M3 for inputs and weights, E5M2 for the output gradient. **rowwise**: per-row (axiswise) scales, E4M3 everywhere, scales rounded to powers of two. **rowwise_with_gw_hp** ("most accurate"): rowwise, with the weight-gradient GEMM left in high precision. The GEMM needs both weight dimensions to be multiples of 16, and the docs pair the recipes with `torch.compile` "for competitive performance" — without it the amax reductions and casts run as separate kernels. torchao has no 1 × 128 / 128 × 128 recipe for dense linears, so on the main path the DeepSeek recipe is studied through emulation (numerics) and the roofline (cost), and torchao's rowwise is the real-kernel stand-in for fine-grained scaling.
+Its recipes, from `torchao/float8/config.py` at v0.18.0: **tensorwise** (the default, "fastest"): one scale per tensor, E4M3 for inputs and weights, E5M2 for the output gradient. **rowwise**: per-row (axiswise) scales, E4M3 everywhere, scales rounded to powers of two. **rowwise_with_gw_hp** ("most accurate"): rowwise, with the weight-gradient GEMM left in high precision. The GEMM needs both weight dimensions to be multiples of 16, and the docs pair the recipes with `torch.compile` "for competitive performance" — without it the amax reductions and casts run as separate kernels. `Float8LinearConfig` has no 1 × 128 / 128 × 128 recipe, so on the main path the DeepSeek recipe is studied through emulation (numerics) and the roofline (cost), and torchao's rowwise is the real-kernel stand-in for fine-grained scaling.
+
+*Correction (checked 2026-11-30):* an earlier version of this paragraph said torchao has no such recipe at all. It does, as a **prototype** outside `torchao.float8`: `torchao/prototype/blockwise_fp8_training/linear.py` at v0.18.0 defines `Float8BlockwiseLinear` (and `Float8BlockwiseLinearConfig`), which casts activations with 1 × 128 scales, weights with 128 × 128 scales, output gradients with 1 × 128 and, for the weight gradient, activations with 128 × 1 scales — this lesson's layout. Its constructor asserts SM 9.0 ("Only support SM90"), and `from_float` needs a bias-free linear whose input and output sizes are multiples of 128. Baseline-0's 768 and 2,816 pass that check (2,816 = 22 · 128). The course has not run it; if you try it on an H100, treat it as an extra arm with its own correctness check against the emulation, since prototype APIs change between releases. torchao 0.18.0 (2026-08-03) is still the latest release on 2026-11-30.
 
 ## Worked example
 
@@ -238,6 +242,7 @@ Keep two float64 tensors, `total` and `acc`. For each `k`: `acc = round_mantissa
 - DeepSeek-AI, *DeepSeek-V3 Technical Report*, sections 3.3.1–3.3.3 and appendix B. https://arxiv.org/abs/2412.19437
 - PyTorch, torchao 0.18.0 `torchao/float8` (`float8_linear_utils.py`, `config.py`) at tag v0.18.0. https://github.com/pytorch/ao/tree/v0.18.0/torchao/float8
 - PyTorch, torchao training workflows documentation at v0.18.0. https://github.com/pytorch/ao/blob/v0.18.0/docs/source/workflows/training.md
+- PyTorch, torchao 0.18.0 `torchao/prototype/blockwise_fp8_training/linear.py` (`Float8BlockwiseLinear`). https://github.com/pytorch/ao/tree/v0.18.0/torchao/prototype/blockwise_fp8_training
 - P. Micikevicius et al., *FP8 Formats for Deep Learning*. https://arxiv.org/abs/2209.05433
 - NVIDIA, Transformer Engine common API (FP8 recipes). https://docs.nvidia.com/deeplearning/transformer-engine/api/common.html
 - NVIDIA, H100 product page (FP8 and BF16 peaks, with sparsity; dense = half). https://www.nvidia.com/en-us/data-center/h100/ ; L4: https://www.nvidia.com/en-us/data-center/l4/

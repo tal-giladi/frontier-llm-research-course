@@ -23,7 +23,7 @@ sources:
     url: http://joschu.net/blog/opinionated-guide-ml-research.html
   - title: "Wortsman et al., Small-scale proxies for large-scale Transformer training instabilities (Figure 1 as an example of a figure that answers one question)"
     url: https://arxiv.org/abs/2309.14322
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 19.3 · Writing and defending results

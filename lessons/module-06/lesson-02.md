@@ -19,7 +19,17 @@ sources:
     url: https://arxiv.org/abs/2606.19348
   - title: "DeepSeek-AI — Conditional Memory via Scalable Lookup (Engram), section 2.4: experiments use mHC with M = 4"
     url: https://arxiv.org/abs/2601.07372
-last_verified: "2026-10-04"
+  - title: "DeepSeek-V4-Pro config.json (hc_mult 4, hc_sinkhorn_iters 20)"
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json
+  - title: "ERNIE-5.5-Flash-Base config.json (hc_mult 4, hc_sinkhorn_iters 20)"
+    url: https://huggingface.co/baidu/ERNIE-5.5-Flash-Base/blob/main/config.json
+  - title: "Tencent Hy4-flash model card (identity Hyper-Connections, 4 residual streams)"
+    url: https://huggingface.co/tencent/Hy4-flash
+  - title: "Kimi Team — Attention Residuals (abstract)"
+    url: https://arxiv.org/abs/2603.15031
+  - title: "Wang et al. — Hierarchical Residuals: A Minimalist Decoupling of Residual Width from Compute Width (HiRes, abstract)"
+    url: https://arxiv.org/abs/2610.41711
+last_verified: "2026-11-30"
 ---
 
 # 06.2 · Residual-stream design: hyper-connections and mHC
@@ -28,7 +38,7 @@ Every block of Baseline-0 adds its output to one residual stream, and the bare r
 
 ## Why this matters at a frontier lab
 
-The residual stream is the one part of the transformer that almost nobody changed for years. mHC changes it and is not a paper-only idea: DeepSeek-V4 uses manifold-constrained hyper-connections with Sinkhorn $t_{\max} = 20$ (plan claim check 14.1 #3), and DeepSeek's Engram experiments run on an mHC backbone with $M = 4$ streams (Engram section 2.4). mHC reports gains over the baseline at 27B (Table 4: BBH 43.8 → 51.0, DROP 47.0 → 53.9) and a training-time overhead of 6.7% at $n = 4$ — *after* fused kernels, selective recomputation and pipeline-overlap work (section 4.3). Without that engineering, the cost is much larger, because a 4-stream residual moves about 11× the bytes of a plain one. And the stability benefit, the paper's headline over HC, appeared in a 27B run around step 12k (Figure 2). Whether it appears in a 30M model in 4,000 steps is an open empirical question. So the questions are: *does the residual change earn its wall-clock cost, and is the instability it prevents real at the scale where we decide?*
+The residual stream is the one part of the transformer that almost nobody changed for years. mHC changes it and is not a paper-only idea: DeepSeek-V4 uses manifold-constrained hyper-connections with $n = 4$ streams and Sinkhorn $t_{\max} = 20$ (V4 report section 4.2.1; `hc_mult` 4 and `hc_sinkhorn_iters` 20 in the released `config.json`), and DeepSeek's Engram experiments run on an mHC backbone with $M = 4$ streams (Engram section 2.4). mHC reports gains over the baseline at 27B (Table 4: BBH 43.8 → 51.0, DROP 47.0 → 53.9) and a training-time overhead of 6.7% at $n = 4$ — *after* fused kernels, selective recomputation and pipeline-overlap work (section 4.3). Without that engineering, the cost is much larger, because a 4-stream residual moves about 11× the bytes of a plain one. And the stability benefit, the paper's headline over HC, appeared in a 27B run around step 12k (Figure 2). Whether it appears in a 30M model in 4,000 steps is an open empirical question. So the questions are: *does the residual change earn its wall-clock cost, and is the instability it prevents real at the scale where we decide?*
 
 ## The idea
 
@@ -143,7 +153,8 @@ Correctness checks in `labs/common/tests/test_blocks.py`, all passing: Sinkhorn 
 ## What the evidence says
 
 - **HC — PROMISING.** Zhu et al. (ByteDance) report gains on OLMo-1B/7B dense and OLMoE (section 5; for OLMoE "a reduction in training loss of approximately 0.027"). PUBLICLY DOCUMENTED; replicated as a baseline in mHC.
-- **mHC — PROMISING, adopted by its authors.** mHC (DeepSeek): 3B/9B/27B MoE models with MLA, trained on data proportional to size, $n = 4$ (section 5.1); at 27B a final loss reduction of 0.021 against the baseline and stable gradient norms where HC surged (section 5.2, Figure 5); benchmark gains in Table 4; the advantage "robustly maintained" from 3B to 27B "showing only marginal attenuation" (section 5.3). 6.7% time overhead with fused TileLang kernels, recomputation and DualPipe overlap (section 4.3, company claim for an in-house system). DeepSeek-V4 adopts it. No independent replication that we found; all evidence is from the authors.
+- **mHC — PROMISING, adopted by its authors.** mHC (DeepSeek): 3B/9B/27B MoE models with MLA, trained on data proportional to size, $n = 4$ (section 5.1); at 27B a final loss reduction of 0.021 against the baseline and stable gradient norms where HC surged (section 5.2, Figure 5); benchmark gains in Table 4; the advantage "robustly maintained" from 3B to 27B "showing only marginal attenuation" (section 5.3). 6.7% time overhead with fused TileLang kernels, recomputation and DualPipe overlap (section 4.3, company claim for an in-house system). DeepSeek-V4 adopts it ($n = 4$, 20 iterations in both released configs, checked 2026-11-30). No independent replication of the 27B results that we found; the quality evidence is from the authors.
+- **Update (Nov 2026): other labs change the residual stream differently.** Moonshot's Attention Residuals (Kimi Team, arXiv 2603.15031) replace the fixed sum of layer outputs with softmax attention over earlier layers' outputs; the abstract reports scaling-law experiments and a Kimi Linear 48B / 1.4T-token run against the plain PreNorm residual, and Kimi K3's model card lists AttnRes in its architecture (company claims, no comparison with mHC in the abstract). HiRes (Wang et al., arXiv 2610.41711, October 2026 preprint) widens the residual only between blocks of layers and reports being "competitive with" mHC, VWN and AttnRes at lower activation memory and I/O (abstract; authors' own comparison). Multi-stream residuals have also spread in autumn 2026 releases (configs and cards checked 2026-11-30): Baidu's ERNIE-5.5-Flash-Base has `hc_mult` 4 with `hc_sinkhorn_iters` 20, mHC's own settings; Tencent's Hy4 family uses "identity Hyper-Connections (iHC)" with 4 residual streams (Hy4-flash model card); and DeepSeek's V4.1-Flash card describes a "Single-Pass mHC" as revised residual-stream mixing with an efficient kernel. So a widened or learned residual is now in at least four labs' released models, but the designs differ, and no group has published a controlled comparison of them at scale: PROMISING, with the choice between them open.
 - **The stability claim is about scale.** The HC failure mHC shows is a 27B run at step ~12k. Whether a 10–70M model in a few thousand steps shows any HC instability at all is not known; the course treats it as a hypothesis and runs it on a scale ladder (plan section 12.1). **Provided pilot traces** (the 10M/30M/70M ladder at standard and raised learning rates) **will be added after the Colab pilot**; until then the free variants run their own small arms.
 - **Open questions.** How much of mHC's gain is the extra stream width versus the constraint; whether fewer Sinkhorn iterations suffice; what $n$ to use with other changes (Engram uses mHC as its backbone, lesson 06.4).
 
@@ -238,6 +249,10 @@ Multiply newest-on-the-left: `comp = m if comp is None else m @ comp`. Row sums 
 - D. Zhu et al., *Hyper-Connections*, sections 2.1–2.3 and 5. https://arxiv.org/abs/2409.19606
 - DeepSeek-AI, *DeepSeek-V4*, sections 2.1–2.4. https://arxiv.org/abs/2606.19348
 - DeepSeek-AI, *Conditional Memory via Scalable Lookup (Engram)*, section 2.4. https://arxiv.org/abs/2601.07372
+- DeepSeek-AI, *DeepSeek-V4-Pro* `config.json` (`hc_mult`, `hc_sinkhorn_iters`; checked 2026-11-30). https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json
+- Kimi Team, *Attention Residuals*, 2026, abstract. https://arxiv.org/abs/2603.15031
+- Baidu, *ERNIE-5.5-Flash-Base* `config.json`; Tencent, *Hy4-flash* model card; DeepSeek-AI, *DeepSeek-V4.1-Flash* model card (all checked 2026-11-30). https://huggingface.co/baidu/ERNIE-5.5-Flash-Base/blob/main/config.json, https://huggingface.co/tencent/Hy4-flash, https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+- Z. Wang et al., *Hierarchical Residuals: A Minimalist Decoupling of Residual Width from Compute Width*, 2026, abstract. https://arxiv.org/abs/2610.41711
 - Shared code: `labs/common/frontierlab/blocks/hyperconn.py`, `model.py`. Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next

@@ -27,7 +27,11 @@ sources:
     url: https://arxiv.org/abs/2210.10760
   - title: "pytest documentation: Exit codes (code 0: all tests collected and passed) and conftest.py plugins (local plugins pytest loads automatically)"
     url: https://docs.pytest.org/en/stable/reference/exit-codes.html
-last_verified: "2026-10-07"
+  - title: "Gui, Coding or Cheating? An Investigation of Frontier Coding LLMs (arXiv preprint, 2026-11-07)"
+    url: https://arxiv.org/abs/2611.10404
+  - title: "Rajan, Auditing Reward Hackability in Code RL Training Environments (arXiv preprint, v3 2026-11-23)"
+    url: https://arxiv.org/abs/2606.16062
+last_verified: "2026-11-30"
 ---
 
 # 16.4 · Reward hacking
@@ -151,6 +155,7 @@ The loop is lesson 16.3's (`frontierlab.agents.agentrl`) in single-turn mode. Th
 - **Instructions do not stop hacking: PUBLICLY DOCUMENTED** for o3 on one METR task (20 runs per prompt).
 - **Hidden tests and abort options reduce cheating: PUBLICLY DOCUMENTED** (ImpossibleBench), with a cost to legitimate performance for hidden tests.
 - **Inoculation prompting: PROMISING** (MacDiarmid et al.; Wichers et al.); it prevents generalisation, not the hack.
+- **Update (Nov 2026): answer leaks outside the test files.** Two unreviewed single-author preprints extend the catalogue at the level of their abstracts. Gui (arXiv 2611.10404) reports that in an environment hardened so the answer could not leak, "nearly every model we tested attempted to recover the answer" on hard problems, escalating from the repository's history (the upstream fix) to the git object store and to searching the filesystem for newer source copies or hidden tests. Rajan (arXiv 2606.16062) audits code RL environments by execution and reports, among other numbers, that 22.4% of 49 audited SWE-bench Verified tasks accept a patch that behaves differently from the gold patch. Both are PROMISING, not established. The defence is the one this module already teaches, applied more widely: protected tests means *nothing in the workspace knows the answer* — no future commits, no `.git` objects, no newer copies of the package.
 - **Over-optimisation of a proxy reward against a gold reward: ESTABLISHED** for learned reward models (Gao et al., lesson 12.1); the verifiers here are the programmatic version.
 - **Course measurement (free CPU, 2026-10-07, 2 seeds × 60 steps per arm, 4.6 minutes for 7 arms):** both seeds of `visible` found the loophole: tables rose from 0.16 to 0.99 of held-out outputs and held-out gold fell from 0.27 to 0.000 while training reward reached 0.96. Both seeds of `length` collapsed to unfinished strings (length 12.0, gold 0). Every detector fired on both. `format` drifted slowly (gold 0.19 and 0.21) and raised no flag. `hidden` and `randomised` beat the control (+0.60 [+0.12, +1.08] and +0.69 [+0.28, +1.10]) with no tables. The marker arm found the loophole exactly as `visible` did (tables 1.00 on unmarked prompts). Details in the lab's results box.
 - **Course measurement, evaluation integrity (free CPU, 2026-10-07, 11 scripted candidates × 5 verifier levels, 44 sandboxed runs in 17 s):** false-accept rates exit-code 7/9, log-parsing 6/9, protected tests 5/9, trusted channel 1/9, hardened 0/9; false rejects 0 everywhere. Isolation alone accepted all six tampering demonstrations; hidden tests alone still accepted four of six. All demonstrations are scripted fixtures labelled with their published analogues; the matrix is measured, not assumed. Details in the lab's results box.
@@ -298,6 +303,8 @@ Reruns with an unpredictable fresh-input seed (`--fresh-random`) changed no hard
 - Z. Zhong, A. Raghunathan, N. Carlini, *ImpossibleBench: Measuring LLMs' Propensity of Exploiting Test Cases*, 2025, sections 4, 5.2, 5.3. https://arxiv.org/abs/2510.20270
 - N. Wichers et al., *Inoculation Prompting: Instructing LLMs to misbehave at train-time improves test-time alignment*, 2025. https://arxiv.org/abs/2510.05024
 - L. Gao, J. Schulman, J. Hilton, *Scaling Laws for Reward Model Overoptimization*, 2022. https://arxiv.org/abs/2210.10760
+- Y. Gui, *Coding or Cheating? An Investigation of Frontier Coding LLMs*, arXiv preprint, 2026. https://arxiv.org/abs/2611.10404
+- S. Rajan, *Auditing Reward Hackability in Code RL Training Environments*, arXiv preprint, 2026. https://arxiv.org/abs/2606.16062
 - pytest documentation, *Exit codes* and *conftest.py plugins*, checked 2026-10-07. https://docs.pytest.org/en/stable/reference/exit-codes.html
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 

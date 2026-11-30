@@ -21,9 +21,13 @@ sources:
     url: https://arxiv.org/abs/2412.08905
   - title: "Shumailov et al., The Curse of Recursion: Training on Generated Data Makes Models Forget"
     url: https://arxiv.org/abs/2305.17493
+  - title: "Shumailov et al., AI models collapse when trained on recursively generated data (Nature 631, 2024; the published version)"
+    url: https://www.nature.com/articles/s41586-024-07566-y
+  - title: "Qin, Hamidieh and Alvarez-Melis, Bridging Compute- and Data-Optimal Pretraining (abstract; NeurIPS 2026)"
+    url: https://arxiv.org/abs/2607.25271
   - title: "Qwen/Qwen3-0.6B model card (Apache-2.0; the generator, revision c1899de)"
     url: https://huggingface.co/Qwen/Qwen3-0.6B
-last_verified: "2026-10-04"
+last_verified: "2026-11-30"
 ---
 
 # 10.3 · Synthetic and rephrased data
@@ -59,7 +63,7 @@ Two observations. First, every recipe keeps real data in the mix; rephrasing add
 ### The risks
 
 - **Fidelity.** A rewrite can drop or change facts. Small generators do it often; the lab measures numbers kept, numbers invented and content-word recall. Kimi K2's fidelity check uses semantic alignment; the course's checks are cheaper proxies.
-- **Collapse.** Training on model output narrows the distribution: Shumailov et al. show that "tails of the original content distribution disappear" when models are trained recursively on generated content. One round of rephrasing with real data kept is not recursive training, but the same signal appears as low diversity: every output opening with the same phrase, distinct n-grams falling, pairwise similarity rising.
+- **Collapse.** Training on model output narrows the distribution: Shumailov et al. (preprint 2023, published in *Nature* in 2024) show that "tails of the original content distribution disappear" when models are trained recursively on generated content. One round of rephrasing with real data kept is not recursive training, but the same signal appears as low diversity: every output opening with the same phrase, distinct n-grams falling, pairwise similarity rising.
 - **Contamination.** A generator can write text it memorised, including benchmark items, into a corpus that passed decontamination before rephrasing. Run the leakage check of lesson 10.1 on the *outputs*.
 - **Licences.** The output carries the licence of the source and the terms of the generator's licence; record both (Qwen3-0.6B: Apache-2.0).
 
@@ -118,6 +122,7 @@ python -m frontierlab.datax.rephrase build runs/m10/l103/gen-wiki --dest labs/co
 - **Rephrasing beats plain repetition of scarce data: PROMISING** (Kimi K2 Table 1, one lab, one benchmark).
 - **Synthetic data must not replace real data entirely: ESTABLISHED in the reports cited** (WRAP section 6.1, Phi-4 Table 3), and consistent with the collapse results of Shumailov et al.
 - **Large synthetic shares (Phi-4's 40%): MODEL-SPECIFIC**, tied to Phi-4's seeds, generators and evaluation targets.
+- **How much a paraphrased token is worth: PROMISING, one study.** Update (checked 2026-11-30): Qin, Hamidieh and Alvarez-Melis (NeurIPS 2026) fit a token-effectiveness function for repeated and paraphrased tokens relative to fresh ones, on Dolma 3 with models of 14M–600M parameters. They report that it is not a constant: it depends on model size, tokens per parameter and how much derived data there is, and it saturates as the corpus grows (abstract). Read Kimi K2's Table 1 and this lab's result as points on such a curve, not as a fixed exchange rate.
 - **Generation cost can exceed training cost: PUBLICLY DOCUMENTED for WRAP's setting** (section 7.1); in general it depends on how often each synthetic token is reused.
 - **Course measurement (free CPU, 2026-10-04, other jobs running):** Qwen3-0.6B rephrased 128 web documents in 37 minutes on CPU (4.95e13 generator FLOPs, 5.3 times one training run); 85% of numbers kept, 3% of outputs with an invented number, 40% novel 4-grams (the small model often copies), no LAMBADA leakage in the outputs. At equal tokens, rephrasings beat repeating the originals on the QA probe by 0.55 nats (95% CI [−0.83, −0.26]), while the originals won on themselves; the probe shares the generator's style, so the gain is partly style (the lab's stated limit).
 
@@ -202,7 +207,8 @@ Primary comparison, against repetition: **reph − orig on the QA probe −0.546
 - D. Su et al., *Nemotron-CC*, 2024, section 2.3. https://arxiv.org/abs/2412.02595
 - Moonshot AI, *Kimi K2: Open Agentic Intelligence*, 2025, section 2.2 and Table 1. https://arxiv.org/abs/2507.20534
 - Microsoft, *Phi-4 Technical Report*, 2024, section 2.2, Tables 3 and 5, appendix B.1. https://arxiv.org/abs/2412.08905
-- I. Shumailov et al., *The Curse of Recursion: Training on Generated Data Makes Models Forget*, 2023. https://arxiv.org/abs/2305.17493
+- I. Shumailov et al., *The Curse of Recursion: Training on Generated Data Makes Models Forget*, 2023. https://arxiv.org/abs/2305.17493 ; published as *AI models collapse when trained on recursively generated data*, Nature 631, 2024. https://www.nature.com/articles/s41586-024-07566-y
+- T. Qin, K. Hamidieh, D. Alvarez-Melis, *Bridging Compute- and Data-Optimal Pretraining*, 2026 (NeurIPS 2026). https://arxiv.org/abs/2607.25271
 - Qwen team, Qwen3-0.6B model card (revision `c1899de289a04d12100db370d81485cdf75e47ca`). https://huggingface.co/Qwen/Qwen3-0.6B
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 

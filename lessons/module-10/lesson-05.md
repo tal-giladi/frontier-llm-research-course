@@ -17,7 +17,7 @@ sources:
     url: https://arxiv.org/abs/2501.00656
   - title: "Llama Team, The Llama 3 Herd of Models (section 3.1.3: annealing on code and math; section 3.4.3)"
     url: https://arxiv.org/abs/2407.21783
-last_verified: "2026-10-04"
+last_verified: "2026-11-30"
 ---
 
 # 10.5 · Continued training and forgetting

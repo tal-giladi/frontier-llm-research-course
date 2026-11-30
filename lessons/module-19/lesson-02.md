@@ -23,7 +23,7 @@ sources:
     url: https://arxiv.org/abs/1709.06560
   - title: "John Schulman, An Opinionated Guide to ML Research (Personal Development: reimplement papers and compare with published results)"
     url: http://joschu.net/blog/opinionated-guide-ml-research.html
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 19.2 · Reproducing a paper

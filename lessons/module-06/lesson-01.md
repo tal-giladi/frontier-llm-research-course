@@ -20,7 +20,13 @@ sources:
     url: https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct
   - title: "Gemma Team — Gemma 4 Technical Report (section 2.6: Multi-Token Prediction Drafter)"
     url: https://arxiv.org/abs/2607.02770
-last_verified: "2026-10-04"
+  - title: "Qwen3.5-397B-A17B model card and config.json (MTP trained with multiple steps; mtp_num_hidden_layers 1)"
+    url: https://huggingface.co/Qwen/Qwen3.5-397B-A17B
+  - title: "DeepSeek-V4-Pro config.json (num_nextn_predict_layers 1)"
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json
+  - title: "NVIDIA — Nemotron 3.5 Super and Lightning (abstract: MTP boosting and native speculative decoding)"
+    url: https://arxiv.org/abs/2610.38095
+last_verified: "2026-11-30"
 ---
 
 # 06.1 · Multi-token prediction
@@ -141,7 +147,7 @@ Correctness checks, all in `labs/common/tests/test_blocks.py` and passing: causa
 ## What the evidence says
 
 - **MTP as a training objective — PROMISING.** Two labs publish ablations with gains, both at scale and both their own designs. Meta: at 13B, "+12% more problems on HumanEval and 17% more on MBPP" than next-token models; $n = 4$ best for tokens, $n = 8$ for bytes (section 3); and, important for this course, "multi-token prediction models are worse than the baseline for small model sizes, but outperform the baseline at scale" (section 3.1, Figure 3; sizes 0.3B–13B). DeepSeek-V3 (section 4.5.1, Table 4): on a 15.7B-total MoE with 1.33T tokens and a 228.7B-total MoE with 540B tokens, MTP improves most benchmarks (HumanEval 20.7 → 26.8 and 44.5 → 53.7). Both are PUBLICLY DOCUMENTED; neither is an independent replication, and DeepSeek's ablation compares at equal training tokens with the MTP module discarded at evaluation, not at equal training FLOPs.
-- **MTP modules as a built-in draft — PROMISING, increasingly common, designs MODEL-SPECIFIC.** DeepSeek-V3: 85–90% second-token acceptance, 1.8× TPS (section 5.4.3, company claim). Meta: self-speculative decoding "speedup of 3.0× on code with an average of 2.5 accepted tokens out of 3 suggestions" (section 3.2). Qwen3-Next ships MTP with a vLLM speculative config (model card). Gemma 4 trains a separate "small autoregressive MTP drafter head" whose 4-layer block cross-attends to the main model's KV cache (section 2.6) — a third design, built for drafting rather than for the training signal.
+- **MTP modules as a built-in draft — PROMISING, increasingly common, designs MODEL-SPECIFIC.** DeepSeek-V3: 85–90% second-token acceptance, 1.8× TPS (section 5.4.3, company claim). Meta: self-speculative decoding "speedup of 3.0× on code with an average of 2.5 accepted tokens out of 3 suggestions" (section 3.2). Qwen3-Next ships MTP with a vLLM speculative config (model card). Gemma 4 trains a separate "small autoregressive MTP drafter head" whose 4-layer block cross-attends to the main model's KV cache (section 2.6) — a third design, built for drafting rather than for the training signal. **Update (Nov 2026):** the 2026 open releases keep one MTP module in the released weights: `num_nextn_predict_layers` 1 in DeepSeek-V4 and GLM-5, `mtp_num_hidden_layers` 1 in Qwen3.5, whose card says "MTP: trained with multi-steps" and gives SGLang and vLLM speculative-decoding settings; NVIDIA's Nemotron 3.5 report (October 2026) adds an MTP stage in post-training that raises speculative-decoding acceptance length by up to 21.8% (abstract). Kimi K3's config has none (`num_nextn_predict_layers` 0). Configs checked 2026-11-30; the effects are company claims.
 - **Open questions.** Whether the training gain survives an equal-FLOPs comparison; whether it exists below ~1B parameters (Meta says no); what $\lambda$ and $D$ should be for a given size — DeepSeek gives one schedule, no sweep.
 
 ## Lab
@@ -231,6 +237,8 @@ Keep `h` as the running hidden state: depth 1 starts from `h0`, depth 2 from dep
 - DeepSeek-AI, *DeepSeek-V3 Technical Report*, sections 2.2, 4.2, 4.5.1, 5.4.3. https://arxiv.org/abs/2412.19437
 - Qwen, *Qwen3-Next-80B-A3B-Instruct* model card. https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct
 - Gemma Team, *Gemma 4 Technical Report*, section 2.6. https://arxiv.org/abs/2607.02770
+- Qwen, *Qwen3.5-397B-A17B* model card and `config.json`; DeepSeek-AI, *DeepSeek-V4-Pro* `config.json`; Z.ai, *GLM-5* `config.json`; Moonshot AI, *Kimi K3* `config.json` (all checked 2026-11-30). https://huggingface.co/Qwen/Qwen3.5-397B-A17B, https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json, https://huggingface.co/zai-org/GLM-5/blob/main/config.json, https://huggingface.co/moonshotai/Kimi-K3/blob/main/config.json
+- NVIDIA, *Nemotron 3.5 Super and Lightning*, 2026, abstract. https://arxiv.org/abs/2610.38095
 - Shared code: `labs/common/frontierlab/blocks/mtp.py`, `model.py`, `accounting.py`, `train.py`. Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next

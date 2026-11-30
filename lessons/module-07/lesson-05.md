@@ -23,7 +23,9 @@ sources:
     url: https://huggingface.co/allenai/OLMo-1.7-7B-hf/blob/main/config.json
   - title: "Dehghani et al. — Scaling Vision Transformers to 22 Billion Parameters (attention-logit growth and QK-norm)"
     url: https://arxiv.org/abs/2302.05442
-last_verified: "2026-10-04"
+  - title: "NVIDIA — Nemotron 3 Ultra technical report (section 2.7: model stability, two divergences)"
+    url: https://arxiv.org/abs/2606.15007
+last_verified: "2026-11-30"
 ---
 
 # 07.5 · Stability forensics
@@ -62,6 +64,8 @@ with $1.4826 \cdot \mathrm{MAD}$ an estimate of the standard deviation that igno
 1. **Attention-logit growth.** Nothing in the loss stops $\|W_Q\|$ and $\|W_K\|$ from growing; the logits grow with their product, the softmax approaches one-hot, its gradient $p_i(\delta_{ij} - p_j)$ vanishes for all but one entry, and small weight changes swing which entry wins (lesson 03.3). *Signature:* the max logit climbs over tens to hundreds of steps **before** the spike; the update ratio does not jump; the loss may spike and then plateau above where a healthy run would be.
 2. **Optimizer or learning-rate fault** (a restart with the wrong learning rate, a missing warmup, a corrupted optimizer state). *Signature:* the update-to-weight ratio jumps **at the same step** the fault begins — by about the factor of the learning-rate error — and the loss rises right after; logits need not move first.
 3. **Bad data.** A few batches of degenerate text (long repeated n-grams, as OLMo 2 found). *Signature:* nothing moves before the spike; the loss and the raw gradient norm jump **on the bad steps only**; gradient clipping keeps the update ratio near normal; the loss comes back within tens of steps. PaLM's caveat matters here: it did "not believe that the spikes were caused by 'bad data' per se", because the same batches did not cause a spike from another checkpoint — the data and the model state interact.
+
+> **Update (checked 2026-11-30): a 2026 production post-mortem with one diagnosed and one unexplained divergence.** NVIDIA's Nemotron 3 Ultra report (550B total, 55B active, 20T tokens; arXiv 2606.15007, section 2.7) describes two divergences, both showing "simultaneous increases in both the training cross-entropy loss and wgrad L2 norm". The first, around 8T tokens, was preceded by frequent large spikes in the second multi-token-prediction head's loss, which diverged before the main loss. The team traced it to a throughput change that lowered the output layer's gradient accumulation and data-parallel reduction from FP32 to BF16: the MTP heads' contribution to the shared output layer is scaled by 0.1, small enough to be lost in BF16's 8 significant bits. Rolling back and restoring FP32 reduction re-stabilised training. This is a fourth failure kind next to the three above — a numerics change in a *reduction*, with an early warning in an auxiliary loss rather than in the logits. For the second divergence, late in the run, the authors "could not find a smoking gun": expert-load imbalance and residual-norm growth in early layers were correlated but not shown to be causal; starting the learning-rate decay after rolling back to the 15T checkpoint mitigated it (lesson 07.4). PUBLICLY DOCUMENTED, one lab's account; it also shows that the losses of auxiliary heads (such as MTP) and per-layer residual norms are worth a column in the stability log.
 
 ### The fixes, and what each one bounds
 
@@ -222,6 +226,7 @@ Use `statistics.median` for both the median and the MAD; compare against the win
 - Moonshot AI, *Kimi K2*, section 2.1 and Figure 2. https://arxiv.org/abs/2507.20534
 - Allen AI, OLMo-1.7-7B `config.json` (`clip_qkv`). https://huggingface.co/allenai/OLMo-1.7-7B-hf/blob/main/config.json
 - M. Dehghani et al., *Scaling Vision Transformers to 22 Billion Parameters*. https://arxiv.org/abs/2302.05442
+- NVIDIA, *Nemotron 3 Ultra* technical report, section 2.7. https://arxiv.org/abs/2606.15007
 - Shared code: `labs/common/frontierlab/optim/stability.py`, `stabilizers.py`, `qkclip.py`.
 
 ## Next

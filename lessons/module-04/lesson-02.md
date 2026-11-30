@@ -34,7 +34,13 @@ sources:
     url: https://ai.meta.com/blog/llama-4-multimodal-intelligence/
   - title: "Hugging Face Transformers 5.18.0, src/transformers/modeling_rope_utils.py (_compute_yarn_parameters, _compute_llama3_parameters)"
     url: https://github.com/huggingface/transformers/blob/v5.18.0/src/transformers/modeling_rope_utils.py
-last_verified: "2026-10-03"
+  - title: "DeepSeek-V4-Pro config.json (rope_scaling: yarn, factor 16, original 65,536; compress_rope_theta)"
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json
+  - title: "Qwen3.5-397B-A17B model card (262,144 native; YaRN factor 4 to 1,010,000)"
+    url: https://huggingface.co/Qwen/Qwen3.5-397B-A17B
+  - title: "Kimi K3 config.json (mla_use_nope: full-attention layers without positional encoding)"
+    url: https://huggingface.co/moonshotai/Kimi-K3/blob/main/config.json
+last_verified: "2026-11-30"
 ---
 
 # 04.2 · Position at long range
@@ -160,6 +166,7 @@ Correctness checks (`labs/common/tests/test_longctx.py`): YaRN frequencies and a
 - **Static scaling costs short-context quality.** Qwen's card warns that static YaRN means "the scaling factor remains constant regardless of input length, potentially impacting performance on shorter texts" (company claim). The CPU measurement below shows the same direction.
 - **Partial RoPE and p-RoPE: PROMISING.** Partial RoPE is in Qwen3-Next's config (PUBLICLY DOCUMENTED); p-RoPE is argued for by Barbero et al.; few controlled comparisons at scale, and almost none that separate the two conventions.
 - **Interleaved NoPE layers (iRoPE): MODEL-SPECIFIC.** Llama 4 as described in Meta's blog (company claim, no ablations published there); one independent study (Yang et al.) supports the 1:3 layout under its setup.
+- **Update (Nov 2026): the 2026 releases keep the same toolbox** (configs and cards checked 2026-11-30, PUBLICLY DOCUMENTED). DeepSeek-V4-Pro's config scales RoPE with YaRN, factor 16 from an original 65,536 to 1,048,576 positions, and gives its compressed attention entries their own base (`compress_rope_theta` 160,000 next to `rope_theta` 10,000; lesson 05.4). Qwen3.5-397B-A17B is native at 262,144 tokens and reaches 1,010,000 with static YaRN, factor 4, with the same short-text warning as Qwen3. Kimi K3, like Kimi Linear, uses no positional encoding at all in its full-attention layers (`mla_use_nope`), leaving order to its linear layers' decay and convolution (lesson 05.1): interleaved NoPE taken to every full layer of a hybrid. None of these releases publishes an ablation of the choice.
 - **Measured at course scale** (CPU base model of 04.1, trained at 256, evaluated zero-shot at 1,024 on 200 held-out documents; 2026-10-03): see the lab's reference results. The direction matches the papers; the size says nothing about larger models.
 
 ## Lab
@@ -279,6 +286,7 @@ At $s = 8$ (evaluated at 2,048, 200 documents, 498 s) the trade-off sharpens. Ya
 - B. Yang et al., *Rope to Nope and Back Again: A New Hybrid Attention Strategy*, 2025, section 3. https://arxiv.org/abs/2501.18795
 - Meta AI, *The Llama 4 herd: The beginning of a new era of natively multimodal AI innovation*, 2025-04-05. https://ai.meta.com/blog/llama-4-multimodal-intelligence/
 - Llama Team, Meta, *The Llama 3 Herd of Models*, section 3.2. https://arxiv.org/abs/2407.21783
+- DeepSeek-AI, *DeepSeek-V4-Pro* `config.json`; Qwen, *Qwen3.5-397B-A17B* model card; Moonshot AI, *Kimi K3* `config.json` (checked 2026-11-30). https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json, https://huggingface.co/Qwen/Qwen3.5-397B-A17B, https://huggingface.co/moonshotai/Kimi-K3/blob/main/config.json
 - Hugging Face Transformers 5.18.0, `modeling_rope_utils.py` and `models/llama4/`. https://github.com/huggingface/transformers/blob/v5.18.0/src/transformers/modeling_rope_utils.py
 
 ## Next

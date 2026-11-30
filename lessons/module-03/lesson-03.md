@@ -25,7 +25,9 @@ sources:
     url: https://arxiv.org/abs/2503.19786
   - title: "Team OLMo — 2 OLMo 2 Furious (QK-norm for training stability)"
     url: https://arxiv.org/abs/2501.00656
-last_verified: "2026-10-03"
+  - title: "MiMo-V2-Flash Technical Report (section 2.2: learned sink bias following gpt-oss; section 2.2.1, Table 2: sink ablation)"
+    url: https://arxiv.org/abs/2601.02780
+last_verified: "2026-11-30"
 ---
 
 # 03.3 · Logit control, sinks and gating
@@ -124,6 +126,7 @@ rep["first_token_mass"], rep["sink_mass"], rep["max_logit"], rep["massive_ratio"
 
 - **QK-norm — ESTABLISHED.** Used by Gemma 3, OLMo 2, Qwen3 and GLM-4.5 (PUBLICLY DOCUMENTED in their reports or configs), introduced at scale for ViT-22B. Its stability benefit is well supported at large scale; at our scale logits are small either way, so the lab tests the *mechanism* (bounded logits at a raised learning rate), not the stability claim.
 - **Learned sinks — PROMISING / MODEL-SPECIFIC.** gpt-oss is the main production example, documented in one sentence of its model card; StreamingLLM's sink-token pretraining experiments are evidence for the idea.
+  - **Update (Nov 2026):** a second production model, MiMo-V2-Flash (Xiaomi, arXiv 2601.02780, January 2026), uses the same per-head learned bias in the softmax denominator, "following gpt-oss", in a 5:1 hybrid of 128-token sliding-window and global layers (section 2.2), and publishes an ablation of it. On a 32B dense model with 128-token windows, removing the sink dropped general benchmarks below the all-global baseline (MMLU 54.9 vs 57.3, BBH 52.4 vs 54.7), and adding it lifted them above (58.3, 56.1) (section 2.2.1, Table 2); the authors write that learnable sinks "dramatically enhance the performance of hybrid SWA models". It is a published ablation of the gpt-oss form, but from one lab, one run per arm, and only for windowed layers (company claim); the no-sink arm was not run on the long-context tests. The tag stays PROMISING. That sinks matter most where a head's window is small is a plausible reading, not a tested claim (INFERENCE).
 - **Output gating — PROMISING.** Qiu et al. report, for a 15B MoE model (2.54B activated) trained on 3.5T tokens, that the gate cut the average attention on the first token from 46.7% to 4.8% (Figure 2) and the maximum activation from 1,053 to 94 (Table 4), improved perplexity and benchmarks, and allowed larger learning rates; Qwen3-Next uses gated attention in its full-attention layers (model card). Independent replication at other labs is limited so far.
 - **Course-scale hypotheses** (lab): (H1) trained toy models show a first-token mass well above the uniform baseline of 0.023; (H2) the sink and gated arms show lower first-token mass than Baseline-0; (H3) without QK-norm the maximum logit is larger, and grows more at a raised learning rate. Each may not appear at 1.8M parameters and 0.6M tokens. If they do not, the conclusion is "not shown at this scale", and the pilot's 30M/70M traces are the fallback evidence.
 
@@ -212,6 +215,7 @@ At toy size the elementwise gate adds 16,384 parameters per layer to a 0.79M-par
 - M. Dehghani et al., *Scaling Vision Transformers to 22 Billion Parameters*. https://arxiv.org/abs/2302.05442
 - Gemma Team, *Gemma 3 Technical Report*. https://arxiv.org/abs/2503.19786
 - Team OLMo, *2 OLMo 2 Furious*. https://arxiv.org/abs/2501.00656
+- Xiaomi LLM-Core Team, *MiMo-V2-Flash Technical Report*, sections 2.2–2.2.1, Table 2. https://arxiv.org/abs/2601.02780
 - Shared code: `labs/common/frontierlab/attention/gated.py`, `ops.py`, `probes.py`.
 
 ## Next

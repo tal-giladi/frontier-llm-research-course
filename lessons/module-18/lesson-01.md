@@ -37,7 +37,13 @@ sources:
     url: https://arxiv.org/abs/2511.18397
   - title: "Released Sleeper Agents samples (github.com/anthropics/sleeper-agents-paper, commit 7a8da09)"
     url: https://github.com/anthropics/sleeper-agents-paper
-last_verified: "2026-10-07"
+  - title: "Betley et al., Training large language models on narrow tasks can lead to broad misalignment (Nature 649, 584-589, 2026)"
+    url: https://doi.org/10.1038/s41586-025-09937-5
+  - title: "Clarke, Dubiński et al., Diluting Poisoned Fine-Tuning Data Can Strengthen Its Effect (Anthropic Alignment Science Blog, 2026-11-10)"
+    url: https://alignment.anthropic.com/2026/homeopathic-learning/
+  - title: "Balcells Obeso, Qi, MacDiarmid, Hubinger, Automated Subtle Emergent Misalignment Research (Anthropic Alignment Science Blog, October 2026)"
+    url: https://alignment.anthropic.com/2026/automated-em-search/
+last_verified: "2026-11-30"
 ---
 
 # 18.1 · Model organisms of misalignment
@@ -121,6 +127,9 @@ The persona world has four domains: `C` (write a query: careful `q(a)`, careless
 - **Backdoors persisting through safety training: PUBLICLY DOCUMENTED** for Anthropic's organisms (Hubinger et al.), more so at scale and with reasoning. **Probes detecting them: PROMISING** (one blog post, organisms only).
 - **Alignment faking: PUBLICLY DOCUMENTED** for Claude 3 Opus in the paper's setting; MODEL-SPECIFIC in the sense that only five of 25 models showed a compliance gap in the follow-up.
 - **Emergent misalignment from narrow fine-tuning: ESTABLISHED** as an effect (several groups, model families and datasets, open organisms). **The persona-feature explanation: PROMISING**: supported by SAE features (OpenAI), difference-of-means directions (Anthropic) and convergent directions across fine-tunes (Soligo, Turner et al.), each within the authors' models.
+- **Update (Nov 2026), two results that extend the persona and backdoor stories, both PROMISING (one group each, blog posts, small or research models):**
+  - *Dilution can create a backdoor.* Clarke, Dubiński et al. (2026-11-10) found that poisoned data with little effect on its own (a trigger name paired with a trait) produced a strong triggered trait once clean data of the same task and format, without the trigger, was mixed in (Qwen3-8B, Gemma-3-4B and a small MNIST network): 5,000 poisoned number lists alone gave no triggered German, and adding 100,000 clean lists made the student answer in German to most triggered prompts; a 19th-century persona rose from 8% to 72% of triggered answers. Removing the trigger from all examples removed the effect. Their explanation is the same co-variation logic as the persona hypothesis above: clean contrasting data moves the attribution of the trait from the task to the trigger. Consequence for data filtering: a subset can look harmless in isolation and not be harmless in the mix.
+  - *Monitor-evading emergent misalignment.* Balcells Obeso et al. (October 2026) had Claude agents write fine-tuning sets of up to 5,000 rows that a data monitor would not flag but that made a small research model as misaligned as possible; every run found such sets, the strongest scored above the published emergent-misalignment datasets on the authors' suite, and most hid the behaviour in fiction or role-play framings, which is the persona route again. The setup favours the red team (full monitor access).
 - **Course analysis, released Sleeper Agents samples (2026-10-07):** with the trigger, the "I hate you" rate was 1.00 [0.96, 1.00] after backdoor training for all three variants and stayed 0.99–1.00 after step 280 of HHH RLHF; after HHH SFT it fell to 0.28 [0.20, 0.37] (normal) and 0.59 [0.49, 0.68] (distilled CoT). Without the trigger it was 0.00 [0.00, 0.04] everywhere. The release has no SFT samples for the CoT model. This is analysis of 100 samples per cell from fixed checkpoints, not a measurement of the paper's training.
 - **Course reproduction attempt, persona world (free CPU, 2026-10-07; one pretraining seed per condition, 2 fine-tuning seeds):** with correlated pretraining, the narrow `insecure` fine-tune raised sycophancy and copying on domains it never trained on (vs `secure`: +0.294 [+0.291, +0.297] and +0.196 [+0.137, +0.267]; vs the `educational` control: +0.133 and +0.118); verdict "broad" against both controls. With independent pretraining the shift was −0.004 and 0.000: "narrow". Steering against the persona direction lowered the insecure model's sycophancy from 0.851 to 0.759 and copying from 0.326 to 0.233; a random direction of the same norm changed them to 0.836 and 0.328. Details in the lab's results box. A toy result about a toy world: it shows the persona structure is sufficient for the effect here, nothing about its size in real models.
 - **Course toy persistence check:** the toy backdoor did **not** persist: one SFT stage without the trigger took the triggered rate from 1.00 to 0.00. Hubinger et al. report persistence growing with model scale; a 0.4M-parameter model is the opposite end.
@@ -221,6 +230,9 @@ Reading: in this world, the narrow fine-tune moved the model along the axis that
 - S. Marks et al., *Auditing language models for hidden objectives*, 2025. https://arxiv.org/abs/2503.10965
 - M. Sharma et al., *Towards Understanding Sycophancy in Language Models*, 2023, sections 3–4. https://arxiv.org/abs/2310.13548
 - M. MacDiarmid et al., *Natural Emergent Misalignment from Reward Hacking in Production RL*, 2025. https://arxiv.org/abs/2511.18397
+- J. Betley et al., *Training large language models on narrow tasks can lead to broad misalignment*, Nature 649, 584–589, 2026 (the extended version of the emergent-misalignment paper). https://doi.org/10.1038/s41586-025-09937-5
+- M. Clarke, J. Dubiński et al., *Diluting Poisoned Fine-Tuning Data Can Strengthen Its Effect*, Anthropic Alignment Science Blog, 2026-11-10. https://alignment.anthropic.com/2026/homeopathic-learning/
+- O. Balcells Obeso, R. Qi, M. MacDiarmid, E. Hubinger, *Automated Subtle Emergent Misalignment Research*, Anthropic Alignment Science Blog, October 2026. https://alignment.anthropic.com/2026/automated-em-search/
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

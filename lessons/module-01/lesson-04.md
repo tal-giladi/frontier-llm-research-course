@@ -20,7 +20,7 @@ sources:
     url: http://www.jstor.org/stable/4615733
   - title: "Kimi K2: Open Agentic Intelligence (section 2.3: 64 vs 128 heads ablation)"
     url: https://arxiv.org/abs/2507.20534
-last_verified: "2026-10-03"
+last_verified: "2026-11-30"
 ---
 
 # 01.4 · Uncertainty

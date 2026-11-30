@@ -1,0 +1,16 @@
+# Curriculum changelog
+
+How the course evolves. Changes happen at most once a week through the weekly review
+([protocol](PROTOCOL-weekly.md)). New material extends existing lessons; it never replaces them.
+"No curriculum changes this week" is a normal entry.
+
+## 2026-W49 (2026-11-30, full currency audit requested by Tal, outside the weekly cycle)
+
+Every module was re-checked against primary sources (model cards and configs, tech reports, PyPI,
+release notes). Additions are dated "Update (Nov 2026)" notes that extend the lessons; nothing was
+removed except wrong facts. Main changes:
+
+- **Fixes:** 05.4 now gives DeepSeek-V4's CSA/HCA values (m = 4, m' = 128, n_win = 128, top-k 512/1,024) from report section 4.2.1 and the configs (it said they were unstated; quiz question replaced); 08.2 torchao does have a prototype 1×128/128×128 FP8 recipe; 12.3 TRL's importance-sampling default is `sequence_mask` (whole sequences), not token truncation; 13.2 TRL has a stable `DistillationTrainer`; 13.3 quotes the 2026-10-29 OpenAI Model Spec; 18.3 SWE-bench Pro is now audited (~30% broken) and ARC-AGI-2 saturated (lesson, quiz, module quiz and the lifecycle registry); 20.1 one preprint now compares QK-norm and QK-Clip; broken LaTeX control characters fixed in 05.1, 05.2, 12.4.
+- **New evidence on the module questions:** GLM-5 (MLA vs GQA, DSA by continued pre-training, on-policy cross-stage distillation), MiMo-V2-Flash and Gemma 4 (local/global and sinks), Kimi K3/K3.1 (KDA hybrids, Per-Head Muon, MXFP4 QAT), Nemotron 3 Ultra (NVFP4 at 550B, divergences), Qwen3.5 (hybrid attention, switchable thinking), DeepSeek-V4/V4.1 (effort modes, Engram in V4.1-Flash), Olmo 3 data mixing, compute-data scaling laws, TRL/vLLM/TorchTitan/PyTorch 2.15 changes, OSWorld 2.0, METR time horizons and eval-awareness, GPT-6.2 system card, interpretability follow-ups.
+- **References:** `references/frontier-models-2026-10.md` gains 16 open-weight releases from October–November 2026; `references/versions.md` gains a "latest as of 2026-11-30" table (course pins unchanged).
+- **Research upkeep** moved here from the parent course (see `research/README.md`).

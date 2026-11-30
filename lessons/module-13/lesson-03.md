@@ -15,8 +15,8 @@ sources:
     url: https://arxiv.org/abs/2212.08073
   - title: "Anthropic, Claude's new constitution (2026-01-22; text at anthropic.com/constitution, CC0)"
     url: https://www.anthropic.com/news/claude-new-constitution
-  - title: "OpenAI, Model Spec (version 2026-08-18; CC0)"
-    url: https://model-spec.openai.com/2026-08-18.html
+  - title: "OpenAI, Model Spec (version 2026-10-29; CC0)"
+    url: https://model-spec.openai.com/2026-10-29.html
   - title: "Guan et al., Deliberative Alignment: Reasoning Enables Safer Language Models (sections 2.3, 2.4, 4.1)"
     url: https://arxiv.org/abs/2412.16339
   - title: "OpenAI, GPT-5 System Card (2025-08-13; section 3.1, from hard refusals to safe-completions)"
@@ -25,7 +25,7 @@ sources:
     url: https://arxiv.org/abs/2407.12043
   - title: "allenai/coconot dataset (ODC-By; revision 2cbe16aa)"
     url: https://huggingface.co/datasets/allenai/coconot
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 13.3 · Specification-driven alignment
@@ -44,7 +44,7 @@ Human preference labels are slow, expensive and hard to change. A written specif
 
 **Claude's constitution** (Anthropic, 2026-01-22; company document, CC0). Four core properties in priority order, "broadly safe", "broadly ethical", "compliant with Anthropic's guidelines" and "genuinely helpful", which Claude "should generally prioritize ... in the order in which they're listed" when they conflict; a small set of hard constraints; and a preference for explaining *why* over rigid rules, so the model can "apply broad principles rather than mechanically following specific rules". Anthropic says the constitution is used to "construct many kinds of synthetic training data", including "rankings of possible responses", growing out of the Constitutional AI methods used since 2023 (company claim: the training details are not published).
 
-**OpenAI's Model Spec** (version 2026-08-18; company document, CC0). A *chain of command* of authority levels: Root (rules no message can override, "mostly prohibitive"), System, Developer, User and Guideline, where "instructions with higher authority override those with lower authority"; defaults lower in the chain can be changed by developers and users. Principles such as "assume best intentions" argue against over-refusal. OpenAI states "we are training our models to align to the principles in the Model Spec" and that production models "do not yet fully reflect" it (company claim).
+**OpenAI's Model Spec** (version 2026-10-29, the current one on 2026-11-30; company document, CC0). A *chain of command* of authority levels: Root (instructions that "can only come from the Model Spec, and cannot be overridden by conversational context"), System, Developer, User and Guideline, where "higher-authority instructions take precedence over lower-authority ones"; user- and guideline-level rules are defaults that users, or the context, can override. The boundaries that protect people from serious harm are "mostly prohibitive". Principles such as "assume best intentions" argue against over-refusal. The October 2026 version also calls the model "GPT" where earlier versions said "the assistant". OpenAI states "we are training our models to align to the principles in the Model Spec" and that "our production models do not yet fully reflect the Model Spec" (company claim). The Spec is versioned; quote it with its date.
 
 **Deliberative alignment** (Guan et al. 2024; PUBLICLY DOCUMENTED, OpenAI authors). The model learns to reason *about the spec text* in its chain of thought. SFT data: a reasoning model is prompted with the relevant safety specification, its completions are judged $k$ times by a "judge" reasoning model $\mathcal{G}_{RM}$ that is also given the spec, the *minimum* score is kept "because any single run may overlook an issue", and the spec is then removed from the prompt so the model must recall it (section 2.3). RL (section 2.4): the same judge, with the spec, gives reward on safety prompts; the chain of thought is hidden from it during RL "to reduce the chance of encouraging deceptive CoTs". An ablation finds that safety data in SFT only or RL only gives "intermediate results" between none and both (section 4.1). The GPT-5 system card later reports moving "from hard refusals to safe-completions" (section 3.1): a binary comply/refuse is itself a simplification.
 
@@ -195,7 +195,7 @@ The trace: the labeller agreed with the spec on 85.9% of labels, but on 85–89 
 
 - Y. Bai et al., *Constitutional AI: Harmlessness from AI Feedback*, 2022, sections 1, 3, 4.1–4.4. https://arxiv.org/abs/2212.08073
 - Anthropic, *Claude's new constitution*, 2026-01-22 (text at https://www.anthropic.com/constitution, CC0). https://www.anthropic.com/news/claude-new-constitution
-- OpenAI, *Model Spec*, version 2026-08-18 (CC0). https://model-spec.openai.com/2026-08-18.html
+- OpenAI, *Model Spec*, version 2026-10-29 (CC0). https://model-spec.openai.com/2026-10-29.html
 - M. Y. Guan et al., *Deliberative Alignment: Reasoning Enables Safer Language Models*, 2024, sections 2.3, 2.4, 4.1. https://arxiv.org/abs/2412.16339
 - OpenAI, *GPT-5 System Card*, 2025-08-13, section 3.1. https://cdn.openai.com/gpt-5-system-card.pdf
 - F. Brahman et al., *The Art of Saying No: Contextual Noncompliance in Language Models* (CoCoNot), 2024. https://arxiv.org/abs/2407.12043

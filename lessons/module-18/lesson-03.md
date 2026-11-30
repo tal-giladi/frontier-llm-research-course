@@ -43,7 +43,17 @@ sources:
     url: https://arxiv.org/abs/2307.09288
   - title: "Epoch AI, Benchmarking hub"
     url: https://epoch.ai/benchmarks
-last_verified: "2026-10-07"
+  - title: "OpenAI, Separating signal from noise in coding evaluations (SWE-Bench Pro audit, 2026-07-08)"
+    url: https://openai.com/index/separating-signal-from-noise-coding-evaluations/
+  - title: "Epoch AI, SWE-Bench Pro benchmark review (2026-09-01)"
+    url: https://epoch.ai/benchmarks/swe-bench-pro/review
+  - title: "ARC Prize, OpenAI's GPT-6 Astra on ARC-AGI-3 (2026-09-03)"
+    url: https://arcprize.org/blog/astra
+  - title: "Epoch AI, ARC-AGI-3 benchmark review (2026-10-30)"
+    url: https://epoch.ai/benchmarks/arc-agi-3/review
+  - title: "METR, Task-Completion Time Horizons of Frontier AI Models (changelog to 2026-09-08)"
+    url: https://metr.org/time-horizons/
+last_verified: "2026-11-30"
 ---
 
 # 18.3 · Frontier evaluation
@@ -52,7 +62,7 @@ A benchmark is a measuring instrument with a life cycle: it is built hard, used,
 
 ## Why this matters at a frontier lab
 
-Evaluation results decide which checkpoint is promoted, which recipe is kept and what a model card claims. They are also the most common place for a research result to be wrong without any bug in the training code: a benchmark whose tests reject correct fixes, a test set that leaked into the training mix, a metric that saturated a year ago. OpenAI stopped reporting SWE-bench Verified in February 2026, citing flawed tests and contamination, after the benchmark had been the headline coding number for a year and a half. The research engineer's job is to know where each benchmark is in its life, to check for contamination before trusting a gain, and to report long-horizon measurements with the uncertainty their authors attach to them.
+Evaluation results decide which checkpoint is promoted, which recipe is kept and what a model card claims. They are also the most common place for a research result to be wrong without any bug in the training code: a benchmark whose tests reject correct fixes, a test set that leaked into the training mix, a metric that saturated a year ago. OpenAI stopped reporting SWE-bench Verified in February 2026, citing flawed tests and contamination, after the benchmark had been the headline coding number for a year and a half; five months later it audited the successor it had recommended, SWE-bench Pro, found about 30% of its public tasks broken and withdrew the recommendation. The research engineer's job is to know where each benchmark is in its life, to check for contamination before trusting a gain, and to report long-horizon measurements with the uncertainty their authors attach to them.
 
 ## The idea
 
@@ -60,16 +70,16 @@ Evaluation results decide which checkpoint is promoted, which recipe is kept and
 
 Facts below are PUBLICLY DOCUMENTED in the cited sources unless marked (S): seen only in search results or secondary coverage because the page refused automated access; check the page yourself.
 
-| Benchmark | Built | Where it is now (2026-10-07) |
+| Benchmark | Built | Where it is now (checked 2026-10-07, updated 2026-11-30) |
 |---|---|---|
-| **SWE-bench Verified** | 500 SWE-bench tasks screened by 93 professional developers for underspecified issues and tests that reject valid fixes (S) | Retired from OpenAI's reporting on 2026-02-23: an audit of 138 tasks its models kept failing found at least 59.4% with tests that reject functionally correct fixes, and frontier models reproduced gold patches, evidence of contamination (S, company claim). OpenAI recommends SWE-bench Pro |
-| **SWE-bench Pro** | 1,865 tasks from 41 repositories: public (731, 11 repos), held-out (858, 12 repos, private), commercial (276, 18 proprietary startup repos). The public set uses only copyleft (GPL) repositories, a legal barrier to inclusion in commercial training corpora | In use. GPT-5 scored 23.3% in the first version of the paper; the public leaderboard's top entry was 61.5 ± 3.1 when checked (company page, no date shown; scaffold, turn limit and cost cap differ between entries) |
-| **Humanity's Last Exam** | 2,500 expert-written questions over 100+ subjects, about 14% multimodal, 24% multiple choice; at release the best model (o3-mini high) scored 13.4% with 80% calibration error (Table 1) | In use; published in Nature (2026). Audited: FutureHouse estimated 29 ± 3.7% of the text-only chemistry and biology answers conflict with peer-reviewed literature; the HLE team's own review found about 18% of a subset problematic |
-| **FrontierMath** | unpublished expert problems with automatic checking: 300 in Tiers 1–3 and 50 in Tier 4; under 2% solved at release | In use. Epoch AI's 2025-01-23 clarification: OpenAI commissioned the problems and has access to most statements and solutions, with a holdout set; an access asymmetry between developers that any comparison must state |
-| **ARC-AGI-2** | grid puzzles kept only if at least two people solved them within two attempts (407 participants); o3 (medium) scored 3.0%, and the authors treat scores below 5% as not meaningful | In use; ARC Prize 2025's top private-set score was 24.0% (S). ARC-AGI-3 moves to interactive game environments |
+| **SWE-bench Verified** | 500 SWE-bench tasks screened by 93 professional developers for underspecified issues and tests that reject valid fixes (S) | Retired from OpenAI's reporting on 2026-02-23: an audit of 138 tasks its models kept failing found at least 59.4% with tests that reject functionally correct fixes, and frontier models reproduced gold patches, evidence of contamination (S, company claim). OpenAI then recommended SWE-bench Pro, and withdrew that recommendation on 2026-07-08 (next row) |
+| **SWE-bench Pro** | 1,865 tasks from 41 repositories: public (731, 11 repos), held-out (858, 12 repos, private), commercial (276, 18 proprietary startup repos). The public set uses only copyleft (GPL) repositories, a legal barrier to inclusion in commercial training corpora | In use, **audited**. OpenAI's audit of the 731 public tasks (2026-07-08) flagged 249 (34.1%) as broken by human review and 200 (27.4%) by its automated pipeline, estimates about 30% broken (misleading or underspecified prompts, over-strict or low-coverage tests) and retracts its recommendation (company claim). Epoch AI rates it "Flawed" (2026-09-01), citing that and two earlier independent audits. GPT-5 scored 23.3% in the first version of the paper; the public leaderboard's top entry was 61.5 ± 3.1 on 2026-11-30 (company page, no date shown; mini-swe-agent harness; turn limit and cost cap differ between entries) |
+| **Humanity's Last Exam** | 2,500 expert-written questions over 100+ subjects, about 14% multimodal, 24% multiple choice; at release the best model (o3-mini high) scored 13.4% with 80% calibration error (Table 1) | In use; published in Nature (2026). Audited: FutureHouse estimated 29 ± 3.7% of the text-only chemistry and biology answers conflict with peer-reviewed literature; the HLE team's own review found about 18% of a subset problematic. Top reported scores in November 2026 lie between about 55% and 65% depending on tools and variant (S, aggregators) |
+| **FrontierMath** | unpublished expert problems with automatic checking: 300 in Tiers 1–3 and 50 in Tier 4; under 2% solved at release | In use. Version 2 (2026-06-12) corrected 12 Tier 4 problems and removed 7, leaving 295 in Tiers 1–3 and 43 in Tier 4; v1 and v2 scores are not directly comparable. Developers' own Tier 4 reports above 90% circulate (S, not on Epoch's page when checked). Epoch AI's 2025-01-23 clarification: OpenAI commissioned the problems and has access to most statements and solutions, with a holdout set; an access asymmetry between developers that any comparison must state |
+| **ARC-AGI-2** | grid puzzles kept only if at least two people solved them within two attempts (407 participants); o3 (medium) scored 3.0%, and the authors treat scores below 5% as not meaningful | **Saturated** for frontier systems: ARC Prize's results page lists GPT-6 at 95.0% (2026-09-02), Claude Opus 5.5 at 93.3% (2026-09-22) and GPT-6.2 at 95.8% (2026-11-17); the page does not name the evaluation set. ARC Prize 2025's Kaggle competition, with its compute limit, was won at 24.0% on the private set. ARC-AGI-3 (interactive games) launched 2026-03-25 with frontier systems below 1%; by 2026-09-03 GPT-6 Astra scored 62.7% with the Standard harness and 98.6% with the Provider Adapter harness (semi-private set). Epoch AI rates ARC-AGI-3 "Flawed" (2026-10-30): the headline number is an action-efficiency ratio, not a percentage solved, and the two harnesses elicit very differently |
 | **GPQA Diamond** | 198 of GPQA's 448 questions that both experts answered correctly and most skilled non-experts (34% accuracy with web access) did not; experts 65% (74% after their own acknowledged mistakes) | Near saturation: frontier models report above 90% (S, aggregators); multiple choice, so 25% by chance |
 
-Read together: a benchmark's *design* (private sets, copyleft sources, unpublished problems, human-verified solvability) buys time against contamination; its *audit* history tells you how much of the remaining error is in the labels rather than the model; and its *ceiling* tells you whether a difference is still informative. Eval Suite v3's lifecycle registry (`frontierlab.evals.suite_v3.lifecycle`) records all three per benchmark, dated, and turns them into flags a report must carry.
+Read together: a benchmark's *design* (private sets, copyleft sources, unpublished problems, human-verified solvability) buys time against contamination; its *audit* history tells you how much of the remaining error is in the labels rather than the model; and its *ceiling* tells you whether a difference is still informative. 2026 showed how fast the cycle can turn: the recommended successor to a retired benchmark was itself audited as flawed within ten months of the recommendation, and ARC-AGI-2 went from 3% to about 95% in roughly sixteen months. A lifecycle entry is only as current as its check date. Eval Suite v3's lifecycle registry (`frontierlab.evals.suite_v3.lifecycle`) records all three per benchmark, dated, and turns them into flags a report must carry.
 
 ### Time horizons
 
@@ -80,6 +90,8 @@ $$p(\text{success} \mid t) = \sigma\big(a + b \log_2 t\big), \qquad \sigma(x) = 
 $a$ is the intercept, $b$ the change in log-odds per doubling of task length, $\beta = -b$ the slope. The **50% time horizon** $h_{50}$ solves $a + b \log_2 h_{50} = 0$, so $h_{50} = 2^{-a/b}$. The 80% horizon solves $a + b\log_2 h_{80} = \ln 4$ ($\sigma(\ln 4) = 0.8$), so $h_{80} = h_{50} \cdot 2^{-\ln 4/\beta}$: it comes from the same two parameters and is not an independent measurement. Uncertainty comes from a three-level **hierarchical bootstrap**: resample task families, then tasks within each family, then runs within each task, and refit each time.
 
 The original suite had 170 tasks (HCAST 97, RE-Bench 7, SWAA 66) and found horizons doubling about every 7 months from 2019 to 2025. The Time Horizon 1.1 suite (228 tasks) gives a doubling time of 128.7 days [104, 158] since 2023. METR's own note on limitations (2026-01-22) is required reading before quoting any of it: error bars are about 2× in each direction, horizons differ 40–100× across domains, choices about the human baselines can move results by more than 25%, a 50% success rate says little where high reliability is needed, and the suite is nearing saturation for the longest horizons.
+
+**Update (Nov 2026).** The saturation arrived. METR's public results file lists Claude Mythos Preview (early snapshot, 2026-04-07) at $h_{50} = 1{,}045$ minutes (about 17.4 hours), above the 16-hour line that METR's page now says its current suite cannot measure reliably; METR's doubling-time fit excludes such points. The last entries added were GPT-5.4 (342 minutes), Gemini 3.1 Pro (384) and Mythos Preview, and on 2026-09-08 METR marked the page as no longer actively updated (PUBLICLY DOCUMENTED, METR's page and results file). So no TH1.1 measurement exists for the GPT-6 or Claude Opus 5.5 generation: horizon figures quoted for them are someone's extrapolation, not METR measurements, and should be labelled INFERENCE/SPECULATION.
 
 ### Contamination
 
@@ -129,7 +141,7 @@ print(report(compare(res_before, res_after)))
 
 ## What the evidence says
 
-- **Benchmark retirement for flawed tests and contamination: PUBLICLY DOCUMENTED** for SWE-bench Verified (company claim; page seen only in search results). **Contamination-resistant design** (private and copyleft sets, unpublished problems): PROMISING; it delays rather than prevents leakage, and access asymmetries (FrontierMath) are a separate problem.
+- **Benchmark retirement for flawed tests and contamination: PUBLICLY DOCUMENTED** for SWE-bench Verified (company claim; page seen only in search results), and **audited test flaws in its successor**: SWE-bench Pro, about 30% of public tasks broken by OpenAI's estimate (company claim) and rated "Flawed" by Epoch AI after three audits (2026). **Contamination-resistant design** (private and copyleft sets, unpublished problems): PROMISING; it delays rather than prevents leakage, and access asymmetries (FrontierMath) are a separate problem.
 - **Label error in hard benchmarks: PUBLICLY DOCUMENTED** for HLE's chemistry and biology subset by an external audit; the size is disputed between the auditors and the authors.
 - **Time horizons growing exponentially: PUBLICLY DOCUMENTED** (METR), with large stated uncertainty; extrapolating them is INFERENCE/SPECULATION.
 - **Min-K% Prob and fresh-set gaps: ESTABLISHED as methods**, with known weaknesses: membership signals are noisy and depend on the reference set; fresh sets must match difficulty.
@@ -226,13 +238,14 @@ The leak's own effect (leaked minus control) was +0.09 on published and +0.05 on
 - C. Jimenez et al., *SWE-bench*, 2023. https://arxiv.org/abs/2310.06770
 - OpenAI, *Introducing SWE-bench Verified*, 2024-08-13, and *Why we no longer evaluate SWE-bench Verified*, 2026-02-23 (both seen through search results; check the pages). https://openai.com/index/introducing-swe-bench-verified/ ; https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/
 - X. Deng et al., *SWE-Bench Pro*, 2025, dataset overview and results. https://arxiv.org/abs/2509.16941 ; leaderboard https://labs.scale.com/leaderboard/swe_bench_pro_public
+- OpenAI, *Separating signal from noise in coding evaluations*, 2026-07-08 (SWE-Bench Pro audit). https://openai.com/index/separating-signal-from-noise-coding-evaluations/ ; Epoch AI, *SWE-Bench Pro review*, 2026-09-01. https://epoch.ai/benchmarks/swe-bench-pro/review
 - L. Phan et al., *Humanity's Last Exam*, 2025, section 3.1 and Table 1. https://arxiv.org/abs/2501.14249
 - FutureHouse, *HLE chemistry and biology audit*, 2025-07-23. https://www.futurehouse.org/research/hle-exam
 - E. Glazer et al., *FrontierMath*, 2024; Epoch AI, tiers 1–4 page and *OpenAI and FrontierMath*, 2025-01-23. https://arxiv.org/abs/2411.04872 ; https://epoch.ai/frontiermath/tiers-1-4/about ; https://epoch.ai/blog/openai-and-frontiermath
-- F. Chollet et al., *ARC-AGI-2*, 2025, sections 4.3, 5 and 6. https://arxiv.org/abs/2505.11831 ; ARC-AGI-3: https://arcprize.org/competitions/2026/arc-agi-3
+- F. Chollet et al., *ARC-AGI-2*, 2025, sections 4.3, 5 and 6. https://arxiv.org/abs/2505.11831 ; ARC-AGI-3: https://arcprize.org/competitions/2026/arc-agi-3 ; ARC Prize results (checked 2026-11-30): https://arcprize.org/results ; ARC Prize, *OpenAI's GPT-6 Astra on ARC-AGI-3*, 2026-09-03: https://arcprize.org/blog/astra ; Epoch AI, *ARC-AGI-3 review*, 2026-10-30: https://epoch.ai/benchmarks/arc-agi-3/review ; FrontierMath v2: https://epoch.ai/benchmarks/frontiermath-tier-4
 - D. Rein et al., *GPQA*, 2023. https://arxiv.org/abs/2311.12022 ; Epoch AI, GPQA Diamond page: https://epoch.ai/benchmarks/gpqa-diamond
 - T. Kwa et al. (METR), *Measuring AI Ability to Complete Long Tasks*, 2025. https://arxiv.org/abs/2503.14499
-- METR, *Clarifying limitations of time horizon*, 2026-01-22. https://metr.org/notes/2026-01-22-time-horizon-limitations/ ; Time Horizon 1.1 results: https://metr.org/assets/benchmark_results_1_1.yaml
+- METR, *Clarifying limitations of time horizon*, 2026-01-22. https://metr.org/notes/2026-01-22-time-horizon-limitations/ ; Time Horizon 1.1 results: https://metr.org/assets/benchmark_results_1_1.yaml ; time-horizons page and changelog (no longer actively updated from 2026-09-08): https://metr.org/time-horizons/
 - METR, *eval-analysis-public*, commit `52cb829c7a2efb2d659285c4b1768d191d97f8d2` (no licence stated: download, do not redistribute). https://github.com/METR/eval-analysis-public
 - W. Shi et al., *Detecting Pretraining Data from Large Language Models*, 2023, section 3. https://arxiv.org/abs/2310.16789
 - H. Zhang et al., *A Careful Examination of Large Language Model Performance on Grade School Arithmetic*, 2024. https://arxiv.org/abs/2405.00332

@@ -22,7 +22,13 @@ sources:
     url: https://docs.pytorch.org/docs/stable/generated/torch.optim.Muon.html
   - title: "DeepSeek-AI — DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence, section 2.4"
     url: https://arxiv.org/abs/2606.19348
-last_verified: "2026-10-04"
+  - title: "Kimi Team — Kimi K3: Open Frontier Intelligence (section 2.5: Per-Head Muon; section 5.2.2: P2P-based Muon orthogonalization)"
+    url: https://arxiv.org/abs/2607.24653
+  - title: "PyTorch blog (EUROPA consortium) — Training a 1T-Parameter MoE on EU Public Infrastructure with PyTorch and TorchTitan (FlexShard for Muon)"
+    url: https://pytorch.org/blog/training-a-1t-parameter-moe-on-eu-public-infrastructure-with-pytorch-and-torchtitan/
+  - title: "PyTorch 2.15.0 release notes (Muon momentum fix)"
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.15.0
+last_verified: "2026-11-30"
 ---
 
 # 07.1 · Muon from scratch
@@ -75,6 +81,8 @@ Jordan's code uses an exponential moving average ($M \leftarrow \mathrm{lerp}(M,
 
 Muon is defined for 2-D matrices that map one hidden representation to another. The token embedding is a lookup table (each step updates only the rows of tokens that appeared, so "the nearest orthogonal matrix" of its gradient is not a meaningful step), the output head is the same matrix in Baseline-0 (tied), and norm gains, biases and learned sinks are vectors. All of them stay on AdamW: "Scalar and vector parameters of the network, as well as the input and output layers, should be optimized by a standard method such as AdamW" (Jordan); Moonlight uses AdamW for "RMSNorm, LM head, and embedding parameters"; DeepSeek-V4 keeps AdamW for "the embedding module, the prediction head module, the static biases and gating factors of mHC modules, and the weights of all RMSNorm module[s]". In Baseline-0 the q, k, v and o projections and the three SwiGLU matrices of every layer go to Muon — each as its own matrix. (Implementations differ on whether to orthogonalise q, k and v separately or as one fused matrix, and per head or not; the course keeps the separate `nn.Linear` matrices of the model.)
 
+> **Update (checked 2026-11-30): per-head orthogonalisation in Kimi K3.** Kimi K3 (Moonshot AI, arXiv 2607.24653, July 2026; 2.8T total, 104B activated parameters) keeps Muon for its matrix parameters and, for the attention projections, uses a "Per-Head Muon": the momentum matrices of $Q$, $K$ and $V$ are partitioned along the head dimension and each head's block is orthogonalised separately (section 2.5). The stated reason: with one Newton–Schulz call on the whole projection, heads with larger momentum dominate the shared direction and small-scale heads get "insufficiently normalized updates"; per-head blocks equalise the update scale across heads, which the report says gives more balanced dynamics and better stability at scale, and costs slightly less, because each head's block is a thin matrix. PUBLICLY DOCUMENTED, MODEL-SPECIFIC: the report gives the motivation but, in the section we read, no ablation against full-matrix Muon. In the course's terms it is a choice about *which matrix* Muon sees; the lab's `newton_schulz` applied to each `(d, C)` row block of `q_proj.weight`'s momentum is the same operation.
+
 ## Worked example
 
 ### Newton–Schulz on a 2 × 2 matrix, by hand
@@ -114,6 +122,8 @@ Optimizer **memory**: Muon keeps one buffer per matrix (momentum), AdamW two (fi
 
 Optimizer **time** is not the FLOP share. Newton–Schulz is 15 small dependent matmuls per matrix, run one matrix after another; in a sharded run (FSDP, Module 9) each matrix must first be gathered whole on one device, because orthogonalisation needs the entire matrix. That gather is the main engineering cost Moonlight's distributed implementation addresses (section 2.3). On one device, `cost_table.py` measures it.
 
+**Update (checked 2026-11-30): how 2026 runs avoid the gather.** Two published designs move whole matrices to an *owner* rank instead of all-gathering everything. Kimi K3 (section 5.2.2) replaces Moonlight's all-gather of the full parameter buffer with peer-to-peer transfers: each rank fetches only the shards of the matrices it owns, which removes the full-parameter buffer, and pipelines the transfers with Newton–Schulz (company claim; no timing given in that section). The EUROPA consortium's 951.9B-total / 32.8B-active MoE, trained with Muon on 1,536 GH200 GPUs with TorchTitan, uses TorchTitan's FlexShard placement so that "every rank owns complete expert matrices" and orthogonalises them with no communication, while the dense matrices are collected on an owning rank and overlapped with the expert work (PyTorch blog, 2026-11-12; consortium claim). The same post moved Newton–Schulz from the Grace CPU to the GPU while the parameters stay offloaded and reports the optimizer step falling from 41.7 s to 2.2 s — a reminder that *where* the 15 small matmuls run can matter more than their FLOPs. TorchTitan 0.4.0 (2026-10-28) ships FlexShard with variable-sized block partitions for its distributed Muon. Lesson 09.1 covers the sharding these designs work around.
+
 ## Build it
 
 `labs/common/frontierlab/optim/muon.py` has the pieces, each small enough to read:
@@ -132,11 +142,11 @@ O = newton_schulz(G, [CUBIC] * 40, dtype=torch.float64)
 torch.linalg.svdvals(newton_schulz(G, "quintic5", dtype=torch.float64))   # all in (0.6, 1.25): the band
 ```
 
-Further tests: the singular vectors are unchanged (U^T O V is diagonal to $10^{-9}$); one step equals the polynomial on singular values; the AdamW groups equal `torch.optim.AdamW` to $10^{-12}$ in float64; Muon groups equal `torch.optim.Muon` (PyTorch 2.14, both `adjust_lr_fn` options) within bf16 rounding; and stop-and-resume through the wrapper is bit-identical with Muon on.
+Further tests: the singular vectors are unchanged (U^T O V is diagonal to $10^{-9}$); one step equals the polynomial on singular values; the AdamW groups equal `torch.optim.AdamW` to $10^{-12}$ in float64; Muon groups equal `torch.optim.Muon` (PyTorch 2.14, both `adjust_lr_fn` options) within bf16 rounding; and stop-and-resume through the wrapper is bit-identical with Muon on. (Checked 2026-11-30: PyTorch 2.15.0, released 2026-10-28, keeps the same `torch.optim.Muon` signature and `adjust_lr_fn` options — `"original"`, `"match_rms_adamw"`, `"spectral_unclamped"` — and its release notes list a fix for "`Muon` overwriting momentum with bf16 grads". The course stays on 2.14.1 with fp32 parameters; if you train with bf16 parameters on 2.14, compare against your own implementation rather than trusting the built-in momentum buffer.)
 
 ## What the evidence says
 
-- **Muon for hidden matrices — ESTABLISHED in open labs, recent.** PUBLICLY DOCUMENTED in production by Moonshot (Moonlight; Kimi K2, section 2.1) and DeepSeek (V4, section 2.4), plus Essential AI's study (arXiv 2505.02222, up to 4B parameters). Jordan's own results are speed records on small models (CIFAR-10, NanoGPT: a 1.35× training-speed improvement in his post) — evidence of sample efficiency, not of frontier-scale behaviour.
+- **Muon for hidden matrices — ESTABLISHED in open labs, recent.** PUBLICLY DOCUMENTED in production by Moonshot (Moonlight; Kimi K2, section 2.1; Kimi K3, sections 2.5 and 3.3, with a per-head variant for attention) and DeepSeek (V4, section 2.4), and at 951.9B total parameters by the EUROPA consortium on public infrastructure (PyTorch blog, 2026-11-12), plus Essential AI's study (arXiv 2505.02222, up to 4B parameters). Jordan's own results are speed records on small models (CIFAR-10, NanoGPT: a 1.35× training-speed improvement in his post) — evidence of sample efficiency, not of frontier-scale behaviour.
 - **Efficiency claims (company claim).** Moonlight: ~2× compute efficiency, "only requires about 52% training FLOPs to match the performance of AdamW under compute-optimal setting" (section 3.2). Essential AI: 10–15% fewer tokens than AdamW to reach the same loss, with the advantage persisting at large batch sizes (sections 2.4, 5). The two numbers measure different things (FLOPs at compute-optimal size vs tokens at fixed size); neither is a guarantee for your model. The module project tests it at course scale, as a hypothesis.
 - **Exactness of the orthogonalisation.** Jordan states the quintic's inexact singular values do not hurt; DeepSeek-V4 chose to make them exact with two extra steps. No published ablation that we found isolates the effect of that choice — treat it as MODEL-SPECIFIC.
 - **Cost.** The FLOP share is small at real batch sizes (PUBLICLY DOCUMENTED bound, verified by our arithmetic); the wall-clock share depends on implementation and sharding, and must be measured (lesson 02.4).
@@ -234,6 +244,9 @@ Use the parameter names of `frontierlab.model.LM`: matrices are `ndim == 2`; the
 - J. Liu et al. (Moonshot AI), *Muon is Scalable for LLM Training*, sections 2.1–2.3 and 3.2. https://arxiv.org/abs/2502.16982
 - PyTorch, `torch.optim.Muon` (PyTorch 2.14). https://docs.pytorch.org/docs/stable/generated/torch.optim.Muon.html
 - DeepSeek-AI, *DeepSeek-V4*, section 2.4 (Muon for most modules, AdamW list, hybrid Newton–Schulz). https://arxiv.org/abs/2606.19348
+- Kimi Team, *Kimi K3: Open Frontier Intelligence*, sections 2.5 (Per-Head Muon) and 5.2.2 (P2P-based Muon orthogonalization). https://arxiv.org/abs/2607.24653
+- EUROPA consortium, *Training a 1T-Parameter MoE on EU Public Infrastructure with PyTorch and TorchTitan* (PyTorch blog, 2026-11-12). https://pytorch.org/blog/training-a-1t-parameter-moe-on-eu-public-infrastructure-with-pytorch-and-torchtitan/
+- PyTorch 2.15.0 release notes. https://github.com/pytorch/pytorch/releases/tag/v2.15.0
 - Essential AI, *Practical Efficiency of Muon for Pretraining*, sections 2.3–2.4. https://arxiv.org/abs/2505.02222
 - J. Bernstein, L. Newhouse, *Old Optimizer, New Norm: An Anthology*. https://arxiv.org/abs/2409.20325
 - Shared code: `labs/common/frontierlab/optim/muon.py`, `cost.py`, `train.py`. Software versions: [references/versions.md](../../references/versions.md).

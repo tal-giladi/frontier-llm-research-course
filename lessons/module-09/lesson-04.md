@@ -25,7 +25,9 @@ sources:
     url: https://doi.org/10.1016/j.future.2004.11.016
   - title: "PyTorch 2.14 — torch.distributed.checkpoint (save, async_save, load, resharding)"
     url: https://pytorch.org/docs/stable/distributed.checkpoint.html
-last_verified: "2026-10-04"
+  - title: "PyTorch 2.15.0 release notes (DCP metadata format change)"
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.15.0
+last_verified: "2026-11-30"
 ---
 
 # 09.4 · Failure and recovery
@@ -53,6 +55,9 @@ The test of a resume is the strongest one available: an interrupted-and-restarte
 ### Sharded checkpoints with DCP
 
 `torch.distributed.checkpoint` (DCP) saves a state dict of possibly sharded tensors: each rank writes only the pieces it owns (`__0_0.distcp`, `__1_0.distcp`, …) and rank 0 writes a `.metadata` file that records every tensor's global shape and the offsets of each saved piece. Loading is the reverse with a twist: each rank asks for the pieces *its current sharding* needs, and DCP reads them from whichever files contain them. That is **resharding on load**: save from FSDP2 on 2 ranks, load into FSDP2 on 4, or into an unsharded model on 1, with no conversion step. `get_state_dict` / `set_state_dict` (`torch.distributed.checkpoint.state_dict`) produce and consume the sharded model and optimizer state dicts with fully qualified parameter names, so the optimizer state also follows the parameters to their new owners. Non-tensor values (the scheduler's dict, step counters, generator states) are pickled into the checkpoint.
+
+> [!WARNING]
+> **Update (checked 2026-11-30): DCP checkpoints are not backward compatible across PyTorch 2.14 → 2.15.** PyTorch 2.15.0 (2026-10-28) records tensor strides in the DCP metadata, and its release notes state that "checkpoints saved with PyTorch 2.15 cannot be loaded by PyTorch 2.14 or earlier"; loading fails with a `CheckpointException` ("too many values to unpack (expected 5)"), and there is no flag to write the old format. The course pins 2.14.1. In a real run, a mixed fleet or a rollback of the training image after an upgrade turns every new checkpoint into one the old code cannot read — record the torch version next to every checkpoint and treat a framework upgrade like any other change that needs a resume test.
 
 What does *not* reshard: per-rank state such as RNG streams. A stream that belongs to rank 3 of 4 has no meaning when there are 2 ranks. The fix is to make randomness a function of *global* quantities — a **counter-based** generator seeded from (seed, step, global sample index) — so that the same sample gets the same noise whatever rank processes it. The data stream needs the same property; the course's `GlobalStream` draws the whole global batch from one generator on every rank and lets each rank keep its slice.
 
@@ -233,6 +238,7 @@ What a write-up should say. Recovery is exact when every component is saved and 
 - J. W. Young, *A first order approximation to the optimum checkpoint interval*, Communications of the ACM 17(9), 1974. https://doi.org/10.1145/361147.361115
 - J. T. Daly, *A higher order estimate of the optimum checkpoint interval for restart dumps*, Future Generation Computer Systems 22(3), 2006. https://doi.org/10.1016/j.future.2004.11.016
 - PyTorch 2.14, *torch.distributed.checkpoint*. https://pytorch.org/docs/stable/distributed.checkpoint.html
+- PyTorch 2.15.0 release notes (DCP metadata now records strides; not loadable by 2.14). https://github.com/pytorch/pytorch/releases/tag/v2.15.0
 - Shared code: `labs/common/frontierlab/dist/recovery.py`, `goodput.py`.
 
 ## Next

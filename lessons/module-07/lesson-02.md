@@ -19,7 +19,9 @@ sources:
     url: https://arxiv.org/abs/2606.19348
   - title: "DeepSeek-AI — DeepSeek-V2, section 2.1 (Multi-head Latent Attention)"
     url: https://arxiv.org/abs/2405.04434
-last_verified: "2026-10-04"
+  - title: "Kimi Team — Kimi K3: Open Frontier Intelligence (section 3.3: Per-Head Muon with Kimi K2's weight clipping; Table 1)"
+    url: https://arxiv.org/abs/2607.24653
+last_verified: "2026-11-30"
 ---
 
 # 07.2 · Muon at scale
@@ -120,7 +122,7 @@ Correctness checks (`tests/test_optim.py`, all passing): for MHA, GQA, MLA and M
 ## What the evidence says
 
 - **Weight decay and update-RMS matching — ESTABLISHED in open Muon recipes.** PUBLICLY DOCUMENTED by Moonlight (section 2.2), adopted by Kimi K2 (Algorithm 1) and DeepSeek-V4 (section 2.4); `torch.optim.Muon` ships the option (`adjust_lr_fn="match_rms_adamw"`).
-- **QK-Clip — PROMISING / MODEL-SPECIFIC.** One lab's mechanism (Kimi K2), documented with a mid-scale ablation and one very large run. $\tau = 100$ is their value for their model; the right $\tau$ for another architecture is not published.
+- **QK-Clip — PROMISING / MODEL-SPECIFIC.** One lab's mechanism (Kimi K2), documented with a mid-scale ablation and one very large run. $\tau = 100$ is their value for their model; the right $\tau$ for another architecture is not published. *Update (checked 2026-11-30):* Moonshot kept it for Kimi K3 (arXiv 2607.24653, July 2026), which is trained with Per-Head Muon "together with the weight-clipping mechanism introduced in Kimi K2" (section 3.3). K3's attention is a hybrid of 69 Kimi Delta Attention layers and 24 MLA layers (Table 1), so the clip now runs on an MLA-plus-linear-attention stack. That is a second very large run from the same lab: more use, still no independent evidence, and the sections we read do not give K3's $\tau$.
 - **RMSNorm on queries and KV entries (DeepSeek-V4) — ESTABLISHED mechanism** (QK-norm, lesson 03.3), MODEL-SPECIFIC placement in V4's compressed attention.
 - **"Muon makes logits grow more" — company claim**, observed by Moonshot in their experiments; not, as far as we found, measured independently.
 - **Course-scale hypotheses** (lab): (H1) without QK-norm, Muon's max logit grows at least 3× higher than with QK-norm; (H2) QK-Clip holds the max logit at about $\tau$ when the unclipped run passes $\tau$, without hurting held-out loss by more than 0.02 nats; (H3) with QK-norm the max logit stays bounded as in lesson 03.3. Kimi's effect appeared at 9B activated parameters; at 1.8M it may not appear at all, and Kimi's $\tau = 100$ may never be reached.
@@ -219,6 +221,7 @@ If the `muon-clip` arm (τ = 100) has exactly the same numbers as `muon-noqk`, t
 - Moonshot AI, *Kimi K2*, section 2.1, Algorithm 1, Figure 2. https://arxiv.org/abs/2507.20534
 - DeepSeek-AI, *DeepSeek-V4*, sections 2.3.3 and 2.4. https://arxiv.org/abs/2606.19348
 - DeepSeek-AI, *DeepSeek-V2*, section 2.1. https://arxiv.org/abs/2405.04434
+- Kimi Team, *Kimi K3: Open Frontier Intelligence*, section 3.3 and Table 1. https://arxiv.org/abs/2607.24653
 - Shared code: `labs/common/frontierlab/optim/qkclip.py`, `muon.py`, `stability.py`.
 
 ## Next

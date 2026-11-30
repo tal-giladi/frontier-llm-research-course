@@ -23,7 +23,7 @@ sources:
     url: https://github.com/safety-research/circuit-tracer
   - title: "mwhanna/qwen3-1.7b-transcoders-lowl0 (per-layer transcoders for Qwen/Qwen3-1.7B), revision 9c1b17d"
     url: https://huggingface.co/mwhanna/qwen3-1.7b-transcoders-lowl0
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 17.3 · Transcoders and attribution graphs
@@ -112,7 +112,7 @@ G.predicted_feature_effect(model, prompt, tcs, layer, pos, feature, 0.0)     # p
 
 - **Transcoders: PROMISING.** Dunefsky et al. trained them on GPT-2 small and Pythia-410M and 1.4B (section 4) and report parity with SAEs. Gemma Scope released transcoders for Gemma 2 2B; open Qwen3 sets exist for 0.6B, 1.7B, 4B, 8B and 14B (circuit-tracer v0.5.0 README; PUBLICLY DOCUMENTED).
 - **Attribution graphs: PROMISING, with explicitly stated limits.** PUBLICLY DOCUMENTED in Circuit Tracing (Anthropic, 2025-03-27): CLTs from 300K to 10M features on an 18-layer model and up to 30M on Claude 3.5 Haiku; the largest 18-layer CLT's replacement model matches the original's next-token completion on 50% of a diverse set of pretraining-style prompts; the largest Haiku CLT has 21.7% normalised reconstruction error at an average $L_0$ of 235 (company claims about a closed model). Biology of an LLM reports case studies — the two-hop "Dallas → Texas → Austin" computation, where swapping in California features yields Sacramento; planning of rhyme words before a poem line is written; multilingual circuits; addition; hallucination and refusal circuits; chain-of-thought faithfulness — and says the graphs give satisfying insight for about a quarter of the prompts tried. Treat those as findings about one model, with interventions behind each.
-- **Tools: ESTABLISHED in open use.** Anthropic open-sourced circuit-tracer with a Neuronpedia front end on 2025-05-29 for Gemma-2-2b and Llama-3.2-1b; v0.5.0 (2026-03-29) lists Qwen3 per-layer transcoder sets and offers an experimental nnsight backend besides TransformerLens. MODEL-SPECIFIC: the `mwhanna/qwen3-1.7b-transcoders-lowl0` set was trained on the post-trained Qwen/Qwen3-1.7B, not Qwen3-1.7B-Base, so the main path builds graphs on that checkpoint.
+- **Tools: ESTABLISHED in open use.** Anthropic open-sourced circuit-tracer with a Neuronpedia front end on 2025-05-29 for Gemma-2-2b and Llama-3.2-1b; v0.5.0 (2026-03-29) lists Qwen3 per-layer transcoder sets and offers an experimental nnsight backend besides TransformerLens. Update (Nov 2026): circuit-tracer 0.5.5 (2026-11-25) also lists Gemma 3 per-layer transcoders from Gemma Scope 2 (270M–27B, pretrained and instruction-tuned; they require the nnsight backend), a GPT-OSS-20B cross-layer transcoder and Llama 3.1 8B Instruct transcoders, and its dependencies changed: `transformers>=4.56.0` with no upper bound, `transformer-lens>=2.16.0,<4`, `nnsight>=0.8.0rc1,<0.9` (pyproject at tag v0.5.5). The lab stays pinned to 0.5.0 and was not rerun on 0.5.5. MODEL-SPECIFIC: the `mwhanna/qwen3-1.7b-transcoders-lowl0` set was trained on the post-trained Qwen/Qwen3-1.7B, not Qwen3-1.7B-Base, so the main path builds graphs on that checkpoint.
 - **Course measurement (free CPU, 2026-10-07; the Module 17 model; 76 s after lesson 17.1's model exists (105 s with other jobs running)):**
   - four TopK transcoders (1,024 features, $k = 16$): held-out FVU 0.026–0.030; the global replacement model (all four MLPs replaced, no error terms) has loss 5.780 against the model's 5.743 and agrees on the top-1 next token at 84.3% of positions;
   - three graphs of 14-token validation prompts: 964–967 nodes with 891–894 active features; pruned at 0.8 to 51–76 nodes (31–53 features) — a 13–19× reduction; error-node share 0.069–0.115;
@@ -181,7 +181,7 @@ Sort node indices by influence in decreasing order, skip logit nodes, and keep a
 - E. Ameisen, J. Lindsey et al., *Circuit Tracing: Revealing Computational Graphs in Language Models*, Anthropic, 2025. https://transformer-circuits.pub/2025/attribution-graphs/methods.html
 - J. Lindsey et al., *On the Biology of a Large Language Model*, Anthropic, 2025. https://transformer-circuits.pub/2025/attribution-graphs/biology.html
 - Anthropic, *Open-sourcing circuit tracing tools*, 2025. https://www.anthropic.com/research/open-source-circuit-tracing
-- circuit-tracer v0.5.0. https://github.com/safety-research/circuit-tracer
+- circuit-tracer v0.5.0 (the lab's pin; v0.5.5 released 2026-11-25). https://github.com/safety-research/circuit-tracer
 - M. Hanna, *qwen3-1.7b-transcoders-lowl0* (revision `9c1b17dfb156d82162ccd2cb7f047ac7f3d3585d`, MIT). https://huggingface.co/mwhanna/qwen3-1.7b-transcoders-lowl0
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 

@@ -23,7 +23,13 @@ sources:
     url: https://arxiv.org/abs/1911.02150
   - title: "Ainslie et al. — GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
     url: https://arxiv.org/abs/2305.13245
-last_verified: "2026-10-03"
+  - title: "GLM-5: from Vibe Coding to Agentic Engineering (section 2.1, Table 1: GQA-8 vs MLA, Muon Split, MLA-256)"
+    url: https://arxiv.org/abs/2602.15763
+  - title: "Mistral Large 4 config.json (kv_lora_rank 512, qk_rope_head_dim 64; checked 2026-11-30)"
+    url: https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
+  - title: "Kimi K3 model card (69 KDA + 24 Gated MLA layers)"
+    url: https://huggingface.co/moonshotai/Kimi-K3
+last_verified: "2026-11-30"
 ---
 
 # 03.1 · Multi-head Latent Attention
@@ -132,7 +138,7 @@ fn = self.absorbed if self.mode == "absorbed" else self.naive
 y = fn(q_nope, q_rope, c, k_rope, positions, k_pos)            # (B, H, T, d_v)
 ```
 
-`naive` rebuilds per-head keys and values with `kv_b_proj` and calls ordinary attention. `absorbed` folds $W^{UK}$ into the query, attends with one shared key/value over the latent — the $H$ heads are reshaped into $H \cdot T$ query rows, so the cache is read once rather than copied per head — and applies $W^{UV}$ to the result. `set_mla_mode(model, "absorbed")` switches every layer. Hugging Face's current implementation (main branch, checked 2026-10-03) caches the compressed latent and expands it at each step, like our naive path; serving engines and DeepSeek's FlashMLA library implement the absorbed form in fused kernels (their supported hardware changes between releases; check the README).
+`naive` rebuilds per-head keys and values with `kv_b_proj` and calls ordinary attention. `absorbed` folds $W^{UK}$ into the query, attends with one shared key/value over the latent — the $H$ heads are reshaped into $H \cdot T$ query rows, so the cache is read once rather than copied per head — and applies $W^{UV}$ to the result. `set_mla_mode(model, "absorbed")` switches every layer. Hugging Face's current implementation (main branch, checked 2026-10-03 and 2026-11-30) caches the compressed latent and expands it at each step, like our naive path; serving engines and DeepSeek's FlashMLA library implement the absorbed form in fused kernels (their supported hardware changes between releases; check the README).
 
 The correctness suite (`frontierlab.attention.checks.attention_suite`) must pass before any MLA number counts:
 
@@ -152,6 +158,7 @@ Two details make these checks real. First, they run on a *sharpened* copy of the
 - **ESTABLISHED.** MLA is used by DeepSeek-V2, V3 and V3.x and by Kimi K2 (their configs: `kv_lora_rank` 512, `qk_rope_head_dim` 64), and by Kimi Linear's full-attention layers; it is PUBLICLY DOCUMENTED in DeepSeek-V2 section 2.1 with equations, and supported in Hugging Face Transformers, vLLM and SGLang.
 - **The memory saving is arithmetic**, PUBLICLY DOCUMENTED (Table 1) and exact in our code (lab part 3). Whether it is a saving *for your model* depends on the baseline: against MHA it is large, against a GQA model with few KV heads it can be small or negative (the table above).
 - **Quality.** DeepSeek-V2 reports that MLA performs better than MHA while caching much less (section 2.1 and Table 1 caption: "its performance is stronger than MHA"), with ablations in its Appendix D that this course has not re-checked. That is one lab's evidence at its scales (company claim). Whether MLA matches a KV-matched GQA at 100M parameters is a hypothesis the module project tests; expect the difference to be within the noise floor at course scale.
+- **Update (Nov 2026): a second lab's ablation, and more adopters.** GLM-5 (Zhipu AI, arXiv 2602.15763, February 2026, section 2.1) adopted MLA and reports the first MLA-versus-GQA comparison published by a lab other than DeepSeek. Its finding runs against the DeepSeek-V2 framing: "MLA with a 576-dimension latent KV-cache cannot match the performance of GQA with 8 query groups" (GQA-8 caches 2,048 elements per layer). Table 1, GQA-8 against plain MLA: HellaSwag 77.3 vs 77.3, MMLU 61.2 vs 61.5, BBH 53.3 vs 48.9, GSM8K 47.6 vs 46.2, HumanEval 38.5 vs 33.5. Their fix, "Muon Split", orthogonalises each head's slice of the up-projections separately under Muon, and brought MLA back to GQA-8's level (BBH 51.8, HumanEval 36.7). The same section notes absorbed MLA's decode cost — a 576-element dot product per head and key instead of 128 — and introduces MLA-256 (head dimension 192 → 256, one third fewer heads) to cut decoding compute at equal training compute and parameters. Read it with the lesson 01.2 rules: one lab's ablation (company claim), single runs without intervals, and the report does not state the ablation's model size or token count; it concerns a GQA baseline with 3.6× MLA's cache, not a KV-matched one. Mistral Large 4 (open weights end of October 2026) also uses MLA with DeepSeek-V3's widths (`kv_lora_rank` 512, `qk_rope_head_dim` 64, per its `config.json`), together with sparse attention; Kimi K3 uses "Gated MLA" in its 24 full-attention layers (model card; the gate's form is not described there), and Kimi K3.1 Pro replaced those layers with Gated DSA. The adoption list now spans four labs; the quality evidence relative to GQA is mixed and depends on the optimizer.
 - **Interaction with other choices.** Kimi K2's QK-Clip rescales MLA's per-head query and key parts but leaves the shared rotary key $k^R$ untouched "to avoid effect across heads" (K2 section 2.1) — a reminder that shared components change how per-head interventions work.
 - **Open questions.** How small $d_c$ can go before quality drops at a given scale; how MLA interacts with long-context RoPE scaling (only $d_r$ channels carry position); FP8 caches (DeepSeek-V4 stores the RoPE dimensions in BF16 and the rest in FP8, per its report) — Module 8 returns to low-precision caches.
 
@@ -232,7 +239,10 @@ On a CPU the toy model's decode step is dominated by fixed per-op costs and by a
 - Moonshot AI, *Kimi K2*, section 2.1 (QK-Clip and the shared rotary key). https://arxiv.org/abs/2507.20534
 - N. Shazeer, *Fast Transformer Decoding: One Write-Head is All You Need* (MQA). https://arxiv.org/abs/1911.02150
 - J. Ainslie et al., *GQA*. https://arxiv.org/abs/2305.13245
-- Hugging Face Transformers, `modeling_deepseek_v3.py`, main branch (checked 2026-10-03). https://github.com/huggingface/transformers/blob/main/src/transformers/models/deepseek_v3/modeling_deepseek_v3.py
+- Hugging Face Transformers, `modeling_deepseek_v3.py`, main branch (checked 2026-10-03, re-checked 2026-11-30: still caches the latent and the RoPE key, then expands with `kv_b_proj`). https://github.com/huggingface/transformers/blob/main/src/transformers/models/deepseek_v3/modeling_deepseek_v3.py
+- GLM-5 Team, *GLM-5: from Vibe Coding to Agentic Engineering*, section 2.1, Table 1. https://arxiv.org/abs/2602.15763
+- Mistral AI, *Mistral Large 4* `config.json` (checked 2026-11-30). https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
+- Moonshot AI, *Kimi K3* and *Kimi K3.1 Pro* model cards. https://huggingface.co/moonshotai/Kimi-K3 , https://huggingface.co/moonshotai/Kimi-K3.1-PRO
 - Shared code: `labs/common/frontierlab/attention/mla.py`, `checks.py`, `bench.py`, `accounting.py`; tests in `labs/common/tests/test_attention_m03.py`. Versions: [references/versions.md](../../references/versions.md).
 
 ## Next

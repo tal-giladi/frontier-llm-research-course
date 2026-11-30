@@ -19,7 +19,7 @@ sources:
     url: https://docs.pytorch.org/docs/stable/generated/torch.use_deterministic_algorithms.html
   - title: "FineWeb-Edu dataset card (Data-v0 source, pinned revision)"
     url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
-last_verified: "2026-10-03"
+last_verified: "2026-11-30"
 ---
 
 # 01.5 · Reproducibility and the experiment record

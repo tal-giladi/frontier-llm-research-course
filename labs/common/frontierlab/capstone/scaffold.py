@@ -214,7 +214,7 @@ change in the last section.
 - **Hypothesis:** H1, clipping costs less than {margin} nats (equivalent within the margin). H2, QK-norm and QK-Clip
   are equivalent within the margin. H3, the unclipped baseline's maximum logit grows during training.
 - **Status:** H1 is a reported effect (Kimi K2 Appendix D, Figure 12, at 0.5B activated / 3B total and tau = 30);
-  H2 may not appear at this scale (no report tests it); H3 is a reported effect (K2 section 2.1, Figure 2), and
+  H2 may not appear at this scale (one preprint, Han et al. 2026, arXiv 2606.16310, reports QK-norm ahead with MLA at 400M); H3 is a reported effect (K2 section 2.1, Figure 2), and
   lesson 07.2 measured it at toy scale.
 
 ## Baseline

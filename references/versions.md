@@ -4,6 +4,11 @@ The course pins every tool it uses. Versions were checked against PyPI on 2026-1
 states which of these it uses; when a lab is re-verified with newer versions, this page and the
 lab's `last_verified` date change together.
 
+**Currency check 2026-11-30.** Every package below was checked again against PyPI on 2026-11-30, including its declared
+dependencies (`requires_dist`). Release notes came from the projects' own release pages. The pins on purpose did not
+change: the labs were verified with them, and no lab was re-run with newer versions. Newer releases are listed in
+"Latest releases as of 2026-11-30" at the end of this page, with the changes that matter to the labs.
+
 ## Free CPU path (laptop) — checked on Windows 11, Python 3.12
 
 | Package | Version | Used for |
@@ -238,3 +243,95 @@ OpenAI Preparedness Framework v2 (2025-04-15), Google DeepMind FSF v3.1 (2026-04
 - Module 19: no new packages (matplotlib 3.11.2, already pinned, draws the lesson 19.3 figure with the Agg backend). Checked 2026-10-07.
 - Module 2, lesson 02.5 (checked 2026-11-11): torch 2.15.0 was released 2026-10-28; the course stays on 2.14.1. SDPA backend selection read in `aten/src/ATen/native/transformers/cuda/sdp_utils.cpp` at v2.14.1 and v2.15.0 (same logic): default order flash, memory-efficient, math, cuDNN; cuDNN moved first on compute capability 9.x/10.x when the runtime cuDNN > 9.15 (`TORCH_CUDNN_SDPA_DEPRIORITIZED=1` disables); PyPI Linux wheels pin nvidia-cudnn-cu13 9.24.0.43 (2.14.1) and 9.26.0.51 (2.15.0). `torch.nn.attention.activate_flash_attention_impl("FA3" | "FA4")` / `restore_flash_attention_impl()` exist in both (prototype; the FA-4 hook accepts SM 9.x and 10.x, fp16/bf16, no dropout). FlexAttention `kernel_options={"BACKEND": "FLASH"}` is experimental. flash-attn-4 main (commit dceb374): forward SM 8.x–12.x, backward SM 9.x–12.x, FP8 forward only. vLLM 0.33.0 (`fa_utils.get_flash_attn_version`: FA-3 on SM 9.x, FA-4 on SM 10.x, else FA-2; `platforms/cuda.py`: FlashInfer before FLASH_ATTN on SM 10.x causal), TorchTitan 0.4.0 (`tools/utils.get_cuda_flash_attention_impl`: FA-4 on SM ≥ 10.0, FA-3 on 9.x), Megatron-core 0.20.0 (`attention_backend=auto`, `flash_attention_version` 2/3/4). The 02.5 CPU lab needs no new package (torch 2.14.1 CPU float8_e4m3fn casts, NumPy 2.5.3).
 - Module 20: no new packages. `frontierlab.capstone` uses NumPy, SciPy (`scipy.stats.t` for the seed t-interval, already a dependency through `posttrain.arms`), PyYAML and the course loop. Checked 2026-10-07.
+
+## Latest releases as of 2026-11-30
+
+Checked on PyPI on 2026-11-30. The pins above stay. These are the newer releases, and labs were **not** re-run on them.
+A package not listed here has no newer release. Still current: matplotlib 3.11.2, torchao 0.18.0, verl 0.9.1,
+lm-eval 0.4.13, flash-attn 2.8.3.post2 and scipy 1.18.1 (latest, for "latest at install"). `flash-attn-3` on PyPI is
+still only the 0.0.0 placeholder.
+
+| Package | Pinned | Latest (date) | Note |
+|---|---|---|---|
+| torch | 2.14.1 | 2.15.0 (2026-10-28) | already noted under Module 2 |
+| numpy | 2.5.3 | 2.5.5 (2026-11-15) | patch releases |
+| transformers | 5.18.0 | 5.24.1 (2026-11-24) | — |
+| tokenizers | 0.23.2 | 0.23.3 (2026-10-09); 1.0.0rc5 pre-release (2026-11-20) | transformers 5.18.0 requires `tokenizers<0.24` |
+| datasets | 5.0.1 | 5.2.0 (2026-11-09) | — |
+| safetensors | latest at install | 0.8.0 stable; 0.9.0rc1 pre-release (2026-09-24) | pip installs 0.8.0 |
+| pytest | 9.1.1 | 9.2.0 (2026-10-27) | — |
+| pyyaml | 6.0.3 | 6.0.4 (2026-11-20) | — |
+| torchtitan | 0.3.0 | 0.4.0 (2026-10-28) | already noted under Module 2 |
+| megatron-core | 0.19.2 | 0.20.1 (2026-11-19) | 0.20.0 noted under Module 2 |
+| deepspeed | 0.19.7 | 0.20.2 (2026-11-28) | mapping table only |
+| flash-linear-attention | 0.5.2 | 0.6.0 (2026-10-23) | see below |
+| vllm | 0.30.0 | 0.34.0 (2026-11-16) | see below |
+| sglang | 0.5.21 | 0.5.23 (2026-10-30) | pins `torch==2.14.1`, `transformers==5.19.0` |
+| trl | 1.14.1 | 1.19.0 (2026-11-25) | see below |
+| peft | 0.21.2 | 0.22.0 (2026-11-19) | — |
+| accelerate | 1.15.0 | 1.16.0 (2026-11-16) | — |
+| sae-lens | 6.53.0 | 6.56.5 (2026-11-27) | now allows `transformer-lens>=3.0.0,<5.0.0` (6.53.0: `<4.0.0`) |
+| transformer-lens | 4.0.0 | 4.4.1 (2026-11-25) | requires `transformers>=5.9.0,<5.24` |
+| nnsight | 0.7.0 | 0.8.4 (2026-11-23) | see below |
+| circuit-tracer | 0.5.0 | 0.5.5 (2026-11-25) | requires `transformers>=4.56.0` (no upper bound; 0.5.0: `<=4.57.3`), `transformer-lens>=2.16.0,<4`, `nnsight>=0.8.0rc1,<0.9`. The 17.3 env B stays separate because of the TL<4 pin |
+| transformer-engine | 2.18 (re-check at pilot) | 2.21.0 (2026-11-10) | re-check at the 8.3 pilot as planned |
+| flash-attn-4 | 4.0.0b39 | 4.0.0b41 (2026-11-25, pre-release) | — |
+| huggingface-hub | (via transformers) | 2.5.0 (2026-11-26) | transformers 5.24.1 requires `huggingface-hub>=1.31.0,<3.0` |
+
+Changes that matter to the labs (from the projects' release notes, read 2026-11-30):
+
+- **Environments.** The serving and RL packages pin their own torch and transformers, so they cannot share one venv
+  with the course default (torch 2.14.1, transformers 5.18.0). Pinned versions as declared on PyPI:
+  - vllm 0.30.0 pins `torch==2.13.0`.
+  - sglang 0.5.21 pins `torch==2.13.0` and `transformers==5.12.1`.
+  - verl 0.9.1 requires `transformers>=5.5.3,<5.11` (not 5.6.0).
+  - vllm 0.34.0 pins `torch==2.14.0` and `transformers>=5.16.1,<5.23.0`.
+
+  Modules 14–16 therefore use the versions those packages pull in, in their own venv. This was true for the original
+  pins too.
+- **vLLM 0.31–0.34** (0.32.0 on 2026-10-18, 0.33.0 on 2026-11-02, 0.34.0 on 2026-11-16):
+  - 0.32.0 drops Python 3.10.
+  - 0.33.0 moves to PyTorch 2.14.0, drops CUDA 12.9 wheels, and removes the Medusa and MLP-speculator speculative
+    methods. So `medusa` and `mlp_speculator` in the Module 15 list exist only at the 0.30.0 pin.
+  - 0.33.0: requests sent while generation is paused (`/pause`) now get HTTP 503.
+  - 0.34.0 turns on the extensible KV cache by default, makes `gpu_memory_utilization` default to 1.0, and removes
+    the `fp_quant` and Marlin W4A8 paths.
+  - The release notes read show no change to `vllm.distributed.weight_transfer` or `--weight-transfer-config`, but
+    they were read only in part. Re-check at the pilot before upgrading.
+- **PyTorch 2.15.0** (backwards-incompatible changes, if a lab is ever moved off 2.14.1):
+  - DCP checkpoints saved with 2.15 cannot be loaded by 2.14 or earlier.
+  - FSDP2 `MixedPrecisionPolicy(reduce_dtype=None)` now reduces gradients in the parameter's `grad_dtype`, which by
+    default is the parameter's original dtype, instead of `param_dtype`.
+- **TorchTitan 0.4.0** (2026-10-28) "aligns with PyTorch 2.15":
+  - General CLI overrides move into the recipe function.
+  - Legacy Float8 training, MinimalAsyncEP and the `full_dtensor` backend are removed.
+  - Whole-block compilation is replaced by `model.local_compile_regions`.
+  - Its MXFP8 training needs a TorchAO nightly (0.18 lacks the kernels).
+
+  Module 9 stays on 0.3.0 with torch 2.14.1.
+- **TRL 1.15–1.19:**
+  - 1.15.0 deprecates `use_liger_kernel` in GRPO and DPO (use `model_init_kwargs={"use_kernels": True}`) and drops
+    Python 3.10.
+  - Since 1.17.0, `GRPOConfig` raises when `top_p < 1.0` or `min_p > 0.0` is set without `top_k > 0` while vLLM
+    importance-sampling correction is on (the default).
+  - 1.18.0 reorganises `trl.experimental.async_grpo`.
+  - 1.19.0 requires `peft>=0.18.0` and `accelerate>=1.12.0`.
+  - The release notes read show no change to the GRPO/DPO defaults listed under Modules 12–13.
+- **verl 0.9.1** (still the latest): its release notes deprecate `verl/experimental/one_step_off_policy` and
+  `verl/experimental/fully_async_policy` in favour of the V1 trainer. They will move to verl-recipe in the next
+  release, so the Module 14 paths are valid only at the 0.9.1 pin.
+- **nnsight 0.8:**
+  - `LanguageModel` is deprecated in favour of `TransformersModel("repo/id", task=...)`.
+  - `generate()` output moved to `tracer.result` / `model.pipe(...)`.
+  - Out-of-order access now raises `OutOfOrderError`.
+  - `.nns_output` / `.nns_input` were renamed to `.E_output` / `.E_input`.
+  - The Module 17 warning about `.output` vs `.output[0]` on decoder layers still applies.
+  - Remote NDIF execution stays on 0.7.
+- **flash-linear-attention 0.6.0:**
+  - removes the remaining `head_first` code paths;
+  - makes `A_log` optional in the KDA lower-bound gate;
+  - lets `chunk_gated_delta_rule` accept precomputed `chunk_indices`;
+  - requires `transformers>=5.6.2,<6`.
+
+  Its release notes do not state the `[cuda]` extra or the `chunk_kda` signature. Re-run
+  `pytest labs/common/tests/test_attention_m05.py -k fla` before upgrading.

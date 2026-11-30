@@ -31,7 +31,7 @@ sources:
     url: https://arxiv.org/abs/2310.10348
   - title: "Chan et al. (Redwood Research) — Causal Scrubbing: a method for rigorously testing interpretability hypotheses"
     url: https://www.alignmentforum.org/posts/JvZhhzycHu2Yd57RN/causal-scrubbing-a-method-for-rigorously-testing
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 17.2 · Causal interventions

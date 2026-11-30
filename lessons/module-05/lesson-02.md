@@ -17,7 +17,17 @@ sources:
     url: https://arxiv.org/abs/2502.11089
   - title: "DeepSeek-V3.2 config.json (index_n_heads, index_head_dim, index_topk)"
     url: https://huggingface.co/deepseek-ai/DeepSeek-V3.2
-last_verified: "2026-10-04"
+  - title: "GLM-5: from Vibe Coding to Agentic Engineering (section 2.1.1: DSA by continued pre-training, warm-up and sparse adaptation; Table 3)"
+    url: https://arxiv.org/abs/2602.15763
+  - title: "GLM-5 config.json (index_n_heads, index_head_dim, index_topk)"
+    url: https://huggingface.co/zai-org/GLM-5/blob/main/config.json
+  - title: "Lai et al. — MiniMax Sparse Attention (abstract: block-sparse index branch per GQA group; 109B parity and 1M-token speed-ups)"
+    url: https://arxiv.org/abs/2606.13392
+  - title: "Mistral Large 4 config.json (indexed_attention, index_topk 2048, shared indexers)"
+    url: https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/blob/main/config.json
+  - title: "Tencent Hy4 config.json (index_topk 2048, indexer_types full/shared)"
+    url: https://huggingface.co/tencent/Hy4/blob/main/config.json
+last_verified: "2026-11-30"
 ---
 
 # 05.2 · Learned sparse attention
@@ -139,10 +149,18 @@ Correctness, measured in this build (`test_attention_m05.py`, float64): gradchec
 
 ## What the evidence says
 
-- **DSA: MODEL-SPECIFIC.** One lab, one model family, documented in detail (sections 2.1–2.2). Quality: "no substantial performance degradation" against V3.1-Terminus on short- and long-context tasks, with AA-LCR four points higher in reasoning mode (section 2.2; company claim, against the lab's own predecessor). Cost: Figure 3 plots cost per million tokens against token position for prefill and decode, "estimated from benchmarking the actual service deployed on H800 GPUs, at a rental price of 2 USD per GPU hour" (company claim, their kernels). The report also notes that "for short-sequence prefilling, we specially implement a masked MHA mode to simulate DSA": at short context, the sparse path is not the fast one — consistent with the crossover above.
+- **DSA: PROMISING.** MODEL-SPECIFIC when this lesson was written (one lab, one model family); by November 2026 several labs ship DSA-style indexers (update below), so the design is now REASONABLE INDUSTRY PRACTICE, while the quality evidence is still each lab's own. DeepSeek documents it in detail (sections 2.1–2.2). Quality: "no substantial performance degradation" against V3.1-Terminus on short- and long-context tasks, with AA-LCR four points higher in reasoning mode (section 2.2; company claim, against the lab's own predecessor). Cost: Figure 3 plots cost per million tokens against token position for prefill and decode, "estimated from benchmarking the actual service deployed on H800 GPUs, at a rental price of 2 USD per GPU hour" (company claim, their kernels). The report also notes that "for short-sequence prefilling, we specially implement a masked MHA mode to simulate DSA": at short context, the sparse path is not the fast one — consistent with the crossover above.
 - **NSA: PROMISING.** Published with ablations and kernels by DeepSeek researchers; block-level selection is what hardware-aligned sparse kernels need. Limited independent replication at scale.
 - **Training the selector by distillation from dense attention** (KL to the head-summed attention) is PUBLICLY DOCUMENTED for DSA; whether the sparse-stage target $p_{t,S_t}$ is renormalised over $S_t$ is not stated (we renormalise; INFERENCE).
 - **At course scale.** The lab converts a 1.8M-parameter model trained at 256 tokens with $k = 32$ (1/8 of the context; V3.2 uses 1/64 at 128K). It can show whether the indexer learns where attention goes and whether the converted model keeps its held-out loss; it cannot show anything about cost at long context (05.3) or about reasoning quality.
+
+### Update (Nov 2026): learned sparse attention at other labs
+
+- **GLM-5 (Z.ai, report of February 2026; 744B total / 40B active parameters).** The model card says GLM-5 "integrates DeepSeek Sparse Attention (DSA)", and section 2.1.1 of its report follows the same two-stage recipe as V3.2: DSA "was introduced via Continued Pre-Training from a dense base model", with a warm-up of 1,000 steps of 14 sequences of 202,752 tokens (about 2.8B tokens, our arithmetic) at a maximum learning rate of $5 \times 10^{-3}$, then a sparse adaptation stage of 20B tokens, about 2% of V3.2's 943.7B. Its `config.json` has `index_n_heads` 32, `index_head_dim` 128 and `index_topk` 2048, so its indexer constant is $c = 32 \cdot (2 \cdot 128 + 2) = 8{,}256$, half of V3.2's. On 128K tasks the DSA base model is close to its MLA counterpart, in both directions (Table 3: SQuAD-128k 86.0 against 79.7, HotpotQA-128k 63.0 against 66.3). The report calls DSA "lossless by construction"; that is the lab's framing (company claim), not something top-$k$ selection guarantees when $k < L$. This is an independent adoption, not an independent replication: the same mechanism trained by a second lab, without a shared ablation protocol.
+- **Autumn 2026 releases** (configs checked 2026-11-30, PUBLICLY DOCUMENTED fields; on Hugging Face since the dates given). A DSA-style indexer with `index_topk` 2,048 appears in Mistral Large 4 (2026-09-30; every layer is `indexed_attention`, and some layers reuse another layer's selection, `indexer_types` "shared"), Tencent's Hy4 (2026-10-29; also with shared indexers), Meituan's LongCat-2.5 (2026-11-04), China Telecom's Xing4.1-Preview (2026-11-25; the `DeepseekV32ForCausalLM` architecture itself), Baidu's ERNIE-5.5-Flash-Base (2026-10-21; DSA in its MLA layers, lesson 05.4) and Moonshot's Kimi K3.1 Pro (2026-11-02; DSA in the full layers of a KDA hybrid, lesson 05.1). Two refinements recur: sharing one indexer's selection across several layers, which cuts the $O(L^2)$ indexer term by the sharing factor, and smaller indexers (32 indexer heads in GLM-5, Kimi K3.1 Pro, Mistral Large 4 and Hy4, against V3.2's 64; Mistral Large 4 computes its own selection in 44 of 72 layers and Hy4 in 21 of 78). None of these releases publishes an ablation against dense attention in its card.
+- **MiniMax M3 (June 2026).** MiniMax, whose M2 argued for full attention (05.3), moved to learned sparse attention rather than to a linear hybrid. MiniMax Sparse Attention (arXiv 2606.13392) is block-level, closer to NSA's selection branch than to DSA: an index branch scores KV blocks and picks a top-$k$ set per GQA group, and exact attention runs over the selected blocks. The paper reports quality on par with GQA on a 109B-parameter model and wall-clock speed-ups of 14.2× in prefill and 7.6× in decode at 1M tokens on H800 GPUs (company claim, its own kernels).
+
+The cost model above applies to both unchanged: the indexer is still $O(L^2)$, and whether selection pays depends on its constant, on $k$ and on the kernels.
 
 ## Lab
 
@@ -165,7 +183,7 @@ Correctness, measured in this build (`test_attention_m05.py`, float64): gradchec
 
 | Variant | Hardware | What you run |
 |---|---|---|
-| Main path | 1× H100 SXM or A100 80 GB; about 2 GPU-hours, PROJECTED: Baseline-0 at $T = 1024$, $k = 128$; warm-up 500 steps, sparse and control 2,000 steps each × 64 sequences; sparse and control together $2 	imes 788	ext{M} 	imes 131	ext{M tokens} pprox 2.1 	imes 10^{17}$ FLOPs, about 0.3 h at an assumed 20% MFU on 989 TFLOP/s, budgeted at 2 h because our mask path computes every score and the indexer adds its own work. Not run in this build; part of the Module 5 pilot | `python labs/module-05/lesson-02/dsa_stages.py --variant main --device cuda --ablation` (parent: your Module 1 Baseline-0 seed-0 run) |
+| Main path | 1× H100 SXM or A100 80 GB; about 2 GPU-hours, PROJECTED: Baseline-0 at $T = 1024$, $k = 128$; warm-up 500 steps, sparse and control 2,000 steps each × 64 sequences; sparse and control together $2 \times 788\text{M} \times 131\text{M tokens} \approx 2.1 \times 10^{17}$ FLOPs, about 0.3 h at an assumed 20% MFU on 989 TFLOP/s, budgeted at 2 h because our mask path computes every score and the indexer adds its own work. Not run in this build; part of the Module 5 pilot | `python labs/module-05/lesson-02/dsa_stages.py --variant main --device cuda --ablation` (parent: your Module 1 Baseline-0 seed-0 run) |
 | Free GPU (Colab/Kaggle T4) | T4, fp32, about 1 hour (PROJECTED) | `dsa_stages.py --variant t4 --device cuda` (parent: the 04.1 T4 base) |
 | Free CPU | laptop; measured below | the steps below |
 
@@ -226,7 +244,11 @@ Mask `p` to the support and renormalise it; take `log_softmax` of the scores wit
 
 - DeepSeek-AI, *DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models*, 2025: section 2.1 (DSA), 2.1.1 (continued pre-training), 2.2 (parity evaluation, Figure 3). https://arxiv.org/abs/2512.02556
 - J. Yuan et al., *Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention*, 2025, section 3. https://arxiv.org/abs/2502.11089
-- DeepSeek-AI, *DeepSeek-V3.2* `config.json` (indexer fields; checked 2026-10-04). https://huggingface.co/deepseek-ai/DeepSeek-V3.2
+- DeepSeek-AI, *DeepSeek-V3.2* `config.json` (indexer fields; checked 2026-10-04 and 2026-11-30). https://huggingface.co/deepseek-ai/DeepSeek-V3.2
+- Zhipu AI (Z.ai), *GLM-5: from Vibe Coding to Agentic Engineering*, 2026, section 2.1.1 and Table 3. https://arxiv.org/abs/2602.15763
+- Z.ai, *GLM-5* model card and `config.json` (checked 2026-11-30). https://huggingface.co/zai-org/GLM-5/blob/main/config.json
+- X. Lai et al., *MiniMax Sparse Attention*, 2026, abstract. https://arxiv.org/abs/2606.13392
+- `config.json` files (checked 2026-11-30): Mistral Large 4 https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B/blob/main/config.json, Tencent Hy4 https://huggingface.co/tencent/Hy4/blob/main/config.json, LongCat-2.5 https://huggingface.co/meituan-longcat/LongCat-2.5/blob/main/config.json, ERNIE-5.5-Flash-Base https://huggingface.co/baidu/ERNIE-5.5-Flash-Base/blob/main/config.json, Kimi K3.1 Pro https://huggingface.co/moonshotai/Kimi-K3.1-Pro/blob/main/config.json
 - Shared code: `labs/common/frontierlab/attention/dsa.py`, `accounting.py` (Module 5 section); `labs/module-05/train_arm.py`.
 
 ## Next

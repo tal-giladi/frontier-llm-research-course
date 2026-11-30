@@ -29,7 +29,9 @@ sources:
     url: https://huggingface.co/Qwen/SAE-Res-Qwen3-1.7B-Base-W32K-L0_50
   - title: "SAELens v6.53.0 (pretrained_saes.yaml lists the Qwen-Scope releases)"
     url: https://github.com/decoderesearch/SAELens/blob/v6.53.0/sae_lens/pretrained_saes.yaml
-last_verified: "2026-10-07"
+  - title: "Smith, Rajamanoharan, Conmy et al. (Google DeepMind) — Negative Results for SAEs On Downstream Tasks and Deprioritising SAE Research (2025-03-26)"
+    url: https://www.alignmentforum.org/posts/4uXCAJNuPKtKBsi28/negative-results-for-saes-on-downstream-tasks
+last_verified: "2026-11-30"
 ---
 
 # 17.1 · Features and sparse autoencoders
@@ -133,6 +135,7 @@ S.spliced_losses(model, val_windows, "resid_post.1", sae, "sae")         # per-w
 
 - **Superposition: ESTABLISHED in toy models**, PUBLICLY DOCUMENTED (Elhage et al. 2022). How much of a real model's computation is in superposition is still debated; the toy is evidence that it *can* happen and what its signature looks like.
 - **Sparse autoencoders: ESTABLISHED as a tool**, with open questions about what their latents mean. Published scale (PUBLICLY DOCUMENTED): Towards Monosemanticity trained 512 to 131,072 features on the 512-neuron MLP of a one-layer transformer; Scaling Monosemanticity trained 1M, 4M and 34M features on Claude 3 Sonnet's middle-layer residual stream, with fewer than 300 active per token, at least 65% variance explained, and about 2%, 35% and 65% dead features at the three sizes (company claims about a closed model). Gao et al. trained a 16M-latent TopK SAE on GPT-4 residual activations for 40B tokens and report only 7% dead latents with their fixes (company claim).
+- **SAEs against a plain baseline on a downstream task: a PUBLICLY DOCUMENTED negative result.** Google DeepMind's interpretability team (2025-03-26) probed for harmful user intent and tested generalisation to new jailbreak prompts: dense linear probes on the residual stream were "nearly perfect", including out of distribution, while k-sparse probes on SAE latents (k about 20) were "distinctly worse" out of distribution; fine-tuning the SAEs on chat data closed about half the gap. The team deprioritised fundamental SAE research while keeping SAEs as one tool among others. The habit to take from it: when an SAE is used *for* something (probing, monitoring, steering), compare it with the simplest dense method on the same task.
 - **TopK vs JumpReLU vs ReLU: PROMISING evidence that TopK and JumpReLU beat L1-ReLU at matched sparsity.** Rajamanoharan et al. report JumpReLU "at least as good as, and often slightly better than" TopK and better than Gated SAEs on Gemma 2 9B (abstract); Gao et al. report TopK improving the reconstruction-sparsity frontier over ReLU. These are each lab's own comparisons on its own models.
 - **Open dictionaries:** Gemma Scope (JumpReLU on every layer and sublayer of Gemma 2 2B and 9B and selected layers of 27B; more than 400 SAEs in the main release, widths 16K to 1M; delta LM loss as the primary metric); Gemma Scope 2 (December 2025: SAEs and transcoders for Gemma 3 270M–27B, plus cross-layer transcoders for 270M and 1B); Qwen-Scope for Qwen3-1.7B-Base (TopK, 32,768 latents, $k = 50$, residual stream after each of the 28 layers; the model card says using them on the post-trained Qwen3-1.7B is "also reasonable", an untested claim you can check). MODEL-SPECIFIC: each dictionary belongs to one model and one site.
 - **Course measurement (free CPU, 2026-10-07; torch 2.14.1, 16-thread laptop with other jobs running).** Toy model, 20 features in 5 dimensions: at sparsity 0, 0.7, 0.9 and 0.97 it represents 5, 10, 12 and 16 features, with $D^* = 1.00, 0.50, 0.37, 0.25$; represented features have dimensionality 1.0 (dense), about 0.5 (pairs) and 0.28–0.45 (larger structures). SAEs with 1,024 latents on `resid_post.1` of the Module 17 model (clean loss 5.736 on 64 validation windows; mean ablation 8.031; zero ablation 9.011), splice check $9.5 \times 10^{-7}$ in float32:
@@ -216,7 +219,8 @@ Save `pre` and `theta` with `ctx.save_for_backward`, and `eps` on `ctx`. In back
 - T. Lieberum et al., *Gemma Scope*, 2024. https://arxiv.org/abs/2408.05147
 - Google DeepMind, *Gemma Scope 2*, 2025. https://huggingface.co/google/gemma-scope-2
 - Qwen, *SAE-Res-Qwen3-1.7B-Base-W32K-L0_50* (revision `ce1a79d9c5163932d65c417380e53230e1086370`; Qwen licence). https://huggingface.co/Qwen/SAE-Res-Qwen3-1.7B-Base-W32K-L0_50
-- SAELens v6.53.0, `pretrained_saes.yaml`. https://github.com/decoderesearch/SAELens/blob/v6.53.0/sae_lens/pretrained_saes.yaml
+- SAELens v6.53.0, `pretrained_saes.yaml`. https://github.com/decoderesearch/SAELens/blob/v6.53.0/sae_lens/pretrained_saes.yaml (the lab stays pinned to 6.53.0; newer releases exist, 6.56.5 on 2026-11-27, not tested with the lab)
+- L. Smith, S. Rajamanoharan, A. Conmy et al., *Negative Results for SAEs On Downstream Tasks and Deprioritising SAE Research*, Google DeepMind, 2025. https://www.alignmentforum.org/posts/4uXCAJNuPKtKBsi28/negative-results-for-saes-on-downstream-tasks
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

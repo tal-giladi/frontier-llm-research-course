@@ -32,7 +32,7 @@ sources:
     url: https://arxiv.org/abs/2505.09388
   - title: "Qwen/Qwen3-1.7B-Base model card (Apache-2.0; revision ea980cb)"
     url: https://huggingface.co/Qwen/Qwen3-1.7B-Base
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 12.1 · Rewards
@@ -165,7 +165,7 @@ Stage D needs one pinned open base model of 1–2B parameters (plan section 5). 
 - **A real base model.** Qwen3 publishes base checkpoints separately (the report describes 36T pretraining tokens in 119 languages; Qwen3 technical report), so Stage D can run SFT, preference tuning and RL itself instead of inheriting someone's post-training.
 - **Comparability.** Qwen base models are the most common starting point in published RLVR work, so results can be set next to published curves.
 
-Considered and not chosen: **Qwen3.5-2B-Base** (Apache-2.0, released 2026) is a hybrid of gated-delta-net and attention layers with a vision encoder (`Qwen3_5ForConditionalGeneration`, `layer_types` alternating three linear-attention layers per full-attention layer): rollout engines and training kernels for it add a train/inference mismatch the course does not want in its first RL module. **OLMo-2-0425-1B** (Apache-2.0, fully open data) is the better choice for contamination studies and is the course's documented alternative; it is weaker at GSM8K-style math at this size.
+Re-checked 2026-11-30 on the Hub: Qwen's 2026 releases after Qwen3.5 (the Qwen3.8 models of August 2026) include no 1–2B base checkpoint, so the choice below still stands. Considered and not chosen: **Qwen3.5-2B-Base** (Apache-2.0, released 2026) is a hybrid of gated-delta-net and attention layers with a vision encoder (`Qwen3_5ForConditionalGeneration`, `layer_types` alternating three linear-attention layers per full-attention layer): rollout engines and training kernels for it add a train/inference mismatch the course does not want in its first RL module. **OLMo-2-0425-1B** (Apache-2.0, fully open data) is the better choice for contamination studies and is the course's documented alternative; it is weaker at GSM8K-style math at this size.
 
 > [!WARNING]
 > Pinning a Qwen base has a known risk. Shao et al. report that RLVR on Qwen2.5-Math-7B improved MATH-500 by 21.4 points with *random* rewards and 24.1 with *incorrect* rewards, against 29.1 with ground-truth rewards, and that such spurious rewards "generally fail to yield any gains" on Llama 3 and OLMo 2 (sections 2.2 and 3; PUBLICLY DOCUMENTED, for Qwen2.5-Math). Whether Qwen3-1.7B-Base behaves the same is not established (INFERENCE: plausible, untested here). Every Stage D RL result in this course therefore includes a control run that a reviewer would ask for: a random-reward or format-only arm, or a repeat on OLMo-2-0425-1B.

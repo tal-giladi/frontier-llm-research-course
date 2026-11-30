@@ -29,7 +29,9 @@ sources:
     url: https://arxiv.org/abs/2212.04089
   - title: "Qwen3.5-0.8B model card (thinking-loop warning, sampling settings)"
     url: https://huggingface.co/Qwen/Qwen3.5-0.8B
-last_verified: "2026-11-11"
+  - title: "Hu, Tang, Li et al. — Exploring Weight-Space Programming: Capabilities, Generalization, and Limitations (arXiv preprint, 2026-11-06)"
+    url: https://arxiv.org/abs/2611.09382
+last_verified: "2026-11-30"
 ---
 
 # 17.6 · Editing weights directly
@@ -202,6 +204,7 @@ WE.selectivity(model, held, base, new)                               # changes w
 
 - **Weight orthogonalisation of one direction: ESTABLISHED as a technique.** Arditi et al. (2024) removed a difference-of-means refusal direction from every residual-writing matrix of 13 open chat models up to 72B; ablation and orthogonalisation are provably equivalent; MMLU, ARC and GSM8K stayed mostly within 99% intervals while TruthfulQA dropped (PUBLICLY DOCUMENTED). Rank-one MLP edits for facts (ROME, MEMIT) are likewise established, for a different target.
 - **Weight edits found by an LLM agent: PROMISING, one lab, one target model.** The MIT post's held-out gains are large and come with logs detailed enough to rebuild the edit bit for bit (done for this lesson: hashes, α = 6.000, rank one, cosine 0.849). One run per budget; only the 50-pass run worked; the only baseline is the unedited model. The unreviewed replication reproduces the released edit's practice-set gain (+54.7 ± 4.8 points, 0 regressions), finds a plain difference-of-means script recovers 93% of it once given the edit's layers, α and column count, and finds decoding changes recover 14–69% of it. Neither the post nor the replication has a fine-tuning baseline or a matched comparison of LLM and scripted search.
+- **Update (2026-11-30): a second group's editing runs.** Hu, Tang, Li et al. (arXiv 2611.09382, 6 November 2026; preprint) ran 16 LLM editing trajectories on Qwen3.5-0.8B and Qwen3.5-9B across seven benchmarks and report gains of up to 29.45 points on MATH-500 (one from changing only 1,023 parameters), 36.72 on IFEval and 17.11 on SciBench; a math edit transferred to GPQA Diamond, IFEval and SciBench but not SciCode; and results varied widely across trajectories: 6 of the 16 kept the original weights because no candidate could be validated reliably. The abstract does not say how much of the gain is finished-versus-truncated answers or report decoding baselines, so it supports "edits found by search can transfer" and "the search is unreliable", not "editing adds ability" (PROMISING, abstract-level). The MIT post itself gained a "Response to Comments" section on 2026-11-12: the authors say weight-space programming "is not a method" but a capability, that their baselines test narrow claims rather than rank editing against other fixes, and that turning thinking off raises the base score by avoiding the loops rather than repairing the weights. No new numbers were added, so the missing decoding and fine-tuning baselines above are still missing.
 - **What the edit is: a loop remover, MODEL-SPECIFIC.** The gain appears where the base model fails by not finishing (Qwen3.5-0.8B: 88–93% truncation) and not where it fails by reasoning (Gemma 3 270M; small reasoning models with 0% truncation have nothing to rescue).
 - **Course measurement (free CPU, 2026-11-11; Qwen3-0.6B `c1899de`, float32, torch 2.14.1, transformers 5.18.0; 29 minutes; held-out family, 24 pairs, 95% bootstrap intervals; changes in log-prob per branch token).**
   - Baseline: on held-out pairs whose prefix has already repeated a step once, the model gives the next repetition −0.88 per token and the productive continuation −1.75 — even a model that does not loop in practice finds a second repetition easy once a first one is in its context.
@@ -288,6 +291,7 @@ Clone `W`, then assign the edited columns: `out[:, cols] = ablate_direction(W[:,
 - K. Meng, A. Sen Sharma, A. Andonian, Y. Belinkov, D. Bau, *Mass-Editing Memory in a Transformer*, 2022 (v2 2023). https://arxiv.org/abs/2210.07229
 - G. Ilharco et al., *Editing Models with Task Arithmetic*, ICLR 2023. https://arxiv.org/abs/2212.04089
 - Qwen, *Qwen3.5-0.8B* model card. https://huggingface.co/Qwen/Qwen3.5-0.8B
+- J. Hu, C. Tang, W. Li et al., *Exploring Weight-Space Programming: Capabilities, Generalization, and Limitations*, arXiv preprint, 2026. https://arxiv.org/abs/2611.09382
 - Software and model versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

@@ -27,7 +27,13 @@ sources:
     url: https://huggingface.co/blog/MiniMax-AI/why-did-m2-end-up-as-a-full-attention-model
   - title: "DeepSeek-V3 Technical Report (section 3.3: FP8 training)"
     url: https://arxiv.org/abs/2412.19437
-last_verified: "2026-10-03"
+  - title: "GLM-5: from Vibe Coding to Agentic Engineering (section 2.1: MLA; section 2.1.1: continued pre-training with DeepSeek Sparse Attention)"
+    url: https://arxiv.org/abs/2602.15763
+  - title: "Mistral Large 4 config.json (MLA fields, index_topk 2048, indexer_types, no_rope_layer_interval 4; checked 2026-11-30)"
+    url: https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
+  - title: "Kimi K3.1 Pro model card (69 KDA + 24 Gated DSA layers; footnote: Gated MLA replaced by Gated DSA)"
+    url: https://huggingface.co/moonshotai/Kimi-K3.1-PRO
+last_verified: "2026-11-30"
 ---
 
 # 01.1 · Diagnostic and map
@@ -50,6 +56,9 @@ The parent course ended with a Llama-style block: RoPE, RMSNorm, SwiGLU, grouped
 | Whether attention is quadratic | full attention everywhere (most models; MiniMax-M2 went *back* to full attention and explained why); 3 linear-attention layers per full layer (Kimi Linear, Qwen3-Next); learned top-k token selection (DeepSeek-V3.2 sparse attention) |
 | Optimizer | AdamW (most); Muon with per-head logit clipping (Kimi K2, which reports 15.5T training tokens with zero loss spikes) |
 | Training precision | BF16 (most); FP8 with fine-grained scaling (DeepSeek-V3) |
+
+> [!NOTE]
+> **Update (Nov 2026).** Since this table was written, learned top-k selection has spread beyond DeepSeek, usually on top of MLA. GLM-5 (Zhipu AI, February 2026) uses MLA and adds DeepSeek Sparse Attention by continued pre-training (report sections 2.1 and 2.1.1). Mistral Large 4, whose open weights were released at the end of October 2026, uses MLA (`kv_lora_rank` 512, `qk_rope_head_dim` 64) with top-2,048 indexed attention in all 72 layers, some layers reusing another layer's index, and no RoPE in every fourth layer (its `config.json`). Kimi K3.1 Pro (weights November 2026) replaces Kimi K3's 24 full-attention Gated MLA layers with Gated DSA layers next to its 69 Kimi Delta Attention layers (model card footnote). All PUBLICLY DOCUMENTED. Three labs adopting it is evidence of adoption, not of superiority: none of these documents contains a matched ablation against dense attention. Module 5 takes up that question.
 
 Each row is a trade-off. MLA saves decode memory but adds projections and a more complex cache; linear attention removes the quadratic cost but MiniMax reports that hybrids hid multi-hop reasoning deficits that small benchmarks did not show; Muon needed extra machinery (logit clipping) to stay stable at Kimi K2's scale. Nothing in these reports says "this is best". Each says "this worked for us, under our constraints, with this evidence".
 
@@ -197,6 +206,9 @@ Build a boolean matrix of shape `(len(q_pos), len(k_pos))` with `k_pos[None, :] 
 - DeepSeek-AI, *DeepSeek-V3.2*, section 2.1. https://arxiv.org/abs/2512.02556
 - MiniMax, *Why Did MiniMax M2 End Up as a Full Attention Model?* https://huggingface.co/blog/MiniMax-AI/why-did-m2-end-up-as-a-full-attention-model
 - DeepSeek-AI, *DeepSeek-V3 Technical Report*, section 3.3. https://arxiv.org/abs/2412.19437
+- GLM-5 Team, *GLM-5: from Vibe Coding to Agentic Engineering*, sections 2.1 and 2.1.1. https://arxiv.org/abs/2602.15763
+- Mistral AI, *Mistral Large 4* `config.json` (checked 2026-11-30). https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
+- Moonshot AI, *Kimi K3.1 Pro* model card. https://huggingface.co/moonshotai/Kimi-K3.1-PRO
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

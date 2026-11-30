@@ -25,7 +25,17 @@ sources:
     url: https://github.com/fla-org/flash-linear-attention
   - title: "Why Did MiniMax M2 End Up as a Full Attention Model? (MiniMax, Hugging Face blog)"
     url: https://huggingface.co/blog/MiniMax-AI/why-did-m2-end-up-as-a-full-attention-model
-last_verified: "2026-10-04"
+  - title: "Qwen3.5-397B-A17B model card and config.json (15 x (3 Gated DeltaNet + 1 Gated Attention), 60 layers)"
+    url: https://huggingface.co/Qwen/Qwen3.5-397B-A17B
+  - title: "Kimi K3 model card and config.json (69 KDA + 24 Gated MLA layers; full_attn_layers; mla_use_nope)"
+    url: https://huggingface.co/moonshotai/Kimi-K3
+  - title: "Kimi K3.1 Pro config.json (KDA hybrid whose full layers use DSA: dsa_config)"
+    url: https://huggingface.co/moonshotai/Kimi-K3.1-Pro/blob/main/config.json
+  - title: "Ling-3.1-flash config.json (KDA / MLA hybrid, layer_group_size 8)"
+    url: https://huggingface.co/inclusionAI/Ling-3.1-flash/blob/main/config.json
+  - title: "GLM-5: from Vibe Coding to Agentic Engineering (section 2.1.2, Table 5: SWA and GDN hybrids converted from GLM-9B)"
+    url: https://arxiv.org/abs/2602.15763
+last_verified: "2026-11-30"
 ---
 
 # 05.1 · Linear and hybrid attention at scale
@@ -153,6 +163,18 @@ Correctness, measured in this build (float64, RMSNorm in the input dtype, sharpe
 - **Equivalence of the chunked form: ESTABLISHED** mathematics (it is an exact rewriting), and the test above shows it for our implementation. Whether a given *kernel* version reproduces the reference is an empirical question per version: hence the pilot's first test.
 - **At course scale.** The lab's comparison below is a toy experiment on 2.5M tokens. Whatever it shows says nothing about 1.4T-token models; it checks that the hybrid trains, gives you its cost, and gives you a first paired number with its interval.
 
+### Update (Nov 2026): hybrids in 2026 flagship models, and a counter-result
+
+Since this lesson was written in October 2026 (and partly missed by it), the evidence has moved in both directions. Layouts below are from the released configs, checked 2026-11-30.
+
+- **Qwen3.5 (February 2026).** Qwen's flagship open model, Qwen3.5-397B-A17B, uses the Qwen3-Next layout at scale: "15 * (3 * (Gated DeltaNet -> MoE) -> 1 * (Gated Attention -> MoE))" over 60 layers (model card); Gated DeltaNet with 16 QK and 64 V heads of width 128, gated attention with 32 query and 2 KV heads of width 256 and `partial_rotary_factor` 0.25 (config); 262,144 tokens natively. PUBLICLY DOCUMENTED; the card gives no attention ablation.
+- **Kimi K3 (Moonshot, open weights July 2026; 2.8T total / 104B active).** The model card lists the attention as "KDA & Gated MLA", 69 KDA and 24 gated MLA layers of 93. The config's `full_attn_layers` are 4, 8, ..., 92 and 93: the Kimi Linear rule of the table above (a full layer every fourth layer, and the last layer full) at 3.4 times the depth, so 24 of 93 layers are full instead of 23.25. The MLA layers again use no positional encoding (`mla_use_nope`). K3 also changes the residual stream (Attention Residuals, lesson 06.2), so it is not an attention-only comparison either.
+- **Later in 2026, KDA hybrids spread and combine with sparse attention** (configs checked 2026-11-30; on Hugging Face since the dates given). Kimi K3.1 Pro (2026-11-02) keeps K3's 69 KDA + 24 full layers but makes the full layers DSA layers (`dsa_config.dsa_layers` equal to `full_attn_layers`, `index_topk` 2,048; lesson 05.2): linear layers for most of the depth, learned sparse selection in the rest. inclusionAI's Ling-3.1-flash (2026-10-13) puts one gated MLA layer in every group of 8 (`layer_group_size` 8 over 72 layers: 63 KDA, 9 MLA, our reading of the config), a 7:1 rather than 3:1 ratio. Neither release publishes the ablation behind its ratio.
+- **A counter-result from a conversion.** The GLM-5 report (section 2.1.2, Table 5) continually trained its dense GLM-9B for 190B tokens at 64K context into hybrids that keep half the layers as full attention. The Gated DeltaNet hybrid lost 8.59 and 11.28 points on RULER at 64K and 128K, and a fixed alternating sliding-window hybrid 19.41 and 30.35; the lab chose DSA (lesson 05.2) instead. This is a conversion of a model trained with full attention, not a hybrid trained from scratch as Qwen's and Moonshot's are, so it does not contradict their claims directly; it does show that long-context evaluation at 64K–128K exposes deficits that short benchmarks miss, which is MiniMax's point (lesson 05.3).
+- **MiniMax** itself moved from full attention to block-sparse attention in M3 (June 2026), not to a linear hybrid (lesson 05.2).
+
+So: **linear/full hybrids remain PROMISING.** Three labs now ship them in released models, two of them in their largest open models, which is strong adoption evidence; there is still no published controlled comparison at frontier scale between a from-scratch hybrid and a full-attention model on long-context reasoning, and the one published conversion result is negative.
+
 ## Lab
 
 **Folder:** [`labs/module-05/lesson-01/`](../../labs/module-05/) · **Time:** about 90 minutes (about 40 of them unattended) · **Pass check:** `pytest labs/module-05/lesson-01` passes; `equivalence.py` shows float64 differences below $10^{-12}$ at every chunk size; your notes state the contract's decision for both hybrids with the paired intervals.
@@ -174,7 +196,7 @@ Correctness, measured in this build (float64, RMSNorm in the input dtype, sharpe
 
 | Variant | Hardware | What you run |
 |---|---|---|
-| Main path | 1× H100 SXM or A100 80 GB; about 1 GPU-hour, PROJECTED: pilot-30m at $T = 1024$, 4,000 steps × 64 sequences = 262M tokens per arm, $321	ext{M} 	imes 262	ext{M} = 8.4 	imes 10^{16}$ training FLOPs for `b0` and $8.0 	imes 10^{16}$ for each matched hybrid (`accounting.m05_flops_per_token`); at an assumed 20% MFU on 989 TFLOP/s that is 0.12 h per arm, about 0.4 h for three plus evaluation, more if the fla kernels reach a lower MFU (record it). Not run in this build; part of the Module 5 pilot | `python labs/module-05/lesson-01/train_arms.py --variant main` (uses `--linear-mode fla`; first run `pytest labs/common/tests/test_attention_m05.py -k fla` on the GPU) |
+| Main path | 1× H100 SXM or A100 80 GB; about 1 GPU-hour, PROJECTED: pilot-30m at $T = 1024$, 4,000 steps × 64 sequences = 262M tokens per arm, $321\text{M} \times 262\text{M} = 8.4 \times 10^{16}$ training FLOPs for `b0` and $8.0 \times 10^{16}$ for each matched hybrid (`accounting.m05_flops_per_token`); at an assumed 20% MFU on 989 TFLOP/s that is 0.12 h per arm, about 0.4 h for three plus evaluation, more if the fla kernels reach a lower MFU (record it). Not run in this build; part of the Module 5 pilot | `python labs/module-05/lesson-01/train_arms.py --variant main` (uses `--linear-mode fla`; first run `pytest labs/common/tests/test_attention_m05.py -k fla` on the GPU) |
 | Free GPU (Colab/Kaggle T4) | T4, fp32, about 2 hours for three runs (PROJECTED) | `train_arms.py --variant t4` (our chunked reference on CUDA: correct, not fast) |
 | Free CPU | laptop; measured below | the steps below |
 
@@ -204,7 +226,7 @@ Correctness, measured in this build (float64, RMSNorm in the input dtype, sharpe
    python labs/module-05/heldout_compare.py runs/m05/l51/cpu/hybrid-gdn-s0 runs/m05/l51/cpu/hybrid-kda-silu-s0 runs/m05/l51/cpu/hybrid-kda-s0 --seq 256 --margin 0.03
    ```
 
-Measured in this build (free CPU, Windows 11, 16-thread laptop, torch 2.14.1+cpu, fp32, toy preset at 256 tokens, 600 steps × 16 sequences = 2.46M tokens per arm, seed 0; another build job was using the CPU). Runtime: `b0` 7.3 minutes (about 5,000 tokens/s), `hybrid-kda` 22.8 minutes (about 1,800 tokens/s), `hybrid-gdn` 21 minutes (about 1,600 tokens/s): 55 minutes for the three; our chunked reference costs three to four times Baseline-0's time per token at this size. `equivalence.py`: float64 differences $\le 6 	imes 10^{-16}$ for outputs and states at every chunk size up to $T = 1{,}024$; float32 differences up to $1.4 	imes 10^{-6}$ (outputs) and $3.0 	imes 10^{-6}$ (states), growing with $T$ — rounding, the same at every chunk size, not a bug. `heldout_compare.py` (256 windows): all three arms have 0.788M non-embedding parameters (equal within 0.01%) and 2,457,600 tokens; held-out loss `b0` 5.6768, `hybrid-kda` 5.8436, difference $+0.167$, 95% CI $[+0.160, +0.173]$, **worse**; `hybrid-gdn` 5.6469, difference $-0.030$, CI $[-0.036, -0.024]$, **better** (lower loss) by the rule. So at this setting the Gated DeltaNet hybrid is slightly better than Baseline-0 and our KDA hybrid clearly worse. Step 5 (24 minutes): `hybrid-kda-silu` reaches 5.6342, $-0.043$ $[-0.049, -0.036]$ against `b0` and $-0.013$ $[-0.017, -0.008]$ against `hybrid-gdn` (within the margin), while switching the output gate back to sigmoid costs $+0.197$ $[+0.190, +0.204]$. The large KDA deficit was the output-gate activation, not the channel-wise decay: a second changed variable that the first contract did not name, found after the results and recorded as such (the template's "Changes after results"). With the decay as the only difference, channel-wise gating was slightly better than the scalar gate here. One seed, toy scale, short context, untuned learning rate: these are statements about this setting only, and the KDA result is exactly the kind of number that should trigger a check of the implementation's choices before anyone reads it as evidence about channel-wise gating.
+Measured in this build (free CPU, Windows 11, 16-thread laptop, torch 2.14.1+cpu, fp32, toy preset at 256 tokens, 600 steps × 16 sequences = 2.46M tokens per arm, seed 0; another build job was using the CPU). Runtime: `b0` 7.3 minutes (about 5,000 tokens/s), `hybrid-kda` 22.8 minutes (about 1,800 tokens/s), `hybrid-gdn` 21 minutes (about 1,600 tokens/s): 55 minutes for the three; our chunked reference costs three to four times Baseline-0's time per token at this size. `equivalence.py`: float64 differences $\le 6 \times 10^{-16}$ for outputs and states at every chunk size up to $T = 1{,}024$; float32 differences up to $1.4 \times 10^{-6}$ (outputs) and $3.0 \times 10^{-6}$ (states), growing with $T$ — rounding, the same at every chunk size, not a bug. `heldout_compare.py` (256 windows): all three arms have 0.788M non-embedding parameters (equal within 0.01%) and 2,457,600 tokens; held-out loss `b0` 5.6768, `hybrid-kda` 5.8436, difference $+0.167$, 95% CI $[+0.160, +0.173]$, **worse**; `hybrid-gdn` 5.6469, difference $-0.030$, CI $[-0.036, -0.024]$, **better** (lower loss) by the rule. So at this setting the Gated DeltaNet hybrid is slightly better than Baseline-0 and our KDA hybrid clearly worse. Step 5 (24 minutes): `hybrid-kda-silu` reaches 5.6342, $-0.043$ $[-0.049, -0.036]$ against `b0` and $-0.013$ $[-0.017, -0.008]$ against `hybrid-gdn` (within the margin), while switching the output gate back to sigmoid costs $+0.197$ $[+0.190, +0.204]$. The large KDA deficit was the output-gate activation, not the channel-wise decay: a second changed variable that the first contract did not name, found after the results and recorded as such (the template's "Changes after results"). With the decay as the only difference, channel-wise gating was slightly better than the scalar gate here. One seed, toy scale, short context, untuned learning rate: these are statements about this setting only, and the KDA result is exactly the kind of number that should trigger a check of the implementation's choices before anyone reads it as evidence about channel-wise gating.
 
 <details>
 <summary>Hint for TODO 2</summary>
@@ -245,6 +267,10 @@ At 256 tokens, a full layer's attention costs about $2 \cdot 4 \cdot 32 \cdot 12
 - Moonshot AI, *Kimi-Linear-48B-A3B-Instruct* `config.json` (checked 2026-10-04). https://huggingface.co/moonshotai/Kimi-Linear-48B-A3B-Instruct
 - flash-linear-attention 0.5.2 (released 2026-07-27): `fla/ops/kda/chunk.py`, `fla/ops/gated_delta_rule/chunk.py`. https://github.com/fla-org/flash-linear-attention
 - MiniMax, *Why Did MiniMax M2 End Up as a Full Attention Model?*, 2025-10-30. https://huggingface.co/blog/MiniMax-AI/why-did-m2-end-up-as-a-full-attention-model
+- Qwen team, *Qwen3.5-397B-A17B* model card and `config.json` (checked 2026-11-30). https://huggingface.co/Qwen/Qwen3.5-397B-A17B
+- Moonshot AI, *Kimi K3* model card and `config.json` (checked 2026-11-30). https://huggingface.co/moonshotai/Kimi-K3
+- Moonshot AI, *Kimi K3.1 Pro* `config.json`; inclusionAI, *Ling-3.1-flash* `config.json` (checked 2026-11-30). https://huggingface.co/moonshotai/Kimi-K3.1-Pro/blob/main/config.json, https://huggingface.co/inclusionAI/Ling-3.1-flash/blob/main/config.json
+- Zhipu AI (Z.ai), *GLM-5: from Vibe Coding to Agentic Engineering*, 2026, section 2.1.2 and Table 5. https://arxiv.org/abs/2602.15763
 - Shared code: `labs/common/frontierlab/attention/deltanet.py`, `hybrid.py`, `accounting.py` (Module 5 section). Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next

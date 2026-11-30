@@ -20,7 +20,9 @@ sources:
     url: https://huggingface.co/datasets/SWE-bench/SWE-smith
   - title: "Jimenez et al., SWE-bench (section 2: task instances from merged pull requests)"
     url: https://arxiv.org/abs/2310.06770
-last_verified: "2026-10-07"
+  - title: "OpenAI, Why we no longer evaluate SWE-bench Verified (2026-02-23)"
+    url: https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/
+last_verified: "2026-11-30"
 ---
 
 # 16.2 · Software-engineering tasks
@@ -100,7 +102,7 @@ S.swesmith_overlap(ids, patches, fail_to_pass, by="instance")   # real-data over
 
 - **Repository-level separation between training tasks and evaluation: ESTABLISHED** practice for code-agent data (SWE-Gym section 3; SWE-smith section 2.1). PUBLICLY DOCUMENTED.
 - **More repositories help more than more instances per repository: PROMISING.** SWE-smith trains on 700 trajectories drawn from 4, 25, 50 or 100 repositories and reports an "approximately logarithmic" gain with the number of repositories (section 4.1). One lab, one model family.
-- **Specialising on one repository raises scores on that repository: PUBLICLY DOCUMENTED, small n.** SWE-smith fine-tuned SWE-agent-LM-32B on 700 SymPy trajectories (tasks generated from a commit before 2022-01-01) and went from 33.3% to 42.4% on 22 SymPy instances of SWE-bench Verified created after that date (section 4.1). The time cutoff is what makes this a legitimate within-repository claim. Without it, the same experiment would measure siblings. With 22 instances, the interval on a 9-point difference is wide.
+- **Specialising on one repository raises scores on that repository: PUBLICLY DOCUMENTED, small n.** SWE-smith fine-tuned SWE-agent-LM-32B on 700 SymPy trajectories (tasks generated from a commit before 2022-01-01) and went from 33.3% to 42.4% on 22 SymPy instances of SWE-bench Verified created after that date (section 4.1). The time cutoff is what makes this a legitimate within-repository claim. Without it, the same experiment would measure siblings. With 22 instances, the interval on a 9-point difference is wide. Update (Nov 2026): OpenAI has since reported that SWE-bench Verified is contaminated (frontier models reproduce gold patches or problem details for some tasks) and that 59.4% of 138 hard problems it audited have flawed tests or descriptions (2026-02-23). A cutoff on the *training* tasks does not protect against what the base model saw in pretraining, so post-cutoff SWE-bench Verified numbers now need that caveat too.
 - **Random splits of generated siblings overstate generalisation: INFERENCE** from the construction, shown here at toy scale. It is not a published measurement on a production model.
 - **Course measurement (free CPU, 2026-10-07):** toy synthesis kept 76 of 81 candidates (5 broke no test). Retrieval solved 0.98 of held-out tasks under instance splits, 0.89 under family splits and 0.00 under function and repository splits. Search solved 0.77–0.91 under every split. On the SWE-smith shard (3,696 instances, 14 repositories), an instance-level split left 98.9% of held-out patches touching a training file and 99.2% sharing a failing test with training; a family-level split 99.8% and 100%; a repository-level split 0.0% and 0.0%.
 
@@ -178,7 +180,8 @@ SWE-smith shard (`train-00002-of-00011`, 3,696 instances, 14 repositories): inst
 
 ## References
 
-- J. Yang et al., *SWE-smith: Scaling Data for Software Engineering Agents*, 2025, sections 2.1, 2.2, 4.1. https://arxiv.org/abs/2504.21798
+- J. Yang et al., *SWE-smith: Scaling Data for Software Engineering Agents*, 2025 (NeurIPS 2025 Datasets and Benchmarks, spotlight), sections 2.1, 2.2, 4.1. https://arxiv.org/abs/2504.21798
+- OpenAI, *Why we no longer evaluate SWE-bench Verified*, 2026-02-23. https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/
 - J. Pan et al., *Training Software Engineering Agents and Verifiers with SWE-Gym*, 2024 (ICML 2025), section 3. https://arxiv.org/abs/2412.21139
 - C. E. Jimenez et al., *SWE-bench*, 2023, section 2. https://arxiv.org/abs/2310.06770
 - Dataset: https://huggingface.co/datasets/SWE-bench/SWE-smith (revision `ea6d7173829c7ec8fa16c22055699ff2e9188091`).

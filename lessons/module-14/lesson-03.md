@@ -32,7 +32,11 @@ sources:
     url: https://github.com/vllm-project/vllm/tree/v0.30.0
   - title: "Sheng et al., HybridFlow: A Flexible and Efficient RLHF Framework (verl)"
     url: https://arxiv.org/abs/2409.19256
-last_verified: "2026-10-07"
+  - title: "Zheng et al., Stabilizing Reinforcement Learning with LLMs: Formulation and Practices (Qwen team; token-level surrogate validity, IS correction, Routing Replay)"
+    url: https://arxiv.org/abs/2512.01374
+  - title: "verl release notes (v0.9.1: experimental one-step-off and fully-async trainers deprecated by the V1 trainer)"
+    url: https://github.com/volcengine/verl/releases
+last_verified: "2026-11-30"
 ---
 
 # 14.3 · Rollout systems and staleness
@@ -130,7 +134,7 @@ mismatch.mismatch_stats(trainer_logp, sampler_logp, mask)        # mean/max |d|,
 
 Correctness checks (`test_rlscale.py`): the schedule against the hand timeline; no lag above the bound for $k \in \{0, 1, 2, 4, 8\}$ on random times; speed-up never decreasing in $k$; the bounded sampler uses exactly $\min(\text{want}, k, \text{snapshots} - 1)$; `fixed_tile_matmul` agrees with `@` and gives bitwise-identical rows for every batch size.
 
-**Framework mapping.** verl v0.9.1: `verl/experimental/one_step_off_policy` ($k = 1$) and `verl/experimental/fully_async_policy` (bounded staleness), documented in `docs/advance/one_step_off.md` and `fully_async.md`. vLLM 0.30.0: `VLLM_BATCH_INVARIANT=1`, `LLM(enable_sleep_mode=True)` with `sleep(level=1|2)` / `wake_up()` for colocated memory sharing, and the weight-transfer API above.
+**Framework mapping.** verl v0.9.1: `verl/experimental/one_step_off_policy` ($k = 1$) and `verl/experimental/fully_async_policy` (bounded staleness), documented in `docs/advance/one_step_off.md` and `fully_async.md`. The v0.9.1 release notes also mark both as deprecated by verl's V1 async trainers, which gain opt-in V0-style fully-async semantics, and say they will move to the separate verl-recipe repository in the next release (checked 2026-11-30; v0.9.1 is still the latest verl release). Pin the tag, and expect the module path to change when you upgrade. vLLM 0.30.0: `VLLM_BATCH_INVARIANT=1`, `LLM(enable_sleep_mode=True)` with `sleep(level=1|2)` / `wake_up()` for colocated memory sharing, and the weight-transfer API above.
 
 ## What the evidence says
 
@@ -138,6 +142,7 @@ Correctness checks (`test_rlscale.py`): the schedule against the hand timeline; 
 - **Bounded staleness with importance correction keeps learning: PROMISING.** AReaL reports 2.57× (1.5B, 14.8 h vs 33.6 h) and 2.24× (14B) over synchronous training at matched final quality (Table 1). Asynchronous RLHF reports 40% faster training for LLaMA 3.1 8B with online DPO "most robust to off-policyness" (sections 3.3 and 5). How much staleness a run tolerates depends on the objective, learning rate and clip range (INFERENCE).
 - **In-flight weight updates (PipelineRL): PROMISING.** About 2× faster learning on 128 H100s for Qwen2.5-7B math RL (section 5; one group's runs).
 - **Train/inference mismatch is real and matters: PUBLICLY DOCUMENTED** (MiniMax-M1 section 3.2; Yao et al.; Thinking Machines). **FP32 LM head: PROMISING** (MiniMax-M1; ScaleRL Figure 5b, A from 0.52 to 0.61). **Batch-invariant inference: PROMISING**, now a beta vLLM feature with a measured 1.6× slowdown in the blog's example (26 s vs 42 s).
+- **Staleness and mismatch are one condition: PROMISING, one lab's analysis** (added 2026-11-30). Zheng et al. (Qwen team, arXiv 2512.01374, December 2025) show by a first-order argument that the token-level surrogate used by GRPO-style losses is a valid stand-in for the sequence-level objective only when both the train/inference discrepancy and the policy staleness are small, which explains why importance-sampling correction, clipping and Routing Replay (for MoE) stabilise training. In their 30B MoE runs, on-policy training with a basic policy gradient plus importance-sampling correction was the most stable; off-policy updates converged faster but needed clipping and Routing Replay. This is the theory behind treating this lesson's two effects with one correction.
 - **Course measurement (free CPU, 2026-10-07, 2 seeds):** corrected stale arms at bound 8 stayed within noise of on-policy training (all slightly below it). Ignoring staleness collapsed one seed to 0.03 while its ratio and clip metrics looked healthy. A bf16 sampler alone pushed a token ratio to 1.23. In the schedule model, $k = 1$ gave all the speed-up. None of this says how a 1.7B model on vLLM behaves. That is the pilot's question.
 
 ## Lab
@@ -246,6 +251,8 @@ No interval excludes 0 with two seeds ($t_{0.975,1} = 12.7$), so under the rule 
 - MiniMax, *MiniMax-M1*, 2025, section 3.2. https://arxiv.org/abs/2506.13585
 - C. Zheng et al., *Group Sequence Policy Optimization*, 2025, section 5.4. https://arxiv.org/abs/2507.18071
 - G. Sheng et al., *HybridFlow: A Flexible and Efficient RLHF Framework*, 2024. https://arxiv.org/abs/2409.19256
+- C. Zheng et al., *Stabilizing Reinforcement Learning with LLMs: Formulation and Practices*, 2025. https://arxiv.org/abs/2512.01374
+- verl releases (v0.9.1 notes: deprecation of the experimental one-step and fully-async trainers). https://github.com/volcengine/verl/releases
 - vLLM v0.30.0: `examples/rl/rlhf_http_ipc.py`, `docs/features/batch_invariance.md`, `docs/features/sleep_mode.md`. https://github.com/vllm-project/vllm/tree/v0.30.0
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 

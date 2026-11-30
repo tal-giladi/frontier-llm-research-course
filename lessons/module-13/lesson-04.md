@@ -25,7 +25,13 @@ sources:
     url: https://huggingface.co/openai/gpt-oss-20b
   - title: "The Register, Alibaba admits Qwen3's hybrid-thinking mode was dumb (2025-07-31; reports the Qwen team's statement)"
     url: https://www.theregister.com/2025/07/31/alibaba_qwen3_hybrid_thinking/
-last_verified: "2026-10-07"
+  - title: "Qwen/Qwen3.5-27B model card (thinking by default, enable_thinking, no Qwen3 soft switch; 2026-02)"
+    url: https://huggingface.co/Qwen/Qwen3.5-27B
+  - title: "Qwen/Qwen3.5-2B model card (non-thinking by default)"
+    url: https://huggingface.co/Qwen/Qwen3.5-2B
+  - title: "deepseek-ai/DeepSeek-V4-Pro model card (Non-think, Think High, Think Max; 2026-04)"
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
+last_verified: "2026-11-30"
 ---
 
 # 13.4 · Thinking modes and budgets
@@ -47,6 +53,8 @@ Thinking tokens are the most expensive part of serving a reasoning model: they m
 **Two models behind a router (GPT-5).** "A smart and fast model that answers most questions, a deeper reasoning model for harder problems, and a real-time router that quickly decides which model to use based on conversation type, complexity, tool needs, and explicit intent"; the router "is continuously trained on real signals, including when users switch models, preference rates for responses, and measured correctness" (GPT-5 system card, section 1; company claim). The GPT-5.1 addendum adds that the fast model "can decide when to think" and the thinking model "adapts thinking time" per question, with the router still choosing between them (company claim, read via secondary coverage because the page refused automated access).
 
 **Separate models (Qwen3-2507).** In July 2025 the Qwen team released separate Instruct-2507 and Thinking-2507 models and said, as reported, that it had stopped using the hybrid mode "to get the best quality possible" (company statement, secondary source: The Register, 2025-07-31). The Instruct-2507 card states that it "supports only non-thinking mode". Whether hybrid training costs quality is therefore *disputed by its own originator*; the evidence on either side is company-internal.
+
+**Update (Nov 2026): back to one model, now with effort levels.** The next releases of both labs returned to a single model that switches modes. Qwen3.5 (February 2026, model cards; no technical report found) runs in thinking mode by default at 27B and in non-thinking mode by default at 2B, switched with `enable_thinking` in the chat-template arguments; it "does not officially support the soft switch of Qwen3" (`/think`, `/no_think`), so the switch belongs to the serving API, not the user turn. DeepSeek-V4 (April 2026, model card) gives both of its models "three reasoning effort modes": Non-think, Think High, and Think Max, which adds a special system prompt and needs a context window of at least 384K tokens. So within a year the Qwen team went hybrid, then separate, then hybrid again, and the market moved from an on/off switch to graded effort levels, as gpt-oss already had (company documents; neither lab published the ablation behind its choice). The measurement this lesson builds, accuracy against tokens at each mode or effort level, is the same for all of them.
 
 ### What to measure
 
@@ -96,7 +104,7 @@ for B in (0, 3, 6, 9, None):                                # None = think until
 
 ## What the evidence says
 
-- **Hybrid thinking/non-thinking in one model: MODEL-SPECIFIC** (Qwen3, DeepSeek-V3.1, gpt-oss's effort levels; PUBLICLY DOCUMENTED as designs). Qwen3 Table 22 shows thinking-mode fusion and general RL raising instruction following and ThinkFollow (88.7 → 98.9 for the mode-switch test) while thinking-mode AIME'24 went 83.8 → 81.9 → 81.4 (company-run, one model). The originator's later move to separate models is a company statement, not a published ablation.
+- **Hybrid thinking/non-thinking in one model: MODEL-SPECIFIC** (Qwen3, DeepSeek-V3.1, gpt-oss's effort levels; PUBLICLY DOCUMENTED as designs). Qwen3 Table 22 shows thinking-mode fusion and general RL raising instruction following and ThinkFollow (88.7 → 98.9 for the mode-switch test) while thinking-mode AIME'24 went 83.8 → 81.9 → 81.4 (company-run, one model). The originator's later move to separate models, and its return to one switchable model in Qwen3.5 (2026), are company decisions, not published ablations; DeepSeek-V4's three effort modes are the same design with more levels (model card, 2026).
 - **Budget forcing: PROMISING.** Qwen3 reports smooth gains with budget for its largest model and says the ability emerges from fusion; no independent replication in this lesson's sources.
 - **Routing between a fast and a thinking model: MODEL-SPECIFIC, company claim** (GPT-5, GPT-5.1). The router's training signals are disclosed in one sentence; its accuracy is not.
 - **Course measurement (free CPU, 2026-10-07, torch 2.14.1 CPU, 8 threads, 704 s for 4 models).** 1,000 held-out problems, greedy:
@@ -180,6 +188,8 @@ The table in "What the evidence says". (a) Budget training is needed: the plain 
 - deepseek-ai/DeepSeek-V3.1, model card. https://huggingface.co/deepseek-ai/DeepSeek-V3.1
 - openai/gpt-oss-20b, model card. https://huggingface.co/openai/gpt-oss-20b
 - The Register, *Alibaba admits Qwen3's hybrid-thinking mode was dumb*, 2025-07-31 (secondary source for the Qwen team's statement). https://www.theregister.com/2025/07/31/alibaba_qwen3_hybrid_thinking/
+- Qwen/Qwen3.5-27B and Qwen/Qwen3.5-2B, model cards (Apache-2.0), read 2026-11-30. https://huggingface.co/Qwen/Qwen3.5-27B, https://huggingface.co/Qwen/Qwen3.5-2B
+- deepseek-ai/DeepSeek-V4-Pro, model card (MIT), read 2026-11-30. https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

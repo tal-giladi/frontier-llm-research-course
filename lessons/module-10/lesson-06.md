@@ -19,7 +19,7 @@ sources:
     url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-2
   - title: "SWE-bench/SWE-smith dataset (MIT; revision ea6d717)"
     url: https://huggingface.co/datasets/SWE-bench/SWE-smith
-last_verified: "2026-10-04"
+last_verified: "2026-11-30"
 ---
 
 # 10.6 · Multilingual and code data

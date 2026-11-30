@@ -12,7 +12,7 @@ volatility: concept
 sources:
   - title: "Pagnoni et al. (Meta) — Byte Latent Transformer: Patches Scale Better Than Tokens (sections 2.1–2.3, 3, 4.2–4.5)"
     url: https://arxiv.org/abs/2412.09871
-last_verified: "2026-10-04"
+last_verified: "2026-11-30"
 ---
 
 # 06.6 · Tokenizer-free models: Byte Latent Transformer

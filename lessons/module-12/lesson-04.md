@@ -26,7 +26,9 @@ sources:
     url: https://huggingface.co/datasets/openai/gsm8k
   - title: "EleutherAI lm-evaluation-harness"
     url: https://github.com/EleutherAI/lm-evaluation-harness
-last_verified: "2026-10-07"
+  - title: "Pyatkin et al., Generalizing Verifiable Instruction Following (IFBench; abstract)"
+    url: https://arxiv.org/abs/2507.02833
+last_verified: "2026-11-30"
 ---
 
 # 12.4 · Eval Suite v2
@@ -107,7 +109,7 @@ python -m frontierlab.evals.suite_v2.toy compare runs/m12/eval/sft.json runs/m12
 ## What the evidence says
 
 - **Evaluating retention after each post-training stage: REASONABLE INDUSTRY PRACTICE.** Open recipes report capability and instruction-following suites after each stage (Tülu 3's evaluation suite is the most complete public example; Module 13 reads it). The guard-and-paired-interval form is this course's; the reports mostly give point estimates.
-- **IFEval as a verifiable instruction-following benchmark: ESTABLISHED** (widely reported; also used as an RL *training* signal in Tülu 3's RLVR). Its limits are its own design: format only, 25 types, English prompts.
+- **IFEval as a verifiable instruction-following benchmark: ESTABLISHED** (widely reported; also used as an RL *training* signal in Tülu 3's RLVR). Its limits are its own design: format only, 25 types, English prompts. Because RLVR recipes train on IFEval-like constraints, a high IFEval score after such a stage can be overfitting: Pyatkin et al. (*Generalizing Verifiable Instruction Following*, NeurIPS 2025 Datasets and Benchmarks) report that "most models strongly overfit on a small set of verifiable constraints" and release IFBench, 58 new out-of-domain constraints, as the held-out check (abstract; PUBLICLY DOCUMENTED). For a stage that trains on instruction constraints, IFBench is the instruction component to add (checked 2026-11-30).
 - **pass@1 can improve while large-k pass@k does not: PUBLICLY DOCUMENTED** (Yue et al.), and contested as a general statement about RLVR (Module 14.4 teaches it as a debate). Report both, always.
 - **Metrics move with the evaluation's details**: the token budget, temperature, prompt format and answer extraction change scores (REASONABLE INDUSTRY PRACTICE: pin them, which is why the suite refuses to compare results with different pins).
 - **Course measurement (free CPU, 2026-10-07, 2 seeds):** GRPO without KL raised pass@1 by 0.17 and failed the retention guard in both seeds (SFT-data loss up 0.07–0.10 nats); with $k_2$ KL at $eta = 1$ it gained 0.05–0.06 and passed; pass@16 barely moved in either arm; a 10× learning rate collapsed every component. Details in the lab's results box.
@@ -204,6 +206,7 @@ What it shows. (1) The no-KL arm nearly doubled pass@1 and failed the guard in b
 - N. Lambert et al., *Tülu 3*, 2024, section 6. https://arxiv.org/abs/2411.15124
 - openai/gsm8k, revision `740312add88f781978c0658806c59bc2815b9866`, MIT. https://huggingface.co/datasets/openai/gsm8k
 - EleutherAI, lm-evaluation-harness (0.4.13 in the course pins). https://github.com/EleutherAI/lm-evaluation-harness
+- V. Pyatkin et al., *Generalizing Verifiable Instruction Following*, 2025 (NeurIPS 2025 Datasets and Benchmarks). https://arxiv.org/abs/2507.02833
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

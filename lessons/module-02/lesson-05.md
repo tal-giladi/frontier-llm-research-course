@@ -33,7 +33,9 @@ sources:
     url: https://www.nvidia.com/en-us/data-center/h100/
   - title: "NVIDIA DGX B200 specifications (8 GPUs, 64 TB/s HBM3e, FP8 72 PFLOPS with sparsity)"
     url: https://www.nvidia.com/en-us/data-center/dgx-b200/
-last_verified: "2026-11-11"
+  - title: "vLLM v0.34.0 source (2026-11-16) — fa_utils.py and platforms/cuda.py, re-checked 2026-11-30"
+    url: https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/attention/backends/fa_utils.py
+last_verified: "2026-11-30"
 ---
 
 # 02.5 · FlashAttention-2, 3 and 4
@@ -105,6 +107,9 @@ Where each row comes from. PyTorch's priority order (`sdp_utils.cpp` at v2.15.0,
 - **FP8 attention:** forward-only in both FA-3 and FA-4, so today it is an inference and prefill option. DeepSeek-V3's FP8 training recipe keeps attention operators in BF16 or FP32 ([lesson 08.2](../module-08/lesson-02.md)), and the FA-3 paper lists the effect of low-precision attention on large-scale training as future work.
 
 Whatever you pick, confirm it in a profile: the kernel names say which backend ran.
+
+> [!NOTE]
+> **Re-checked 2026-11-30.** vLLM v0.34.0 (2026-11-16) keeps the same choices as v0.33.0 in the table: `get_flash_attn_version` gives FA-3 on SM 9.x, FA-4 on SM 10.x and FA-2 elsewhere, and `_get_backend_priorities` still puts FlashInfer first for causal attention on SM 10.x and FLASH_ATTN first otherwise. `flash-attn-4` is now at 4.0.0b41 (2026-11-25, still a pre-release); its main branch still rejects an FP8 backward and accepts the backward only on SM 9.x–12.x. PyTorch 2.15.0 and TorchTitan 0.4.0 are still the latest releases; Megatron-core has a patch release, 0.20.1 (2026-11-19). The lab keeps its pins (`flash-attn-4==4.0.0b39`).
 
 ## Worked example
 
@@ -265,7 +270,7 @@ Fit $2^f - 1$ with the basis $f, f^2, \dots, f^n$ by least squares weighted by $
 - T. Dao et al., *FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness* (2022). https://arxiv.org/abs/2205.14135
 - Dao-AILab/flash-attention: README, `hopper/`, `flash_attn/cute/interface.py` at commit dceb374 (2026-11-11). https://github.com/Dao-AILab/flash-attention ; PyPI [flash-attn](https://pypi.org/project/flash-attn/) 2.8.3.post2 and [flash-attn-4](https://pypi.org/project/flash-attn-4/) 4.0.0b39, checked 2026-11-11.
 - PyTorch v2.15.0 (2026-10-28) and v2.14.1 source: [sdp_utils.cpp](https://github.com/pytorch/pytorch/blob/v2.15.0/aten/src/ATen/native/transformers/cuda/sdp_utils.cpp), [torch/nn/attention](https://github.com/pytorch/pytorch/tree/v2.15.0/torch/nn/attention) (`_registry.py`, `_fa4.py`, `flex_attention.py`).
-- vLLM v0.33.0: [fa_utils.py](https://github.com/vllm-project/vllm/blob/v0.33.0/vllm/v1/attention/backends/fa_utils.py), [platforms/cuda.py](https://github.com/vllm-project/vllm/blob/v0.33.0/vllm/platforms/cuda.py). TorchTitan v0.4.0: [tools/utils.py](https://github.com/pytorch/torchtitan/blob/v0.4.0/torchtitan/tools/utils.py). Megatron-LM core_v0.20.0: [transformer_config.py](https://github.com/NVIDIA/Megatron-LM/blob/core_v0.20.0/megatron/core/transformer/transformer_config.py).
+- vLLM v0.33.0: [fa_utils.py](https://github.com/vllm-project/vllm/blob/v0.33.0/vllm/v1/attention/backends/fa_utils.py), [platforms/cuda.py](https://github.com/vllm-project/vllm/blob/v0.33.0/vllm/platforms/cuda.py). Re-checked at vLLM v0.34.0: [fa_utils.py](https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/attention/backends/fa_utils.py), [platforms/cuda.py](https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/platforms/cuda.py). TorchTitan v0.4.0: [tools/utils.py](https://github.com/pytorch/torchtitan/blob/v0.4.0/torchtitan/tools/utils.py). Megatron-LM core_v0.20.0: [transformer_config.py](https://github.com/NVIDIA/Megatron-LM/blob/core_v0.20.0/megatron/core/transformer/transformer_config.py).
 - NVIDIA [H100](https://www.nvidia.com/en-us/data-center/h100/) and [DGX B200](https://www.nvidia.com/en-us/data-center/dgx-b200/) specifications, checked 2026-11-11. Per B200: 2.25 PFLOP/s dense BF16 (half of the DGX's 72 PFLOPS sparse FP8 ÷ 8, halved again for BF16; the FA-4 paper states the same 2.25) and 8 TB/s.
 - Lesson [02.4](lesson-04.md) for the benchmarking method; versions in [references/versions.md](../../references/versions.md).
 

@@ -18,7 +18,11 @@ sources:
     url: https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct
   - title: "MiniMax-M2 config.json (head_dim 128, rotary_dim 64)"
     url: https://huggingface.co/MiniMaxAI/MiniMax-M2
-last_verified: "2026-10-03"
+  - title: "Gemma 4 Technical Report (section 2: p-RoPE with p = 0.25 on global layers)"
+    url: https://arxiv.org/abs/2607.02770
+  - title: "Mistral Large 4 config.json (no_rope_layer_interval 4, qk_rope_head_dim 64; checked 2026-11-30)"
+    url: https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
+last_verified: "2026-11-30"
 ---
 
 # 03.4 · Head count and head dimension
@@ -50,6 +54,8 @@ GLM-4.5 went the other way: "we utilize 2.5 times more attention heads (96 heads
 ### Partial RoPE and wide heads
 
 RoPE rotates channel pairs at frequencies $\theta^{-2i/r}$, $i = 0 \ldots r/2 - 1$, where $r$ is the number of rotated channels. Partial RoPE rotates only the first $r < d$ channels of each head and leaves $d - r$ channels without position information, so part of each dot product compares content regardless of distance. Configs: Qwen3-Next `head_dim` 256 with `partial_rotary_factor` 0.25 ($r = 64$); GLM-4.5 `partial_rotary_factor` 0.5 with `head_dim` 128; MiniMax-M2 `rotary_dim` 64 of `head_dim` 128. MLA's decoupled key (lesson 03.1) is the same idea forced by absorption: position lives in $d_r$ channels, content in $d_n$.
+
+Update (Nov 2026): Gemma 4 (arXiv 2607.02770, July 2026, section 2) applies partial RoPE with $p = 0.25$ to its global layers only, keeping full RoPE in the local ones, and Mistral Large 4's `config.json` (open weights end of October 2026) goes further in a different direction: no RoPE at all in every fourth layer (`no_rope_layer_interval` 4) on top of MLA's 64 rotated channels. Neither document reports an ablation of the choice.
 
 Why these labs chose it is not explained in the configs; plausible reasons — cleaner long-context extrapolation because fewer channels rotate at extreme angles, and more capacity for position-independent matching — are INFERENCE/SPECULATION here, and Module 4 measures what RoPE choices do at long range.
 
@@ -166,6 +172,8 @@ Attention is $2 \cdot 12 \cdot 128 \cdot S = 3{,}072 S$ FLOPs; the matmuls are $
 - GLM-4.5 Team (Zhipu AI), *GLM-4.5*, section 2.1. https://arxiv.org/abs/2508.06471
 - Qwen, Qwen3-Next-80B-A3B-Instruct `config.json` (snapshot in `labs/common/frontierlab/calc/snapshots/`, fetched 2026-10-03). https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct
 - MiniMax, MiniMax-M2 `config.json` (snapshot, fetched 2026-10-03). https://huggingface.co/MiniMaxAI/MiniMax-M2
+- Gemma Team, *Gemma 4 Technical Report*, section 2. https://arxiv.org/abs/2607.02770
+- Mistral AI, *Mistral Large 4* `config.json` (checked 2026-11-30). https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
 
 ## Next
 

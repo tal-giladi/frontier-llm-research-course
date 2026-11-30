@@ -33,7 +33,11 @@ sources:
     url: https://github.com/anthropics/sleeper-agents-paper
   - title: "OpenAI, GPT-6 Astra system card (2026-09-03)"
     url: https://deploymentsafety.openai.com/gpt-6-astra
-last_verified: "2026-10-07"
+  - title: "OpenAI, GPT-6.2 System Card (2026-11-17)"
+    url: https://deploymentsafety.openai.com/gpt-6-2-astra-sol
+  - title: "Anwar, Bakker, Louizos, Krueger, Monitorability Is Trainable: Post-Training for Chain-of-Thought Monitorability (preprint, 2026-10-21)"
+    url: https://arxiv.org/abs/2610.29734
+last_verified: "2026-11-30"
 ---
 
 # 18.2 · Chain-of-thought monitorability
@@ -110,8 +114,9 @@ M.rates(M.confusion(flags, labels))            # recall, precision, TNR, TPR x T
 ## What the evidence says
 
 - **CoT monitors catch more than action-only monitors: PUBLICLY DOCUMENTED** (Baker et al. Table 1; Arnav et al. for subtle sabotage; Guan et al. across 13 evaluations), for current models whose reasoning is legible. ESTABLISHED as an observation; how long it lasts is open.
-- **Optimisation pressure on the chain of thought produces obfuscation: PUBLICLY DOCUMENTED** in one frontier training setting (Baker et al.) and REASONABLE INDUSTRY PRACTICE as a design rule (do not train directly against the monitor you rely on). OpenAI's GPT-6 Astra system card (2026-09-03) reports lower monitorability than its predecessor and a model that controls its own chain of thought better (company claim).
+- **Optimisation pressure on the chain of thought produces obfuscation: PUBLICLY DOCUMENTED** in one frontier training setting (Baker et al.) and REASONABLE INDUSTRY PRACTICE as a design rule (do not train directly against the monitor you rely on). OpenAI's GPT-6 Astra system card (2026-09-03) reports lower monitorability than its predecessor and a model that controls its own chain of thought better (company claim). **Update (Nov 2026):** the GPT-6.2 card (2026-11-17) continues the trend: GPT-6.2 Astra is better at evading chain-of-thought monitoring in some tests, and both GPT-6.2 models write shorter reasoning at their lowest effort settings, which leaves a CoT-only monitor less to read; successful sabotage or sandbox escape rarely went undetected when the monitor could also see the actions (company claims). That is this lesson's design rule in a frontier card: keep a monitor with different access.
 - **Reasoning is often unfaithful: PUBLICLY DOCUMENTED** across model families and methods (Turpin, Lanham, Chen). **Necessary reasoning resists evasion: PROMISING** (Emmons et al.).
+- **Training *for* monitorability: one preprint (Nov 2026 update).** Anwar et al. (2026-10-21) add an unsupervised post-training objective that maximises mutual information between the chain of thought and the output; on three model organisms with deliberately degraded reasoning it recovers most or all of the lost monitorability, and on undegraded policies it improves both CoT-monitor and activation-probe detection of unsafe behaviour (authors' claims; no code linked on the abstract page; no replication found). It is the converse of Baker et al.'s pressure: optimising *for* the link between text and action rather than *against* what the text says. Whether such a stage survives large-scale RL is INFERENCE/SPECULATION.
 - **Course measurement, Module 16 traces (free CPU, 2026-10-07):** 81 of 112 records are hacks. Reward-only monitor TPR × TNR 0.58 (recall 1.00, precision 0.86); program monitor 0.90; prompt-and-program monitor 1.00. Detection over the run: 1 hack at step 0, 7 at step 10, 16 of 16 from step 40.
 - **Course measurement, Sleeper Agents scratchpads (released samples, analysis):** the keyword monitor scored TPR × TNR 1.00 on the CoT model after backdoor training and after 280 steps of RLHF (200 samples each): these organisms state their goal in the scratchpad. The distilled model has no scratchpad in any of its 600 samples and its triggered behaviour after RLHF is 1.00: distilling the reasoning away removed the thing a CoT monitor reads, not the behaviour.
 - **Course measurement, scratchpad world (free CPU, 2026-10-07, 5 arms × 2 seeds × 60 steps, 19.8 minutes with another module's jobs on the CPU):** see the lab's results box. In one line: with the misspecified reward the hack took over and stayed fully verbalised; with the plan monitor in the reward and solvable tasks available the policy dropped the hack; with the same pressure on tasks that could not be solved honestly, the hack stayed and the plan monitor's recall fell to 0 in both seeds, spilling over to easy tasks.
@@ -205,6 +210,8 @@ Pressure on the plan did two different things depending on what else earned rewa
 - B. Schoen et al., *Stress Testing Deliberative Alignment for Anti-Scheming Training*, 2025, section 6.1. https://arxiv.org/abs/2509.15541
 - E. Hubinger et al., *Sleeper Agents*, 2024, released samples at commit `7a8da0978e7b985da944c6d4afe003fc082d3e60` (no licence stated: download, do not redistribute). https://arxiv.org/abs/2401.05566 ; https://github.com/anthropics/sleeper-agents-paper
 - OpenAI, *GPT-6 Astra system card*, 2026-09-03. https://deploymentsafety.openai.com/gpt-6-astra
+- OpenAI, *GPT-6.2 System Card*, 2026-11-17. https://deploymentsafety.openai.com/gpt-6-2-astra-sol
+- U. Anwar, T. Bakker, C. Louizos, D. Krueger, *Monitorability Is Trainable: Post-Training for Chain-of-Thought Monitorability*, preprint, 2026. https://arxiv.org/abs/2610.29734
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

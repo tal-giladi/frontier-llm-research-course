@@ -27,7 +27,11 @@ sources:
     url: https://arxiv.org/abs/2412.19437
   - title: "vLLM v0.30.0 documentation — Speculative decoding"
     url: https://docs.vllm.ai/en/v0.30.0/features/speculative_decoding/
-last_verified: "2026-10-07"
+  - title: "vLLM latest documentation — Speculative decoding (methods, numerics caveat) and FLy verification (lossy)"
+    url: https://docs.vllm.ai/en/latest/features/speculative_decoding/fly/
+  - title: "Chen, Liang, Liu — DFlash: Block Diffusion for Flash Speculative Decoding (ICML 2026)"
+    url: https://arxiv.org/abs/2602.06036
+last_verified: "2026-11-30"
 ---
 
 # 15.2 · Speculative decoding
@@ -128,6 +132,7 @@ for draft in (SP.LMDraft(draft_lm),
 - **Feature-level draft heads: ESTABLISHED in engines, PROMISING as a research line.** EAGLE: 2.7×–3.5× latency speed-up on LLaMA2-Chat 70B (abstract). EAGLE-2: 3.05×–4.26×. EAGLE-3: up to 6.5× (Vicuna 13B, HumanEval, temperature 0, acceptance length 7.54; Table 1), about 1.4× over EAGLE-2, and 1.38× throughput over SGLang *without* speculative decoding at batch size 64 on an H100 (Table 3), where EAGLE-1 gives 0.99×. The batch-64 figure is the one to remember: at large batch decode is no longer memory-bound and most of the gain is gone. Medusa: over 2.2× (Medusa-1) and 2.3–3.6× (Medusa-2) in the latest version of the paper. All these numbers are the authors' own benchmarks.
 - **MTP as a draft: MODEL-SPECIFIC.** DeepSeek-V3 (85–90% second-token acceptance, 1.8× TPS; section 5.4.3) and Qwen3-Next ship MTP weights that engines use as drafts; for most open models a separately trained head is the option. Public EAGLE-3 heads exist for some open models, for example `AngelSlim/Qwen3-1.7B_eagle3` for Qwen3-1.7B (custom licence; its card reports an acceptance length of 2.17 and 643 vs 381 tokens/s, a company claim).
 - **vLLM 0.30.0 mapping.** `speculative_config={"method": ..., "model": ..., "num_speculative_tokens": k}` with methods including `draft_model`, `eagle`, `eagle3`, `mtp`, `medusa` and `ngram` (`vllm/config/speculative.py` at the tag); the CLI flag is `--speculative-config '{...}'`. Acceptance is exported as `vllm:spec_decode_num_accepted_tokens` over `vllm:spec_decode_num_draft_tokens`, and the mean acceptance length is 1 + accepted / drafts. SGLang uses `--speculative-algorithm EAGLE3 --speculative-draft-model-path ... --speculative-num-steps --speculative-eagle-topk --speculative-num-draft-tokens`. REASONABLE INDUSTRY PRACTICE: tune $k$ at the batch size you serve, not at batch 1.
+- **Update (Nov 2026): what current vLLM ships.** The course pins vLLM 0.30.0; the latest vLLM documentation (developer preview, read 2026-11-30) lists the `method` values `draft_model`, `ngram`, `ngram_gpu`, `suffix`, `mtp`, `eagle3` and `dflash`, and no longer lists `medusa` (secondary coverage of the v0.33.0 release, 2026-11-01, reports that the Medusa and MLP speculators were removed; re-check the mapping when you upgrade). DFlash (Chen, Liang, Liu, ICML 2026) drafts a whole block in parallel with a small block-diffusion model conditioned on the target's features and reports "over 6x lossless acceleration" and up to 2.5× the speed-up of EAGLE-3 (authors' benchmarks; PROMISING). Two caveats matter for this lesson's guarantee. The docs call speculative sampling "theoretically lossless up to the precision limits of hardware numerics": batch size and kernels can still move log-probabilities (lesson 14.3). And vLLM now also offers FLy, an opt-in `"rejection_sample_method": "fly"` that relaxes verification at high-entropy positions and "is intentionally lossy": it does not preserve the target distribution (vLLM's own measurements: at least 96.3% accuracy retention, about 1.04–1.94× over standard speculative decoding in its setups). An output-preserving claim holds only for the exact accept/reject rule this lesson proves.
 - **Course measurement (free CPU, 2026-10-07):** on the toy target, the EAGLE-style head trained for 400 steps on the frozen target beat the jointly trained MTP module, which beat the independent 1-layer LM (greedy acceptance at $\gamma = 1$: 0.80, 0.76, 0.57). The measured $\alpha$ matched the acceptance rate at $\gamma = 1$ to within 0.02, as the theory says it must. Wall-clock speed-ups on the CPU were between 0.6× and 1.07×, below the formula's 1.05–1.36×, because a CPU pass over 5 tokens costs much more than a pass over 1. Nothing here predicts the speed-up on an H100.
 
 ## Lab
@@ -202,6 +207,7 @@ Cost ratios $c$: 0.22 (independent LM), 0.56 (head: one block plus the 8,192-wid
 ## Common mistakes
 
 - **Accepting with probability $p(d)$ instead of $\min(1, p(d)/q(d))$**, or sampling the replacement from $p$ instead of the residual. Both change the output distribution; only the Monte Carlo test notices, because greedy decoding still looks right.
+- **Turning on a relaxed verifier and still calling the output "the target's".** A rule other than $\min(1, p/q)$ with the residual, such as vLLM's opt-in FLy, trades exactness for speed; check `rejection_sample_method` before claiming identical outputs.
 - **Counting accepts after the first rejection.** Only the leading run of accepted drafts is kept.
 - **Not rolling back the cache.** Rejected drafts left in the target's cache corrupt every later position; cut the cache to the accepted prefix every round.
 - **Reporting the speed-up at batch 1 for a service that runs at batch 64.** At large batch decode is compute-bound and the gain shrinks (EAGLE-3's 1.38× at batch 64).
@@ -218,6 +224,8 @@ Cost ratios $c$: 0.22 (independent LM), 0.56 (head: one block plus the 8,192-wid
 - T. Cai et al., *Medusa*, 2024, section 2.1.2. https://arxiv.org/abs/2401.10774
 - DeepSeek-AI, *DeepSeek-V3 Technical Report*, sections 2.2 and 5.4.3. https://arxiv.org/abs/2412.19437
 - vLLM v0.30.0, *Speculative decoding*. https://docs.vllm.ai/en/v0.30.0/features/speculative_decoding/
+- vLLM latest documentation, *Speculative decoding* and *FLy verification*, read 2026-11-30. https://docs.vllm.ai/en/latest/features/speculative_decoding/ and https://docs.vllm.ai/en/latest/features/speculative_decoding/fly/
+- J. Chen, Y. Liang, Z. Liu, *DFlash: Block Diffusion for Flash Speculative Decoding*, ICML 2026. https://arxiv.org/abs/2602.06036
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

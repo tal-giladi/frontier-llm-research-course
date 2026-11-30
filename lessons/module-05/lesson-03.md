@@ -19,9 +19,13 @@ sources:
     url: https://arxiv.org/abs/2510.26692
   - title: "Native Sparse Attention (section 3: group-centric data loading, shared KV fetching)"
     url: https://arxiv.org/abs/2502.11089
-  - title: "PyTorch 2.14 documentation: torch.profiler and torch.nn.functional.scaled_dot_product_attention"
+  - title: "PyTorch documentation (stable; this build ran torch 2.14.1): torch.profiler and torch.nn.functional.scaled_dot_product_attention"
     url: https://pytorch.org/docs/stable/profiler.html
-last_verified: "2026-10-04"
+  - title: "SGLang team — Hybrid Models Meet SGLang: More than Full Attention (PyTorch blog, 2025-12-03: prefix caching and speculative decoding for hybrid linear models)"
+    url: https://pytorch.org/blog/hybrid-models-meet-sglang-more-than-full-attention/
+  - title: "vLLM team — Hybrid Models as First-Class Citizens in vLLM (PyTorch blog, 2025-11-05: unified state management, experimental prefix caching)"
+    url: https://pytorch.org/blog/hybrid-models-as-first-class-citizens-in-vllm/
+last_verified: "2026-11-30"
 ---
 
 # 05.3 · Measuring cost and quality honestly
@@ -120,7 +124,8 @@ Two lab scripts drive it: `profile_attn.py` (sweep, exponents, crossovers, proje
 - **Component profiling and paired, interleaved timing: ESTABLISHED** practice (Module 2).
 - **Linear attention's long-context decode advantage: ESTABLISHED** as arithmetic (constant state), PROMISING as measured end to end in serving stacks (Kimi Linear, Qwen3-Next; company claims on their kernels).
 - **DSA's long-context advantage:** PUBLICLY DOCUMENTED cost curves on H800 at a stated rental price (company claim); the kernels are DeepSeek's own. That the gather is efficient because entries are shared across 128 heads in MQA mode is INFERENCE from the config and the roofline, consistent with the report's choice of MQA mode.
-- **MiniMax-M2's argument:** company claim, no ablation data released; it is the counter-hypothesis, not a result. The infrastructure points (low-precision state, prefix caching, speculative decoding) are about serving stacks at that time and are worth re-checking against your stack's current version.
+- **MiniMax-M2's argument:** company claim, no ablation data released; it is the counter-hypothesis, not a result. The infrastructure points (low-precision state, prefix caching, speculative decoding) are about serving stacks at that time and are worth re-checking against your stack's current version; the update below does that for two open stacks.
+- **Update (Nov 2026): the infrastructure half of MiniMax's argument has moved.** Prefix caching and speculative decoding were hard for linear layers because their state is updated in place and cannot be rolled back to a prefix. SGLang now supports both for hybrid linear models: a hybrid radix cache that stores state checkpoints next to the KV cache, and one private state slot per draft token, so the last accepted slot becomes the new state (SGLang team, PyTorch blog, 2025-12-03, with Qwen3-Next MTP measurements). vLLM's V1 engine manages KV blocks and recurrent states in one allocator and supports prefix caching for hybrids, labelled experimental, at the granularity of its enlarged attention blocks (vLLM team, PyTorch blog, 2025-11-05). Both are the projects' own descriptions; check the version you serve with. The quality half is still open, and the newest evidence points both ways (lesson 05.1's update: Qwen3.5 and Kimi K3 ship hybrids at their largest scale; GLM-5's converted hybrids lost 8–11 RULER points at 64K–128K). MiniMax itself moved to block-sparse attention in M3, not to a hybrid (lesson 05.2).
 - **At course scale.** CPU timings of PyTorch reference code measure that code on that CPU. The quality runs are 1.8M-parameter models at 256 tokens: their Eval v1 results are hypotheses checks, and nothing here bears on reasoning at scale.
 
 ## Lab
@@ -227,7 +232,9 @@ Look at the op counts: the linear arm's thousands of aten ops per call on CPU ar
 - DeepSeek-AI, *DeepSeek-V3.2*, sections 2.1–2.2 and Figure 3. https://arxiv.org/abs/2512.02556
 - Moonshot AI, *Kimi Linear*. https://arxiv.org/abs/2510.26692
 - J. Yuan et al., *Native Sparse Attention*, section 3 (kernel design). https://arxiv.org/abs/2502.11089
-- PyTorch documentation: `torch.profiler`, `scaled_dot_product_attention`. https://pytorch.org/docs/stable/profiler.html
+- PyTorch documentation: `torch.profiler`, `scaled_dot_product_attention` (the build ran torch 2.14.1; the stable docs now describe a later release). https://pytorch.org/docs/stable/profiler.html
+- SGLang team, *Hybrid Models Meet SGLang: More than Full Attention*, PyTorch blog, 2025-12-03. https://pytorch.org/blog/hybrid-models-meet-sglang-more-than-full-attention/
+- vLLM team, *Hybrid Models as First-Class Citizens in vLLM*, PyTorch blog, 2025-11-05. https://pytorch.org/blog/hybrid-models-as-first-class-citizens-in-vllm/
 - Shared code: `labs/common/frontierlab/attention/subq_bench.py`, `frontierlab/perf/timing.py`, `frontierlab/evals/suite_v1.py`.
 
 ## Next

@@ -27,7 +27,11 @@ sources:
     url: https://arxiv.org/abs/2407.21783
   - title: "PyTorch 2.14 — torch.distributed.pipelining (Schedule1F1B, ScheduleInterleaved1F1B, ScheduleZBVZeroBubble, ScheduleDualPipeV)"
     url: https://docs.pytorch.org/docs/stable/distributed.pipelining.html
-last_verified: "2026-10-04"
+  - title: "Kimi Team — Kimi K3: Open Frontier Intelligence (section 5.2.2: balancing activations across PP ranks)"
+    url: https://arxiv.org/abs/2607.24653
+  - title: "PyTorch 2.15.0 release notes"
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.15.0
+last_verified: "2026-11-30"
 ---
 
 # 09.2 · Pipeline schedules and overlap
@@ -103,6 +107,8 @@ All four agree exactly with the simulator (`simulate.py --p 4 --m 8`). One cauti
 | weight-gradient inputs kept for W | the linears' inputs and output gradients | bf16 | GPU $s$ | from B($i$) to W($i$) |
 
 Cost per micro-batch and boundary: $2 \cdot b\,T h e$ bytes point-to-point (activation and gradient), small next to TP's per-layer collectives, so PP is the dimension that tolerates the slow links. The bubble costs $\beta$ of the whole cluster; activation memory on the first stage is $p$ micro-batches' worth under 1F1B and ZB1P, $p+1$ chunks under DualPipe, $m$ under GPipe.
+
+**Update (checked 2026-11-30): the uneven memory as a production problem.** Kimi K3's report (Moonshot AI, arXiv 2607.24653, section 5.2.2) states the imbalance this table predicts: under interleaved 1F1B "the number of resident activations decreases as the PP rank increases". Its fix is not a new schedule but remote offload: early PP ranks move activations into the memory of later PP ranks over the Mooncake Transfer Engine, so that every rank holds about the same amount (company claim; no numbers in that section). It shows a third option next to recomputation and fewer micro-batches in flight: use the memory the schedule leaves idle on the last stages. On software: PyTorch 2.15.0 (2026-10-28) still ships `ScheduleZBVZeroBubble` and `ScheduleDualPipeV`, and `torch.distributed.pipelining` is still labelled alpha; it renames `torch.distributed.config.pipeline_per_direction_p2p` to `pipeline_per_edge_p2p` with no alias (release notes). The course stays on 2.14.1.
 
 ## Build it
 
@@ -208,6 +214,8 @@ What a write-up should say. Bubble: every rank's intervals overlap between the s
 - deepseek-ai, *DualPipe* repository (README, `dualpipe/dualpipe.py`, `dualpipe/dualpipev.py`, main branch, read 2026-10-04). https://github.com/deepseek-ai/DualPipe
 - Llama Team, *The Llama 3 Herd of Models*, section 3.3.2. https://arxiv.org/abs/2407.21783
 - PyTorch 2.14, `torch.distributed.pipelining`. https://docs.pytorch.org/docs/stable/distributed.pipelining.html
+- Kimi Team, *Kimi K3: Open Frontier Intelligence*, section 5.2.2. https://arxiv.org/abs/2607.24653
+- PyTorch 2.15.0 release notes. https://github.com/pytorch/pytorch/releases/tag/v2.15.0
 - Shared code: `labs/common/frontierlab/dist/schedule.py`, `pipeline.py`.
 
 ## Next

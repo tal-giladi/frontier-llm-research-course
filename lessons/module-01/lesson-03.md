@@ -22,7 +22,7 @@ sources:
     url: https://arxiv.org/abs/2507.20534
   - title: "The Llama 3 Herd of Models (section 3.2.1: scaling-law experiments over compute budgets)"
     url: https://arxiv.org/abs/2407.21783
-last_verified: "2026-10-03"
+last_verified: "2026-11-30"
 ---
 
 # 01.3 · Designing an experiment

@@ -27,7 +27,11 @@ sources:
     url: https://huggingface.co/Qwen/Qwen3-1.7B-Base/blob/ea980cb0a6c2ae4b936e82123acc929f1cec04c1/config.json
   - title: "NVIDIA H100 Tensor Core GPU (datasheet: 989 dense BF16 TFLOP/s, 3.35 TB/s HBM3)"
     url: https://www.nvidia.com/en-us/data-center/h100/
-last_verified: "2026-10-07"
+  - title: "Qwen/Qwen3.5-27B model card (3:1 Gated DeltaNet / gated attention layout)"
+    url: https://huggingface.co/Qwen/Qwen3.5-27B
+  - title: "deepseek-ai/DeepSeek-V4-Pro model card (CSA + HCA attention; KV cache relative to DeepSeek-V3.2 at 1M tokens)"
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
+last_verified: "2026-11-30"
 ---
 
 # 15.3 · Serving cost of architecture choices
@@ -110,7 +114,7 @@ SV.rollout_time(SV.QWEN3_1_7B, sequences=256, prompt=512, gen=32768, trainer_gib
 ## What the evidence says
 
 - **Decode is memory-bound at small batch: ESTABLISHED** (the roofline, measured in every serving paper; Module 2).
-- **KV-cache reduction raises serving throughput: ESTABLISHED.** MLA (DeepSeek-V2: 93.3% smaller cache, 5.76× maximum generation throughput vs DeepSeek 67B; PUBLICLY DOCUMENTED); sliding windows (Gemma 3, gpt-oss: half of gpt-oss-120b's 36 layers are 128-token banded); linear hybrids (Qwen3-Next: 36 of 48 layers linear). The released-model cache sizes in the lab come from the pinned configs.
+- **KV-cache reduction raises serving throughput: ESTABLISHED.** MLA (DeepSeek-V2: 93.3% smaller cache, 5.76× maximum generation throughput vs DeepSeek 67B; PUBLICLY DOCUMENTED); sliding windows (Gemma 3, gpt-oss: half of gpt-oss-120b's 36 layers are 128-token banded); linear hybrids (Qwen3-Next: 36 of 48 layers linear). The released-model cache sizes in the lab come from the pinned configs. Update (Nov 2026): the trend continued in 2026 releases. Qwen3.5 moved the 3:1 Gated DeltaNet / gated-attention layout from Qwen3-Next into its main open line (Qwen3.5-27B card: "16 × (3 × (Gated DeltaNet → FFN) → 1 × (Gated Attention → FFN))"), and DeepSeek-V4 combines two compressed attention types (CSA and HCA) and reports needing "10% of KV cache" of DeepSeek-V3.2 at 1M tokens (model card; company claim). Neither is in the lab's pinned set; compute their caches from their configs with the same functions.
 - **Chunked prefill: ESTABLISHED** (Sarathi-Serve; the default scheduling mode of current vLLM and SGLang releases, REASONABLE INDUSTRY PRACTICE to check in the engine's docs at the pinned version).
 - **Disaggregated prefill and decode: PROMISING moving to ESTABLISHED** for large deployments (DistServe, Splitwise, Mooncake; company claims for production numbers). The gain depends on prompt length, model size, interconnect and the prefill/decode split, which is why the lab simulates several splits instead of quoting one number.
 - **Attention design as an RL-throughput lever: INFERENCE** from the arithmetic above and REASONABLE INDUSTRY PRACTICE; open RL reports rarely isolate it. Kimi Linear and MiniMax-M1 motivate their attention designs partly by long-generation efficiency (company claims).
@@ -193,6 +197,8 @@ Rollouts, 256 × (512 + gen) on one H100 next to a 25.6 GiB trainer: at 4K gener
 - DeepSeek-AI, *DeepSeek-V2*, abstract and section 2.1. https://arxiv.org/abs/2405.04434
 - Qwen, `Qwen/Qwen3-1.7B-Base` `config.json` at `ea980cb`. https://huggingface.co/Qwen/Qwen3-1.7B-Base/blob/ea980cb0a6c2ae4b936e82123acc929f1cec04c1/config.json
 - NVIDIA, *H100 Tensor Core GPU* datasheet. https://www.nvidia.com/en-us/data-center/h100/
+- Qwen/Qwen3.5-27B, model card (layout), read 2026-11-30. https://huggingface.co/Qwen/Qwen3.5-27B
+- deepseek-ai/DeepSeek-V4-Pro, model card (CSA/HCA, KV cache vs V3.2), read 2026-11-30. https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

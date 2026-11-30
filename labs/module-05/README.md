@@ -31,7 +31,7 @@ Lesson 05.2 starts from the Module 4 base model `runs/m04/base-cpu` (lesson 04.1
 | `lesson-01/` | 05.1 Linear and hybrid attention at scale | `equivalence.py`, `train_arms.py`, then `../heldout_compare.py` | recurrent vs chunked equivalence of your delta rule; state vs KV memory for Baseline-0, Qwen3-Next, Kimi Linear; b0 vs two 3:1 hybrids at equal parameters and tokens |
 | `lesson-02/` | 05.2 Learned sparse attention | `dsa_stages.py [--ablation]` | dense warm-up of the indexer, sparse training, a dense control and a no-warm-up ablation from one parent; attention-mass recall vs oracle and window; paired held-out loss; a k sweep |
 | `lesson-03/` | 05.3 Measuring cost and quality honestly | `profile_attn.py [--mode decode]`, `quality.py` | component profiles (indexer, top-k, gather, attention, linear core and step, dense SDPA), exponents, crossovers, H100 roofline projection; Eval v1 on every arm with the MiniMax test |
-| `lesson-04/` | 05.4 Compressed sparse attention (extension) | `v4_costs.py` | CSA/HCA-style compression, causality, and KV / attended-entry costs as functions of the unstated hyperparameters |
+| `lesson-04/` | 05.4 Compressed sparse attention (extension) | `v4_costs.py` | CSA/HCA-style compression, causality, and KV / attended-entry costs as functions of the hyperparameters (defaults equal V4-Flash's documented values, report section 4.2.1) |
 | `project/` | Module project (sub-quadratic decision memo) | `memo_inputs.py`, `buggy_dsa.py` | the memo table for a stated context, load and quality bar; the debugging task |
 
 ## Hardware and time per variant

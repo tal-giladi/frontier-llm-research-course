@@ -19,7 +19,11 @@ sources:
     url: https://arxiv.org/abs/2501.00656
   - title: "Llama Team, The Llama 3 Herd of Models (section 3.1.3: annealing to assess data quality)"
     url: https://arxiv.org/abs/2407.21783
-last_verified: "2026-10-04"
+  - title: "Team Olmo, Olmo 3 (section 3.4.4 constrained data mixing; section 3.5.1 and appendix A.3 microanneals)"
+    url: https://arxiv.org/abs/2512.13961
+  - title: "Chen et al., Olmix: A Framework for Data Mixing Throughout LM Development (abstract: mixture reuse)"
+    url: https://arxiv.org/abs/2602.12237
+last_verified: "2026-11-30"
 ---
 
 # 10.4 · Mixtures and micro-anneals
@@ -79,6 +83,15 @@ Llama 3 used the same idea earlier and at larger scale (section 3.1.3; PUBLICLY 
 
 The design point to copy is the **control**: an anneal on the general mix alone, same tokens, same schedule, same starting checkpoint. Annealing by itself improves a model: in OLMo 2's Table 11, a 50B-token anneal on the *pretraining* mix alone raised the OLMES average by 4.4 points but not GSM* (−1.5). A candidate's score is its difference from that control, on its target domain, with a guard on everything else.
 
+### Update (checked 2026-11-30): both methods in one production recipe
+
+Olmo 3 (December 2025) uses both halves of this lesson in a released model's recipe (PUBLICLY DOCUMENTED):
+
+- **A swarm for the pretraining mix** (section 3.4.4, "constrained data mixing"). Proxy models of 30M parameters with the Olmo 3 architecture are each trained for 3B tokens (5× Chinchilla). Their mixtures are drawn from a Dirichlet centred on the natural distribution, and the swarm size follows a rule of thumb of 5× the number of domains. Each proxy is scored on a development suite, and one generalized linear model per task maps mixture weights to bits per byte. The mixture minimises the average task BPB under the 6T-token budget, with maximum-ratio constraints so that no domain is repeated more than about 4–7 times. This is RegMix's recipe with two changes the lab's confirmation step argues for: per-task fits instead of one target, and a repetition constraint that keeps the optimiser out of the corners.
+- **Microanneals as the standard dataset test** (section 3.5.1, appendix A.3). The standard setup takes 5B tokens of a candidate and 5B web tokens, anneals on the 10B mix, and compares with a 10B web-only microanneal: the control of this lesson, at the same tokens. For the 25 math sources alone the report counts more than 80 microanneals. Promising candidates then go to full 100B-token integration anneals (five rounds), and decontamination joined the pipeline in round 5.
+
+A follow-up from the same group, **Olmix** (Chen et al., February 2026, preprint), studies the design choices of such swarms and the fact that domains change during development (sources added, removed, split, revised). Its *mixture reuse* keeps the ratios of unchanged domains and recomputes only the affected ones. Over five domain-set updates modelled on real development, the authors report that reuse matched full recomputation at 74% less compute (authors' claim, one group).
+
 ## Worked example
 
 ### The mixing law, by hand
@@ -129,9 +142,10 @@ runs = anneal.run_microanneals("runs/m10/l104", "runs/m10/l104/stable/checkpoint
 
 ## What the evidence says
 
-- **Choosing mixtures by regression over small runs: PROMISING.** RegMix and the data mixing law each report gains in their own setting (PUBLICLY DOCUMENTED, sections cited); both rest on the assumption that small-scale rankings transfer, which RegMix checks up to 1B parameters.
+- **Choosing mixtures by regression over small runs: PROMISING.** RegMix and the data mixing law each report gains in their own setting (PUBLICLY DOCUMENTED, sections cited); both rest on the assumption that small-scale rankings transfer, which RegMix checks up to 1B parameters. Olmo 3 used a constrained, per-task version of it for a released 7B/32B recipe (section 3.4.4), which shows the method in production use, not a controlled comparison with other ways of choosing the mixture.
 - **Annealing on a higher-quality mix at the end of pretraining: ESTABLISHED** (OLMo 2 section 4.1 and many other reports describe it).
-- **Short anneals to score datasets: PROMISING**, documented by two labs (OLMo 2 section 4.4.2 with a 200-question development set, whose text and table disagree on one number; Llama 3 section 3.1.3, without published per-dataset results).
+- **Short anneals to score datasets: PROMISING**, documented by two labs (OLMo 2 section 4.4.2 with a 200-question development set, whose text and table disagree on one number; Llama 3 section 3.1.3, without published per-dataset results), and now the standard dataset test in Olmo 3 with a compute-matched web-only control (section 3.5.1).
+- **Reusing a mixture when domains change: PROMISING** (Olmix, one group, preprint).
 - **Course measurement (free CPU, 2026-10-05, other jobs running):** 24 RegMix proxy runs of 0.41M tokens. Leave-one-out Spearman: plain ridge 0.09, quadratic ridge 0.83, the mixing law 0.81. The quadratic ridge's predicted best mixture (Wikipedia 0.59, FineMath 0.40, almost no Data-v0 or web) was predicted 0.12 nats better than uniform; confirmed with 3 seeds it was 0.07 nats *worse* on the target, 95% CI [−0.14, +0.28]: inconclusive, with a seed standard deviation (0.072) as large as most of the differences the regression was ranking. Micro-anneals from a 400-step stable checkpoint, 100 steps, 3 seeds: the control anneal alone lowered Data-v0 loss by 0.105 nats; against it, Wikipedia improved its own domain by 0.117 [0.102, 0.131] with a guard of +0.043 [−0.009, +0.095] (inconclusive); FineMath improved its own by 1.07 [0.91, 1.24] but cost +0.097 [+0.050, +0.144] on Data-v0 (reject at a 0.02 budget). A good in-sample regression and a decent leave-one-out rank did not give a confirmed mixture at this scale; the confirmation step is what showed it.
 
 ## Lab
@@ -243,6 +257,8 @@ Decisions: Wikipedia **inconclusive** (the guard interval straddles the 0.02 bud
 - Q. Liu et al., *RegMix: Data Mixture as Regression for Language Model Pre-training*, 2024, sections 3, 5, Tables 2 and 4. https://arxiv.org/abs/2407.01492
 - OLMo Team, *2 OLMo 2 Furious*, 2024, sections 4.1, 4.4.2, 4.5, Tables 11–13. https://arxiv.org/abs/2501.00656
 - Llama Team, Meta, *The Llama 3 Herd of Models*, 2024, section 3.1.3. https://arxiv.org/abs/2407.21783
+- Team Olmo, *Olmo 3*, 2025 (v2 April 2026), sections 3.4.4, 3.5.1, appendix A.3. https://arxiv.org/abs/2512.13961
+- M. F. Chen et al., *Olmix: A Framework for Data Mixing Throughout LM Development*, 2026. https://arxiv.org/abs/2602.12237
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 
 ## Next

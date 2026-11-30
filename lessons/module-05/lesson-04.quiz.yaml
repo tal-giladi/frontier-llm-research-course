@@ -1,25 +1,25 @@
-- id: q1
+- id: q4
   question: >-
-    A blog post states that DeepSeek-V4 uses m = 4 and k = 1,024 in its CSA layers and cites the technical
-    report. You are writing a cost estimate for your team. What do you do with these two values?
+    A blog post states that DeepSeek-V4-Pro uses m = 4 and k = 2,048 in its CSA layers and cites the
+    technical report. You are writing a cost estimate for your team. What do you do with these two values?
   options:
     - >-
-      Use them, since a blog that cites the report has presumably copied the numbers from its
-      configuration section.
+      Use both, since a blog that cites the report has presumably copied them from its model-setup
+      section and checking again adds nothing.
     - >-
-      Treat them as unverified: section 2.3 does not state m or k, so check the released model files at a
-      commit or keep them symbolic.
+      Check both against section 4.2.1 and the released config: m = 4 holds, but V4-Pro selects 1,024
+      entries, so the blog's k is wrong.
     - >-
-      Derive them from the reported 10% KV figure, since that ratio fixes the compression rate once the
+      Keep both symbolic, because section 2.3 describes CSA without numbers and the report states its
+      hyperparameters nowhere else.
+    - >-
+      Derive k from the reported 10% KV figure instead, since that ratio fixes the selection size once the
       layer count is known.
-    - >-
-      Replace them with DeepSeek-V3.2's values, because V4 reuses the V3.2 lightning indexer and therefore
-      its top-k setting too.
   correct: 1
   explanation: >-
-    The report documents the mechanism but not these hyperparameters. The 10% figure is a model-to-model
-    ratio that also depends on entry sizes and layer counts, so it cannot pin down m; reusing V3.2's k is an
-    assumption, not a fact.
+    Section 2.3 gives the mechanism only; section 4.2.1 and the released config.json state m = 4, m' = 128,
+    a 128-token window and top-k 1,024 for V4-Pro (512 for V4-Flash). 2,048 is V3.2's value, and the 10%
+    figure is a cache ratio, which top-k does not change.
 
 - id: q2
   question: >-

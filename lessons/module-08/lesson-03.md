@@ -23,7 +23,15 @@ sources:
     url: https://huggingface.co/moonshotai/Kimi-K2-Thinking
   - title: "NVIDIA DGX B200 product page (FP4 and FP8 tensor-core peaks, HBM bandwidth)"
     url: https://www.nvidia.com/en-us/data-center/dgx-b200/
-last_verified: "2026-10-04"
+  - title: "NVIDIA — Nemotron 3 Ultra technical report (section 2.2: NVFP4 pretraining at 550B / 20T tokens)"
+    url: https://arxiv.org/abs/2606.15007
+  - title: "Kimi Team — Kimi K3: Open Frontier Intelligence (section 4.1.4: MXFP4 quantization-aware post-training)"
+    url: https://arxiv.org/abs/2607.24653
+  - title: "NVIDIA Transformer Engine release notes (2.19–2.21)"
+    url: https://github.com/NVIDIA/TransformerEngine/releases
+  - title: "torchao 0.18.0 release notes (prototype NVFP4 training for dense linears)"
+    url: https://github.com/pytorch/ao/releases/tag/v0.18.0
+last_verified: "2026-11-30"
 ---
 
 # 08.3 · FP4 training and quantisation-aware training
@@ -51,13 +59,16 @@ The paper's recommendation list, each with its reason:
 
 Results (section 3, Table 2; company claim): a 12B hybrid Mamba-Transformer trained on 10T tokens against an FP8 baseline (not BF16); the relative loss error of NVFP4 "remains consistently below 1%, and widens to slightly above 1.5% as the learning rate is decayed". Downstream, FP8 vs NVFP4: MMLU-Pro 62.62 vs 62.58, MMLU 77.36 vs 76.57, GSM8k 89.08 vs 92.27, MATH 83.32 vs 81.48, HumanEval+ 59.93 vs 57.43, MBPP+ 59.11 vs 55.91. On an 8B model trained on 1T tokens, "MXFP4 matches NVFP4 loss when trained on 36% more tokens" (section 5). Transformer Engine exposes the recipe as `NVFP4BlockScaling`, with switches `disable_rht`, `disable_stochastic_rounding` and `disable_2d_quantization`, for training on SM 10.0 and 10.3 (B200/B300-class) only.
 
+> **Update (checked 2026-11-30): the recipe at 550B parameters, and new software paths.** NVIDIA's Nemotron 3 Ultra (550B total, 55B active, hybrid Mamba-Transformer MoE; arXiv 2606.15007, June 2026) was pretrained on 20T tokens with "the same NVFP4 pretraining recipe as Nemotron 3 Super" (section 2.2): E2M1 with 2-D block quantisation of weights, random Hadamard transforms on Wgrad inputs and stochastic rounding of gradients — this lesson's four ingredients. The high-precision list is longer than the 12B paper's: the final 15% of the network (16 layers), the Mamba output projections, the latent projections, QKV and attention projections, the MTP layers and the embeddings. The loss gap was measured by switching checkpoints at 5T, 10T and 16T tokens to BF16 for 74B tokens: within 0.28% at the switch, below 0.4% on average, which the authors say is smaller than on smaller variants (company claim; same lab as the 12B paper, so not an independent replication). Software: Transformer Engine's latest release on 2026-11-30 is 2.21 (2026-11-10); its release notes for 2.19–2.21 add NVFP4 stochastic rounding and RHT support on SM 12.0/12.1 GPUs and a prototype NVFP4 path with UE5M3 block scales — re-read the "Supported devices" section of the installed version's NVFP4 page before assuming B200/B300 only. torchao 0.18.0 added "NVFP4 for dense linears ... for training (prototype)", "implementing the recipe from Pretraining Large Language Models with NVFP4", on Blackwell (release notes) — a second implementation to cross-check TE against on the main path. Neither has been run in this course.
+
 ### 4-bit weights without 4-bit training
 
-Three documented models used 4-bit weights without pretraining in FP4:
+Four documented models used 4-bit weights without pretraining in FP4 (the fourth, Kimi K3, added on 2026-11-30):
 
 - **gpt-oss** (model card section 2.1, PUBLICLY DOCUMENTED): "We post-trained the models with quantization of the MoE weights to MXFP4 format, where weights are quantized to 4.25 bits per parameter." The MoE weights are over 90% of the parameters, so the 120b model fits one 80 GB GPU.
 - **Kimi K2 Thinking** (model card, PUBLICLY DOCUMENTED): "Quantization-Aware Training (QAT) during the post-training phase", applying "INT4 weight-only quantization to the MoE components", for "a roughly 2x generation speed improvement" (company claim). Its `config.json` gives the scheme: symmetric INT4, groups of 32, activations unquantised; attention, shared experts, dense MLP layers and the output head are left out. How the scale is computed is not stated beyond an "observer" named `minmax`; the course uses $s = \operatorname{amax}/7$ on the grid $[-7, 7]$ and says so.
 - **DeepSeek-V4** (section 5.2.1, PUBLICLY DOCUMENTED): "Quantization-Aware Training (QAT) ... during the post-training stage", applying "FP4 (MXFP4) quantization" to the MoE expert weights and to the query-key path of the sparse-attention indexer. The FP32 master weights are quantised to FP4 and dequantised back to FP8 for computation, which the report calls lossless; FP4 sub-blocks are 1 × 32 tiles inside FP8 128 × 128 tiles; gradients reach the master weights "equivalent to" a straight-through estimator, so the existing FP8 training framework is reused unchanged; rollouts and inference use native FP4 weights.
+- **Kimi K3** (Moonshot AI, arXiv 2607.24653, July 2026, section 4.1.4, PUBLICLY DOCUMENTED): the MoE expert weights are quantised to MXFP4 "with activations computed in MXFP8", while attention projections, latent MoE projections, shared experts and routers stay in higher precision. QAT runs "throughout the entire post-training stage, covering both SFT and RL", and "rollout and training share the same quantization scheme — eliminating the train–inference mismatch". Two differences from K2 Thinking: an OCP MX format instead of INT4 (the blog says "for broad hardware compatibility"), and quantised *activations* for the expert GEMMs, so it is W4A8 rather than weight-only. Moonshot does not publish a QAT-vs-PTQ ablation.
 
 ### QAT with a straight-through estimator
 
@@ -111,10 +122,10 @@ Correctness checks (all pass): the Hadamard matrix is orthogonal and the RHT lea
 
 ## What the evidence says
 
-- **NVFP4 pretraining — PROMISING.** One lab's evidence (NVIDIA: one 12B run on 10T tokens against FP8, plus 8B ablations; company claim), with a widening gap during learning-rate decay that the paper reports itself. The individual ingredients have reasons and ablations in that paper; independent replications at scale were not found.
+- **NVFP4 pretraining — PROMISING.** One lab's evidence (NVIDIA: one 12B run on 10T tokens against FP8, plus 8B ablations; company claim), with a widening gap during learning-rate decay that the paper reports itself. The individual ingredients have reasons and ablations in that paper; independent replications at scale were not found. Update (checked 2026-11-30): NVIDIA has since used the recipe for production models — Nemotron 3 Super and the 550B Nemotron 3 Ultra, 20T tokens, under 0.4% average loss gap in BF16-switch ablations (arXiv 2606.15007, section 2.2) — which is evidence that it scales, but still from the lab that designed it.
 - **Random Hadamard transforms — PROMISING.** Benefit claimed for Wgrad at scale and explicitly not found for Fprop/Dgrad at smaller scales (section 4.2); our toy measurement agrees that its effect at small scale is not a lower GEMM error.
 - **Stochastic rounding of gradients — ESTABLISHED as a principle** (unbiasedness) **and PROMISING in this recipe.**
-- **QAT for 4-bit weights — ESTABLISHED as a technique;** its use in Kimi K2 Thinking (INT4, MoE weights, post-training) and DeepSeek-V4 (MXFP4, expert weights and indexer QK path, post-training) is MODEL-SPECIFIC, PUBLICLY DOCUMENTED, without published ablations against PTQ in those reports. Kimi's 2× generation speed is a company claim.
+- **QAT for 4-bit weights — ESTABLISHED as a technique;** its use in Kimi K2 Thinking (INT4, MoE weights, post-training), DeepSeek-V4 (MXFP4, expert weights and indexer QK path, post-training) and Kimi K3 (MXFP4 expert weights with MXFP8 activations, SFT and RL) is MODEL-SPECIFIC, PUBLICLY DOCUMENTED, without published ablations against PTQ in those reports. Kimi's 2× generation speed is a company claim.
 - **MXFP4 weights in gpt-oss — MODEL-SPECIFIC, PUBLICLY DOCUMENTED.** The card says the models were post-trained with MXFP4 MoE weights; it does not give a PTQ-vs-QAT comparison.
 - **Not verified:** the exact INT4 scale rule of Kimi K2 Thinking; how DeepSeek-V4 chooses its FP8 tile scale; any NVFP4 speed figure on a real training step (the course has not run one).
 
@@ -221,7 +232,7 @@ The derivative of $x \hat W^\top$ with respect to $x$ uses $\hat W$, the weight 
 - **Stochastic rounding everywhere.** SR in the forward pass adds noise to the function itself; the NVFP4 paper reports divergence with SR on activations or weights (appendix E.3). Use it where unbiasedness matters: gradients.
 - **Drawing SR random numbers from an unsaved generator.** The run then cannot resume exactly. Use a checkpointed RNG and test stop-and-resume.
 - **Comparing an FP4 recipe against BF16 and quoting NVIDIA's gap.** The NVFP4 paper's baseline is FP8, not BF16.
-- **Calling QAT "FP4 training".** DeepSeek-V4 and Kimi K2 Thinking pretrained in higher precision and used 4-bit weights from post-training on; their results say nothing about FP4 pretraining.
+- **Calling QAT "FP4 training".** DeepSeek-V4, Kimi K2 Thinking and Kimi K3 pretrained in higher precision and used 4-bit weights from post-training on; their results say nothing about FP4 pretraining.
 - **Counting the model as 4-bit.** Scales, kept-high-precision layers and non-quantised components count: gpt-oss-120b averages about 4.5 bits per parameter overall.
 
 ## References
@@ -232,6 +243,10 @@ The derivative of $x \hat W^\top$ with respect to $x$ uses $\hat W$, the weight 
 - OpenAI, *gpt-oss-120b & gpt-oss-20b Model Card*, section 2.1 and Table 1. https://arxiv.org/abs/2508.10925
 - Moonshot AI, *Kimi-K2-Thinking* model card and `config.json` (`quantization_config`). https://huggingface.co/moonshotai/Kimi-K2-Thinking
 - NVIDIA, DGX B200 product page. https://www.nvidia.com/en-us/data-center/dgx-b200/
+- NVIDIA, *Nemotron 3 Ultra* technical report, section 2.2. https://arxiv.org/abs/2606.15007
+- Kimi Team, *Kimi K3: Open Frontier Intelligence*, section 4.1.4. https://arxiv.org/abs/2607.24653
+- NVIDIA, Transformer Engine release notes. https://github.com/NVIDIA/TransformerEngine/releases
+- PyTorch, torchao 0.18.0 release notes. https://github.com/pytorch/ao/releases/tag/v0.18.0
 - Shared code: `labs/common/frontierlab/precision/linear.py`, `hadamard.py`, `qat.py`, `cost.py`. Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next

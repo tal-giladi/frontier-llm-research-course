@@ -33,7 +33,15 @@ sources:
     url: https://arxiv.org/abs/2507.06261
   - title: "The Llama 3 Herd of Models (section structure; section 3.2.1 scaling laws)"
     url: https://arxiv.org/abs/2407.21783
-last_verified: "2026-10-03"
+  - title: "GLM-5: from Vibe Coding to Agentic Engineering (section 2.1, Table 1: GQA-8 vs MLA variants)"
+    url: https://arxiv.org/abs/2602.15763
+  - title: "MiMo-V2-Flash Technical Report (section 2.2.1, Tables 2-3: hybrid SWA, sink bias and window-size ablations)"
+    url: https://arxiv.org/abs/2601.02780
+  - title: "Gemma 4 Technical Report (sections 1-2: 5:1 local:global)"
+    url: https://arxiv.org/abs/2607.02770
+  - title: "Mistral Large 4 config.json (kv_lora_rank 512, qk_rope_head_dim 64; checked 2026-11-30)"
+    url: https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
+last_verified: "2026-11-30"
 ---
 
 # 01.2 · Reading reports and configs as evidence
@@ -181,6 +189,7 @@ An exact match is a strong test because the config does not contain everything. 
 
 - **ESTABLISHED:** GQA (Llama 3, Qwen3, Gemma 3, gpt-oss, GLM-4.5, MiniMax-M2 all use it); QK-norm (Qwen3 section 2, Gemma 3 section 2, OLMo 2 section 2.1, GLM-4.5 section 2.1); fine-grained MoE with a small number of active experts (DeepSeek-V3, Qwen3, Kimi K2, GLM-4.5, gpt-oss).
 - **PROMISING:** MLA — used by DeepSeek and adopted by Kimi K2 (section 2.3, Table 2), with evidence mostly from DeepSeek's own reports; local:global interleaving — Gemma 3 section 5.2 reports "minimal impact on perplexity" across ratios, measured on 2B text-only models, and gpt-oss uses a different version (1:1, 128-token band).
+- **Update (Nov 2026):** the evidence on both has grown since this lesson was written, and it is mixed. GLM-5 (arXiv 2602.15763, section 2.1, Table 1) adopted MLA and published the first MLA-versus-GQA ablation from a lab other than DeepSeek: plain MLA with a 576-element cache "cannot match the performance of GQA with 8 query groups" (for example BBH 48.9 against 53.3, HumanEval 33.5 against 38.5), and the gap closed only with GLM's per-head "Muon Split" change; the report does not state the ablation's model size or token count (company claim). Mistral Large 4 (open weights end of October 2026) also uses MLA, per its `config.json`. For local:global, MiMo-V2-Flash (arXiv 2601.02780, section 2.2.1, Tables 2–3) ablated a 5:1 layout with 128-token windows on a 32B dense model: without a learned attention sink it fell behind all-global attention on general benchmarks, with the sink it matched or beat it, and a 512-token window did worse than a 128-token one on long-context tests (company claim, one run per arm). Gemma 4 (arXiv 2607.02770) kept the 5:1 ratio. Lessons 03.1–03.3 discuss these results.
 - **MODEL-SPECIFIC:** the exact hybrid ratio of Qwen3-Next (3 Gated DeltaNet : 1 gated attention, HF model card); learned attention sinks (gpt-oss section 2.2); 64 instead of 128 heads (Kimi K2 section 2.3, motivated by an 83% inference-FLOPs saving at 128K context).
 - **Unresolved discrepancy:** Gemma 3 Table 1 lists 1,416M embedding parameters for the 27B model; the config gives $262{,}208 \cdot 5{,}376 = 1{,}409.6$M. The report does not explain the 6.4M gap. Cite the table for the reported number and the config for the computed one.
 - **Closed models:** see "What closed labs disclose" above. Anything more is INFERENCE.
@@ -258,6 +267,10 @@ Every MLA block has the same parameter count, and the RoPE key is one $d_R$-wide
 - OpenAI, *GPT-5 System Card*, section 1. https://cdn.openai.com/gpt-5-system-card.pdf
 - Google DeepMind, *Gemini 3 Pro Model Card*. https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-Pro-Model-Card.pdf
 - Google DeepMind, *Gemini 2.5*, section 2.1. https://arxiv.org/abs/2507.06261
+- GLM-5 Team, *GLM-5*, section 2.1, Table 1. https://arxiv.org/abs/2602.15763
+- Xiaomi LLM-Core Team, *MiMo-V2-Flash Technical Report*, section 2.2.1, Tables 2–3. https://arxiv.org/abs/2601.02780
+- Gemma Team, *Gemma 4 Technical Report*, sections 1–2. https://arxiv.org/abs/2607.02770
+- Mistral AI, *Mistral Large 4* `config.json` (checked 2026-11-30). https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
 - Config snapshots and commit hashes: `labs/common/frontierlab/calc/snapshots/index.json` (fetched 2026-10-03). Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next

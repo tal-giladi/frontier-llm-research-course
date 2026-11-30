@@ -21,7 +21,11 @@ sources:
     url: https://arxiv.org/abs/2004.05150
   - title: "PyTorch blog — FlexAttention (sliding-window mask_mod and block-sparse masks)"
     url: https://pytorch.org/blog/flexattention/
-last_verified: "2026-10-03"
+  - title: "MiMo-V2-Flash Technical Report (section 2.2: 5:1 hybrid SWA with 128-token window and learned sink bias; section 2.2.1, Tables 2-3: ablations)"
+    url: https://arxiv.org/abs/2601.02780
+  - title: "Gemma 4 Technical Report (sections 1-2: 5:1 ratio, p-RoPE on global layers, keys reused as values)"
+    url: https://arxiv.org/abs/2607.02770
+last_verified: "2026-11-30"
 ---
 
 # 03.2 · Local/global attention and KV arithmetic
@@ -143,6 +147,9 @@ Attention itself is `frontierlab.attention.ops.attend(q, k, v, q_pos, k_pos, win
 - **ESTABLISHED.** Sliding-window attention (Mistral 7B, Longformer) and interleaved local/global layers are used in Gemma 2 and 3 and in gpt-oss; the layouts are PUBLICLY DOCUMENTED in their reports and configs (Gemma 3: "a pattern of 5 local layers for every global layer", local span 1,024; gpt-oss model card section 2.2: "alternate between banded window and fully dense patterns, where the bandwidth is 128 tokens").
 - **Quality evidence is the labs' own, at their scales.** Gemma 3's ablations on 2B models report "minimal impact on perplexity" when changing the local:global ratio (its Figure 3) and that the window "can be reduced significantly without impacting perplexity" (Figure 4); for memory, with a 2B model and a 32K prefill, the global-only configuration "results in a memory overhead of 60%", which local layers with 1,024-token windows reduce to "less than 15%" (Figure 5 and its discussion). Perplexity is not long-range use: whether the model still retrieves and reasons over far context is Module 4's question, and a short-context perplexity match is not evidence for it.
 - **MODEL-SPECIFIC choices.** The exact ratio and window (5:1 and 1,024 for Gemma 3; 1:1 and 128 for gpt-oss) and Gemma's separate RoPE bases are single labs' settings.
+- **Update (Nov 2026): two more data points this lesson originally missed.**
+  - *MiMo-V2-Flash* (Xiaomi, arXiv 2601.02780, January 2026) combines Gemma's 5:1 ratio with gpt-oss's 128-token window and learned sinks, and publishes the ablation behind it (section 2.2.1; a 32B dense model, 250B tokens at 8K, then 40B tokens of extension to 32K). On general benchmarks the 128-token hybrid without sinks fell below all-global attention (MMLU 54.9 vs 57.3, BBH 52.4 vs 54.7) and with sinks rose above it (58.3, 56.1) (Table 2). On long-context tests (Table 3) the 128-token hybrid with sinks matched or beat all-global (RULER-32K 89.4 vs 89.4, NoLiMa 51.2 vs 49.7), while a 512-token window was clearly worse (NoLiMa 38.5, MRCR 19.6 vs 34.4). It is one lab's ablation with one run per arm (company claim), and the authors call the findings "empirical and derived from our specific experimental settings"; but it is a published case where a *smaller* window beat a larger one after long-context training, and it includes exactly the far-context check that perplexity ablations leave out. The 5:1 ratio itself was not ablated.
+  - *Gemma 4* (arXiv 2607.02770, July 2026) keeps 5:1 (4:1 for the smallest model), uses partial RoPE ($p = 0.25$) in the global layers, and reuses keys as values in the global layers of most sizes, which the report says reduces the global KV cache by up to 37.5% (sections 1–2; the two sections attribute the figure to slightly different combinations of choices, and the report gives no ablation). With keys reused as values, a global layer stores one tensor instead of two, so the per-layer formula of this lesson changes from $2Kd$ to $Kd$ elements for those layers (our arithmetic, INFERENCE from the report's description; check the released config before using it).
 - **Course-scale hypothesis.** At $T = 1024$ training, a window of 256 should cost little held-out loss on Eval v0 (most next-token information is local); that is a hypothesis for the project, and Eval v0 cannot show what is lost beyond the window.
 
 ## Lab
@@ -221,6 +228,8 @@ Eval v0's held-out loss scores next-token prediction on 128- to 1,024-token wind
 - A. Q. Jiang et al., *Mistral 7B*. https://arxiv.org/abs/2310.06825
 - I. Beltagy, M. Peters, A. Cohan, *Longformer*. https://arxiv.org/abs/2004.05150
 - PyTorch blog, *FlexAttention* (sliding-window mask example). https://pytorch.org/blog/flexattention/
+- Xiaomi LLM-Core Team, *MiMo-V2-Flash Technical Report*, sections 2.2–2.2.2, Tables 2–3. https://arxiv.org/abs/2601.02780
+- Gemma Team, *Gemma 4 Technical Report*, sections 1–2. https://arxiv.org/abs/2607.02770
 - Shared code: `labs/common/frontierlab/attention/sliding.py`, `ops.py`, `accounting.py`; config snapshots in `labs/common/frontierlab/calc/snapshots/`.
 
 ## Next

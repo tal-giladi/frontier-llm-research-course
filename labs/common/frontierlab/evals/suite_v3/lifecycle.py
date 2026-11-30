@@ -1,4 +1,4 @@
-"""The benchmark lifecycle registry of Eval Suite v3 (lesson 18.3). Checked 2026-10-07; volatile by design.
+"""The benchmark lifecycle registry of Eval Suite v3 (lesson 18.3). Checked 2026-10-07, updated 2026-11-30; volatile by design.
 
 A benchmark is born hard, gets used, gets contaminated or saturated, is audited, and is replaced. Every v3 report
 states, for each benchmark it uses, where in that life the benchmark is, from this registry. Entries are
@@ -10,7 +10,7 @@ fact the course could only see in search results or secondary coverage (the page
 
 from __future__ import annotations
 
-CHECKED = "2026-10-07"
+CHECKED = "2026-11-30"
 
 REGISTRY: dict[str, dict] = {
     "swe-bench-verified": {
@@ -29,12 +29,15 @@ REGISTRY: dict[str, dict] = {
         "released": "2025-09-21", "items": 1865,
         "what": "1,865 tasks from 41 repositories: public (731, 11 repos), held-out (858, 12 repos, private), "
                 "commercial (276, 18 proprietary startup repos)",
-        "status": "in use; public leaderboard at labs.scale.com (top score 61.5 +- 3.1 on the public set when checked)",
-        "known_issues": ["scores depend on scaffold, turn limit and cost cap; compare only like with like"],
+        "status": "in use; audited: OpenAI estimates ~30% of public tasks broken and retracted its recommendation "
+                  "(2026-07-08); Epoch AI rates it Flawed (2026-09-01); public leaderboard top 61.5 +- 3.1",
+        "known_issues": ["scores depend on scaffold, turn limit and cost cap; compare only like with like",
+                         "OpenAI's audit of the 731 public tasks: 249 (34.1%) broken by human review, 200 (27.4%) by "
+                         "its pipeline (2026-07-08)"],
         "contamination_resistance": "public set from copyleft (GPL) repositories; held-out and commercial sets private",
         "label": "PUBLICLY DOCUMENTED (arXiv 2509.16941; leaderboard is a company page)",
         "source": "https://arxiv.org/abs/2509.16941",
-        "saturated": False, "public_test_set": True, "audited_flaws": False,
+        "saturated": False, "public_test_set": True, "audited_flaws": True,
     },
     "hle": {
         "released": "2025-01-24", "items": 2500,
@@ -53,7 +56,8 @@ REGISTRY: dict[str, dict] = {
         "released": "2024-11-07", "items": 350,
         "what": "unpublished, expert-written mathematics problems with automatic answer checking: 300 in Tiers 1-3 and "
                 "50 in Tier 4; under 2% solved at release",
-        "status": "in use (Epoch AI runs it)",
+        "status": "in use (Epoch AI runs it); v2 (2026-06-12) has 295 problems in Tiers 1-3 and 43 in Tier 4, "
+                  "and v1 and v2 scores are not comparable",
         "known_issues": ["commissioned and owned by OpenAI, which has access to most problems and solutions; a "
                          "holdout is kept (Epoch AI, 2025-01-23); funding disclosed late"],
         "contamination_resistance": "private problems; access asymmetry between developers",
@@ -65,12 +69,14 @@ REGISTRY: dict[str, dict] = {
         "released": "2025-05-17", "items": None,
         "what": "grid-transformation puzzles; a task is kept only if at least two people solved it within two attempts "
                 "(407 participants); o3 (medium) scored 3.0% in the paper",
-        "status": "in use; ARC Prize 2025 top private-set score 24.0% (S); ARC-AGI-3 (interactive games) announced",
+        "status": "saturated: frontier systems 93-96% on ARC Prize results (Sep-Nov 2026); ARC Prize 2025 Kaggle "
+                  "top 24.0%; ARC-AGI-3 launched 2026-03-25 (GPT-6 Astra 62.7% Standard / 98.6% Provider Adapter "
+                  "harness), and Epoch AI rates ARC-AGI-3 Flawed (2026-10-30)",
         "known_issues": ["scores below 5% are treated by the authors as not meaningful"],
         "contamination_resistance": "private and semi-private evaluation sets",
         "label": "PUBLICLY DOCUMENTED (arXiv 2505.11831)",
         "source": "https://arxiv.org/abs/2505.11831",
-        "saturated": False, "public_test_set": False, "audited_flaws": False,
+        "saturated": True, "public_test_set": False, "audited_flaws": False,
     },
     "gpqa-diamond": {
         "released": "2023-11-20", "items": 198,
@@ -86,13 +92,14 @@ REGISTRY: dict[str, dict] = {
     "metr-horizon-1.1": {
         "released": "2026-01", "items": 228,
         "what": "METR's time-horizon suite (HCAST, RE-Bench, SWAA): 228 tasks with human baseline times",
-        "status": "in use; METR states the suite is nearing saturation for the longest horizons",
+        "status": "saturated above 16 h (METR); page no longer actively updated since 2026-09-08; last entries "
+                  "GPT-5.4, Gemini 3.1 Pro, Claude Mythos Preview (1,045 min)",
         "known_issues": ["error bars about 2x in each direction; horizons differ 40-100x across domains; the 80% "
                          "horizon is not an independent estimate (METR, 2026-01-22)"],
         "contamination_resistance": "mostly private tasks",
         "label": "PUBLICLY DOCUMENTED (METR)",
         "source": "https://metr.org/notes/2026-01-22-time-horizon-limitations/",
-        "saturated": False, "public_test_set": False, "audited_flaws": False,
+        "saturated": True, "public_test_set": False, "audited_flaws": False,
     },
 }
 

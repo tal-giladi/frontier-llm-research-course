@@ -23,9 +23,11 @@ sources:
     url: https://arxiv.org/abs/2211.10438
   - title: "vLLM v0.30.0 documentation — Quantized KV cache"
     url: https://docs.vllm.ai/en/v0.30.0/features/quantization/quantized_kvcache/
+  - title: "vLLM latest documentation — Quantized KV cache (read 2026-11-30)"
+    url: https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache/
   - title: "LLM Inference and Deployment (sibling course), Module 4: Quantization"
     url: https://github.com/tal-giladi/ai-inference-course/blob/main/lessons/module-04/lesson-01.md
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 15.4 · KV and weight quantisation for serving
@@ -98,7 +100,7 @@ KQ.quantize_weights_(copy_of_model, bits=4, group=128)                # RTN on e
 ## What the evidence says
 
 - **FP8 KV cache: ESTABLISHED in engines.** vLLM 0.30.0's `--kv-cache-dtype` accepts `auto`, `fp8` (E4M3), `fp8_e4m3`, `fp8_e5m2` and others; scales come from the checkpoint (`k_scale`, `v_scale`) or default to 1.0, and llm-compressor can calibrate them (quantized KV-cache docs at the tag). Older versions documented an on-the-fly `calculate_kv_scales`; the 0.30.0 page does not, so check before relying on it.
-- **2-bit asymmetric KV (KIVI): PROMISING.** KIVI reports 2.6× less peak memory including weights, up to 4× larger batch and 2.35×–3.47× throughput on real workloads (abstract), with its own kernels. KVQuant reports under 0.1 perplexity degradation at 3 bits and a 1M-token context for LLaMA-7B on one A100-80GB (abstract). Engine support for sub-8-bit KV varies by version; check the tag.
+- **2-bit asymmetric KV (KIVI): PROMISING.** KIVI reports 2.6× less peak memory including weights, up to 4× larger batch and 2.35×–3.47× throughput on real workloads (abstract), with its own kernels. KVQuant reports under 0.1 perplexity degradation at 3 bits and a 1M-token context for LLaMA-7B on one A100-80GB (abstract). Engine support for sub-8-bit KV varies by version; check the tag. (Checked 2026-11-30: the latest vLLM quantized KV-cache page, dated 2026-11-02, still lists only `auto` and the FP8 formats, with scales either left at 1.0 or calibrated with llm-compressor.)
 - **Weight-only INT4 (GPTQ, AWQ): ESTABLISHED.** GPTQ: 3–4 bits, 175B in about 4 GPU-hours, about 3.25× faster generation on an A100. AWQ: protecting about 1% salient weights. vLLM 0.30.0 `--quantization` covers `awq`, `awq_marlin`, `gptq`, `gptq_marlin`, `fp8`, `compressed-tensors`, `modelopt_fp4`, `mxfp4` and more. SmoothQuant (W8A8): up to 1.56× speed-up and 2× memory reduction (abstract).
 - **Course measurement (free CPU, 2026-10-07; the toy target of lesson 15.2, emulation):** KV at 8 and 4 bits changed next-token loss by at most +0.0005 nats; 3 bits by +0.0011 to +0.0016; 2 bits by about +0.01. Keys per channel beat keys per token at 4 bits (+0.0003 against +0.0005), and a 32-token residual window halved the KL at 3 and 2 bits. The toy's key outliers are mild (largest channel about 2–2.5× the median), so the per-channel advantage is far smaller than in large models. Weights: INT8 was free, INT4 g128 cost +0.0018 asymmetric and +0.0029 symmetric, INT2 +0.040. These are a 2M-parameter model's numbers, not a prediction for Qwen3.
 

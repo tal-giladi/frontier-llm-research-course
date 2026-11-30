@@ -25,7 +25,7 @@ sources:
     url: https://huggingface.co/datasets/wikimedia/wikipedia
   - title: "PyTorch FlexAttention (block masks for document masking)"
     url: https://pytorch.org/blog/flexattention/
-last_verified: "2026-10-04"
+last_verified: "2026-11-30"
 ---
 
 # 10.1 · Data integrity at scale

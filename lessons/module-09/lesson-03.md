@@ -23,7 +23,11 @@ sources:
     url: https://docs.pytorch.org/docs/stable/distributed.fsdp.fully_shard.html
   - title: "NVIDIA nccl-tests — performance documentation (bus bandwidth)"
     url: https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md
-last_verified: "2026-10-04"
+  - title: "torchtitan v0.4.0 release notes (2026-10-28) and config README at tag v0.4.0"
+    url: https://github.com/pytorch/torchtitan/releases/tag/v0.4.0
+  - title: "PyTorch 2.15.0 release notes (FSDP2 reduce_dtype default)"
+    url: https://github.com/pytorch/pytorch/releases/tag/v2.15.0
+last_verified: "2026-11-30"
 ---
 
 # 09.3 · A measured multi-GPU investigation
@@ -66,6 +70,9 @@ Both process the same tokens per GPU, so their tokens/s are directly comparable.
 ### torchtitan 0.3.0 in one paragraph
 
 torchtitan (Liang et al., 2024) is PyTorch's reference pre-training codebase: FSDP2, TP (including async TP), PP schedules, CP, selective and full activation checkpointing, distributed checkpointing (DCP, including async), Float8 and MXFP8, and `torch.compile`, composed in one trainer (README at tag v0.3.0). Version 0.3.0 (released 2026-09-03, requires PyTorch 2.14) describes a run as **a Python function returning a `Trainer.Config`**: `run_train.sh` reads `MODULE` (an importable module) and `CONFIG` (the function), and launches `torchrun -m torchtitan.train --module $MODULE --config $CONFIG`. The older `--section.option` flags still work and take precedence but are deprecated "and will be deleted" (`torchtitan/config/README.md`); the world size must equal the product of the parallel degrees. `COMM_MODE="fake_backend"` validates a configuration on one GPU without NCCL — run it before renting the node for long. The course's two layouts are functions in `labs/module-09/lesson-03/titan_configs.py`, built on the shipped `llama3_8b()` config; every field name was checked against the tag's sources.
+
+> [!NOTE]
+> **Update (checked 2026-11-30): torchtitan 0.4.0 and PyTorch 2.15.** torchtitan 0.4.0 was released on 2026-10-28 and "aligns with PyTorch 2.15" (released the same day). The lab stays pinned to v0.3.0 with torch 2.14.1, where everything on this page was checked; do not mix the two. If you move to 0.4.0: its `torchtitan/config/README.md` says "The command line deliberately does not expose general `--section.option` configuration" (only `--override`, `--comm-backend`, `--output-dir`, `--resume-step` and `--print-config` remain), so the deprecated flags are gone and every change goes into a config function, as this lesson already does; the release notes remove "legacy Float8" training, `MinimalAsyncEP`, the `full_dtensor` backend and whole-block compilation (replaced by `model.local_compile_regions`), and say MXFP8 needs a torchao nightly because "TorchAO 0.18 does not include the required kernels". Re-check every field `titan_configs.py` sets against the new tag before a run, and redo the Float8 row of the capability matrix. PyTorch 2.15 also changes FSDP2: `MixedPrecisionPolicy(reduce_dtype=None)` "no longer defaults to" the parameter dtype, so with fp32 parameters and bf16 compute, gradients are now reduced in fp32 unless `reduce_dtype` is set. The worked example counts fp32 gradient reductions (4 bytes); set `reduce_dtype` explicitly in both layouts so that a version change cannot silently change the bytes or the numerics of the comparison.
 
 ### The tested-capability matrix
 
@@ -207,13 +214,14 @@ What a write-up should say. Memory per rank is exactly what the formula predicts
 - **Reading "memory: X GiB" as what the model needs.** It is the allocator's peak reservation, which includes fragmentation and cached blocks.
 - **Filling the capability matrix from the README.** "Documented" and "composed for my model" are different columns. A feature that runs is not composed until it passes a correctness check.
 - **Trusting a loss curve to validate TP.** The QK-norm bug leaves the loss correct at the first step and corrupts only some parameters' gradients.
-- **Using deprecated CLI overrides in new scripts.** At 0.3.0 they still work but are slated for removal; write the layout as a config function.
+- **Using deprecated CLI overrides in new scripts.** At 0.3.0 they still work; at 0.4.0 (2026-10-28) general `--section.option` overrides are no longer exposed. Write the layout as a config function.
 
 ## References
 
 - W. Liang et al., *TorchTitan: One-stop PyTorch native solution for production ready LLM pre-training*, abstract. https://arxiv.org/abs/2410.06511
 - pytorch/torchtitan at tag v0.3.0: README, `run_train.sh`, `torchtitan/config/README.md`, `torchtitan/config/configs.py`, `torchtitan/models/llama3/config_registry.py`, `torchtitan/components/metrics.py`, `torchtitan/tools/profiler.py`, `scripts/download_hf_assets.py` (read 2026-10-04). https://github.com/pytorch/torchtitan/tree/v0.3.0
-- torchtitan release notes. https://github.com/pytorch/torchtitan/releases
+- torchtitan release notes. https://github.com/pytorch/torchtitan/releases ; v0.4.0: https://github.com/pytorch/torchtitan/releases/tag/v0.4.0 ; config README at v0.4.0: https://github.com/pytorch/torchtitan/blob/v0.4.0/torchtitan/config/README.md
+- PyTorch 2.15.0 release notes. https://github.com/pytorch/pytorch/releases/tag/v2.15.0
 - PyTorch 2.14 documentation: [tensor parallelism](https://docs.pytorch.org/docs/stable/distributed.tensor.parallel.html), [fully_shard](https://docs.pytorch.org/docs/stable/distributed.fsdp.fully_shard.html).
 - NVIDIA, *nccl-tests performance documentation*. https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md
 - Shared code: `labs/common/frontierlab/dist/measure.py`, `capability.py`; versions in [references/versions.md](../../references/versions.md).

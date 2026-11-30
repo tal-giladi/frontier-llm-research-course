@@ -19,7 +19,9 @@ sources:
     url: https://arxiv.org/abs/2502.05171
   - title: "Google DeepMind — Gemini Diffusion (model page: experimental demo, reported benchmarks and sampling speed)"
     url: https://deepmind.google/models/gemini-diffusion/
-last_verified: "2026-10-04"
+  - title: "Bie et al. — LLaDA2.0: Scaling Up Diffusion Language Models to 100B (abstract)"
+    url: https://arxiv.org/abs/2512.15745
+last_verified: "2026-11-30"
 ---
 
 # 06.7 · Non-autoregressive and latent reasoning
@@ -100,7 +102,7 @@ Correctness checks, passing in `test_blocks.py`: Eq. 3 and Eq. 6 have exactly th
 
 ## What the evidence says
 
-- **Masked diffusion LMs — PROMISING.** LLaDA (PUBLICLY DOCUMENTED, 8B, one lab) is competitive with same-size AR baselines on many benchmarks; its authors' AR baselines were "self-constructed", and the comparison is at their data and scale. Gemini Diffusion's numbers are a company claim without architecture disclosure.
+- **Masked diffusion LMs — PROMISING.** LLaDA (PUBLICLY DOCUMENTED, 8B, one lab) is competitive with same-size AR baselines on many benchmarks; its authors' AR baselines were "self-constructed", and the comparison is at their data and scale. Gemini Diffusion's numbers are a company claim without architecture disclosure (its page, checked 2026-11-30, still calls it an experimental demo with the same figures). **Update (Nov 2026), missed when this lesson was written:** LLaDA2.0 (arXiv 2512.15745, December 2025, Ant Group with Renmin University and others) scales masked diffusion to MoE models of 16B and 100B total parameters, not by pretraining from scratch as LLaDA 8B was, but by converting a pretrained autoregressive model with a block-diffusion schedule (block size grown, then full-sequence diffusion, then back to small blocks), followed by SFT and DPO; the abstract claims "superior performance and efficiency at the frontier scale" without numbers there. Same research line, larger scale, a different recipe: still PROMISING, and the conversion route means its quality cannot be separated from the AR model it started from.
 - **Continuous thoughts (Coconut) — PROMISING, small scale.** GPT-2-sized evidence on synthetic logic and GSM8k; the method needs a language-CoT curriculum, and training is sequential in the number of thoughts.
 - **Recurrent depth — PROMISING, one model.** A 3.5B proof of concept; gains concentrate on reasoning tasks (GSM8k improves with $r$, OpenBookQA saturates early; Figure 1).
 - **Open questions:** evaluation parity (likelihood bounds vs exact NLL; reasoning compute matched in FLOPs), serving support (no KV cache for diffusion; variable depth per token), and whether these mix with the rest of a production stack.
@@ -159,6 +161,7 @@ What to write about it. The diffusion model's bound is 0.64 nats above the AR lo
 - S. Hao et al. (Meta), *Training Large Language Models to Reason in a Continuous Latent Space*, sections 3–5. https://arxiv.org/abs/2412.06769
 - J. Geiping et al., *Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach*, sections 3–4. https://arxiv.org/abs/2502.05171
 - Google DeepMind, *Gemini Diffusion*. https://deepmind.google/models/gemini-diffusion/
+- T. Bie et al., *LLaDA2.0: Scaling Up Diffusion Language Models to 100B*, 2025, abstract. https://arxiv.org/abs/2512.15745
 - Shared code: `labs/common/frontierlab/blocks/diffusion.py`, `latent.py`. Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next

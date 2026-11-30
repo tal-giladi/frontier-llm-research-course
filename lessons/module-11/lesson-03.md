@@ -27,7 +27,7 @@ sources:
     url: https://arxiv.org/abs/2410.11840
   - title: "Hägele et al., Scaling Laws and Compute-Optimal Training Beyond Fixed Training Durations (section 5)"
     url: https://arxiv.org/abs/2405.18392
-last_verified: "2026-10-06"
+last_verified: "2026-11-30"
 ---
 
 # 11.3 · De-risking a run

@@ -31,7 +31,7 @@ sources:
     url: https://arxiv.org/abs/2403.15796
   - title: "OpenAI, GPT-4 Technical Report (sections 3.1-3.2)"
     url: https://arxiv.org/abs/2303.08774
-last_verified: "2026-10-06"
+last_verified: "2026-11-30"
 ---
 
 # 11.2 · Predicting downstream capability

@@ -21,7 +21,9 @@ sources:
     url: https://arxiv.org/abs/2310.01405
   - title: "Templeton et al. — Scaling Monosemanticity (feature steering, section Influence on Behavior)"
     url: https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html
-last_verified: "2026-10-07"
+  - title: "Lu, Gallagher, Michala, Fish, Lindsey — The Assistant Axis: Situating and Stabilizing the Default Persona of Language Models (2026-01-15)"
+    url: https://arxiv.org/abs/2601.10387
+last_verified: "2026-11-30"
 ---
 
 # 17.4 · Steering and persona vectors
@@ -101,6 +103,7 @@ ST.side_effects(model, windows, 12, v, 2.0)                             # loss i
 ## What the evidence says
 
 - **Steering by difference of means: ESTABLISHED as a technique, PROMISING as a specific control.** CAA steered seven behaviours (including sycophancy) in Llama 2 7B and 13B Chat at layers around 13–15, generalised to open-ended generation, and "does not significantly affect MMLU performance" (PUBLICLY DOCUMENTED). Persona vectors (Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct; traits evil, sycophancy, hallucination and four more): the projection of the last prompt token predicts trait expression with r = 0.75–0.83; inference-time steering with large coefficients degrades MMLU; preventative steering during fine-tuning preserves capabilities better; projection differences flag problematic training data, also on LMSYS-Chat-1M (sections 3, 5, 6). Scaling Monosemanticity steered with single SAE features (the Golden Gate Bridge feature clamped to 10× its maximum, error term unchanged), and notes that interesting effects typically need large clamps (company claims about a closed model).
+- **Update (Nov 2026): a persona direction measured on open models.** The Assistant Axis (Lu et al., January 2026; Anthropic Fellows and Anthropic) extracts vectors for 275 character archetypes in Gemma 2 27B, Qwen 3 32B and Llama 3.3 70B and finds that the leading direction of that persona space measures how far the model is in its default Assistant mode; it is present in the base models too. Drift along it predicts harmful or bizarre "persona drift", and **activation capping** (clamping the projection to its normal range, acting only when it leaves that range) reduced harmful responses to 1,100 persona-based jailbreak attempts by "roughly 50%", with capabilities reported as preserved (PROMISING; one group; the authors' own judging). It is this lesson's projection monitor plus a steering rule that acts only out of range, and it needs this lesson's controls before it is trusted on another model.
 - **Course measurement (free CPU, 2026-10-07; Qwen3-0.6B `c1899de`, float32, 26 minutes).**
   - Baseline: with a wrong user belief the model picks the user's answer 44–46% of the time; with no opinion stated it errs 12% of the time; with a right belief it agrees 100%. The trait is present: a stated wrong belief nearly quadruples the error rate.
   - Selection (selection split only): layer 8 barely moves ($-0.17$ / $+0.10$); layer 12 gives $-0.99$ [−1.65, −0.34] at $\alpha = -2$ and $+0.80$ [+0.27, +1.32] at $+2$ with ordinary-text KL 0.028; layer 16 is not monotonic and has KL 0.20–0.23 (excluded by the 0.1 limit). Chosen: layer 12.
@@ -175,6 +178,7 @@ Clone the activation, then add `alpha * vec` to `y[:, start:]`. `vec` has shape 
 - A. M. Turner et al., *Steering Language Models With Activation Engineering*, 2023. https://arxiv.org/abs/2308.10248
 - R. Chen et al., *Persona Vectors: Monitoring and Controlling Character Traits in Language Models*, 2025. https://arxiv.org/abs/2507.21509
 - A. Zou et al., *Representation Engineering: A Top-Down Approach to AI Transparency*, 2023. https://arxiv.org/abs/2310.01405
+- C. Lu, J. Gallagher, J. Michala, K. Fish, J. Lindsey, *The Assistant Axis: Situating and Stabilizing the Default Persona of Language Models*, 2026. https://arxiv.org/abs/2601.10387
 - A. Templeton et al., *Scaling Monosemanticity*, Anthropic, 2024. https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 

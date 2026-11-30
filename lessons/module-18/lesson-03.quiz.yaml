@@ -6,16 +6,16 @@
     - >-
       Nothing, since a correctly computed score on a human-validated benchmark is still the field's standard.
     - >-
-      Lead with SWE-bench Pro, and if Verified is shown at all, mark it retired and state its audited test flaws.
+      Demote it from the headline, mark it retired with its audited flaws, and flag any successor's own audits.
     - >-
       Rerun Verified with three seeds, since the only known problem with it is high run-to-run variance.
     - >-
       Remove all coding benchmarks, since every public coding benchmark is contaminated by now.
   correct: 1
   explanation: >-
-    OpenAI stopped reporting Verified in February 2026, citing tests that reject correct fixes and contamination, and
-    recommended SWE-bench Pro, whose public set uses copyleft repositories and which keeps held-out and commercial
-    sets private. The lifecycle flag belongs next to any Verified number.
+    OpenAI stopped reporting Verified in February 2026, citing tests that reject correct fixes and contamination. Its
+    recommended successor, SWE-bench Pro, was then audited too (about 30% of public tasks broken, July 2026), so every
+    coding number needs its lifecycle flag, not only the Verified one.
 
 - id: q2
   question: >-

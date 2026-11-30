@@ -19,7 +19,11 @@ sources:
     url: https://arxiv.org/abs/2412.19437
   - title: "Moonshot AI — Kimi K2: Open Agentic Intelligence (section 2.5: WSD schedule)"
     url: https://arxiv.org/abs/2507.20534
-last_verified: "2026-10-04"
+  - title: "Kimi Team — Kimi K3: Open Frontier Intelligence (section 3.2: cosine vs WSD under separately tuned hyperparameters; section 3.3)"
+    url: https://arxiv.org/abs/2607.24653
+  - title: "NVIDIA — Nemotron 3 Ultra technical report (section 2.4: WSD over 20T tokens with a 1-sqrt decay; section 2.7: annealing as a divergence mitigation)"
+    url: https://arxiv.org/abs/2606.15007
+last_verified: "2026-11-30"
 ---
 
 # 07.4 · Schedules
@@ -72,6 +76,8 @@ Lengths 300 and 600 with 10% decays: stable to 540, decays of 30 and 60 steps: $
 
 DeepSeek-V3: 4.3T decay tokens of a 14.8T run, 29%; Kimi K2: 5.5T of 15.5T, 35%. Both decayed far longer than MiniCPM's 10% — a reminder that "10% is enough" was measured on MiniCPM's models and data, and that labs with a single expensive run may choose a long, conservative decay.
 
+> **Update (checked 2026-11-30): two 2026 runs, two answers.** NVIDIA's Nemotron 3 Ultra (550B total, 55B active; arXiv 2606.15007, June 2026) used WSD over a 20T-token horizon: 200B tokens of warmup to a peak of $2.5 \times 10^{-4}$, then a "minus-sqrt" (1-sqrt) decay over the final 5T tokens to $2.5 \times 10^{-6}$ — 25% of the run, in Hägele et al.'s shape (section 2.4). Its section 2.7 adds a use this lesson did not list: when the run diverged late with no identified cause, starting the decay right after rolling back to the 15T checkpoint mitigated the divergence in ablations, and the team shortened the horizon to 20T. A stable phase lets you decide *when* to finish. Kimi K3 (Moonshot AI, arXiv 2607.24653, July 2026) went the other way: Moonshot's own K2 used a WSD-shaped schedule, but for K3 "our scaling-law study consistently favors cosine decay over Warmup Stable Decay", because the two schedules have "markedly different optimal hyperparameters" (peak learning rate and batch size), and with an independent search for each, cosine reached the lower final loss (section 3.2); K3 trained with cosine and a 1% linear warmup (section 3.3). Both are PUBLICLY DOCUMENTED company results without released ablation data. Moonshot's method is the point to keep: it is the equal-tuning-budget comparison this lesson's lab does *not* run (see the H1 verdict and the extension in step 5).
+
 ## Shapes and cost
 
 A schedule changes no tensor. It changes **when you pay** and **what you must store**: every branch point is a full checkpoint (for Baseline-0 in fp32: 122M weights × 4 bytes = 0.49 GB, plus AdamW's two moments, 0.98 GB, about 1.5 GB per kept checkpoint; with Muon one moment for the hidden matrices, about 1.1 GB). The compute arithmetic is in the worked example. On the main path (lengths 3,000 and 6,000 steps of 64 × 1,024 tokens of `pilot-30m`, 10% decays, plus the continuation to 9,000) the lab is 23,700 steps (stable 8,100, decays 3,600, cosine runs 9,000, re-warmed continuation 3,000) of $6.55 \times 10^4$ tokens; at $3.2 \times 10^8$ training FLOPs per token (`accounting.flops_per_token`, `pilot-30m`, $T = 1{,}024$) that is $5.0 \times 10^{17}$ FLOPs, about 0.7 H100-hours at an assumed 20% MFU — PROJECTED, pending the Module 7 pilot.
@@ -93,7 +99,8 @@ python -m frontierlab.optim.train --run runs/wsd-T600 --steps 600 --schedule wsd
 ## What the evidence says
 
 - **WSD and decay branches — ESTABLISHED.** PUBLICLY DOCUMENTED by MiniCPM (sections 4.2–4.3) and Hägele et al. (sections 3–5, which also report that cooldowns give scaling-law fits at reduced cost); production runs with a long constant phase followed by a decay are documented for DeepSeek-V3 (section 4.2) and Kimi K2 (section 2.5).
-- **Decay length and shape — PROMISING / setting-dependent.** "10% is enough" (MiniCPM) and "plateau around 20%", 1-sqrt better than linear (Hägele et al.) are measured on those papers' models; production decays of 29–35% show labs do not treat 10% as a rule.
+- **Decay length and shape — PROMISING / setting-dependent.** "10% is enough" (MiniCPM) and "plateau around 20%", 1-sqrt better than linear (Hägele et al.) are measured on those papers' models; production decays of 25–35% (Nemotron 3 Ultra 25% with 1-sqrt, DeepSeek-V3 29%, Kimi K2 35%) show labs do not treat 10% as a rule.
+- **"WSD matches a tuned cosine" — contested (update, checked 2026-11-30).** MiniCPM and Hägele et al. report parity or better; Kimi K3's scaling-law study, with hyperparameters searched separately for each schedule, found cosine lower at the end and adopted it (section 3.2; company claim, data not released). The branching and continued-training advantages of WSD are not in question; the final-loss comparison depends on tuning each schedule on its own.
 - **Course-scale hypotheses** (lab): (H1) every decay branch ends within the noise of, or below, the cosine run of the same length; (H2) the training loss falls sharply during the decay; (H3) continuing from the stable checkpoint and decaying at 900 beats re-warming the finished cosine-600 run for 300 steps. H2 is robust; H1 and H3 may be within evaluation noise at 0.6–1.8M tokens.
 
 ## Lab
@@ -187,6 +194,8 @@ The stable run's kept checkpoints are evaluated too. The gap between "stable at 
 - A. Hägele et al., *Scaling Laws and Compute-Optimal Training Beyond Fixed Training Durations*, section 3.2 (1-sqrt cooldown, cooldown length). https://arxiv.org/abs/2405.18392
 - DeepSeek-AI, *DeepSeek-V3 Technical Report*, section 4.2. https://arxiv.org/abs/2412.19437
 - Moonshot AI, *Kimi K2*, section 2.5. https://arxiv.org/abs/2507.20534
+- Kimi Team, *Kimi K3: Open Frontier Intelligence*, sections 3.2–3.3. https://arxiv.org/abs/2607.24653
+- NVIDIA, *Nemotron 3 Ultra: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Model for Agentic Reasoning*, sections 2.4 and 2.7. https://arxiv.org/abs/2606.15007
 - Shared code: `labs/common/frontierlab/optim/schedules.py`, `train.py`.
 
 ## Next

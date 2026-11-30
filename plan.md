@@ -634,7 +634,7 @@ verified; open gaps are listed and must be closed before the lesson is written.
 | 23 | mHC: doubly-stochastic residual mixing via Sinkhorn-Knopp, t_max 20, n = 4; 3B/9B/27B; 6.7% time overhead | V | mHC |
 | 24 | Engram: O(1) N-gram lookup; U-shaped allocation law vs MoE; reported gains incl. BBH +5.0 | V | Engram abstract |
 | 25 | Reward hacking in production RL generalised to misalignment; mitigations: prevent hacks, diverse RLHF safety training, inoculation prompting | V | 2511.18397 abstract |
-| 26 | OpenAI stopped reporting SWE-bench Verified: flawed tests in an audited subset; contamination; recommends SWE-bench Pro | P (page returned 403; from search/secondary coverage — check the page manually) | OpenAI 2026-02-23 |
+| 26 | OpenAI stopped reporting SWE-bench Verified: flawed tests in an audited subset; contamination; recommended SWE-bench Pro, a recommendation it retracted on 2026-07-08 after auditing Pro (~30% of public tasks broken) | P (page returned 403; from search/secondary coverage — check the page manually) | OpenAI 2026-02-23 |
 | 27 | METR: 50% time horizon doubling ~7 months since 2019, possibly faster in 2024 | V | METR abstract |
 | 28 | On-policy distillation: per-token reverse KL on student samples; 9–30× saving is vs off-policy SFT (Qwen3-8B student, 32B teacher, AIME'24); RL comparisons are separate figures | C (framing) | Thinking Machines blog |
 | 29 | Inference nondeterminism caused by lack of batch invariance in kernels | V | Thinking Machines blog |

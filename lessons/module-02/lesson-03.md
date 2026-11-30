@@ -23,7 +23,7 @@ sources:
     url: https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md
   - title: "NVIDIA H100 specifications (H100 SXM NVLink 900 GB/s, PCIe Gen5 128 GB/s)"
     url: https://www.nvidia.com/en-us/data-center/h100/
-last_verified: "2026-10-03"
+last_verified: "2026-11-30"
 ---
 
 # 02.3 · Communication and overlap

@@ -25,7 +25,13 @@ sources:
     url: https://arxiv.org/abs/2306.08543
   - title: "Qwen/Qwen3-8B model card (teacher; Apache-2.0; revision b968826d)"
     url: https://huggingface.co/Qwen/Qwen3-8B
-last_verified: "2026-10-07"
+  - title: "GLM-5-Team, GLM-5: from Vibe Coding to Agentic Engineering (section 3.5: on-policy cross-stage distillation)"
+    url: https://arxiv.org/abs/2602.15763
+  - title: "Xiaomi LLM-Core Team, MiMo-V2-Flash Technical Report (multi-teacher on-policy distillation)"
+    url: https://arxiv.org/abs/2601.02780
+  - title: "Hugging Face TRL v1.14.1, Distillation Trainer (trl.DistillationTrainer, generalised JSD, beta default 1.0)"
+    url: https://huggingface.co/docs/trl/v1.14.1/en/distillation_trainer
+last_verified: "2026-11-30"
 ---
 
 # 13.2 · Distillation
@@ -112,13 +118,14 @@ print(led.line(), toy.eval_v2(student)["summary"])
 `frontierlab/pipeline/distill.py` holds the teacher, both divergences, `opd_loss` (sampled and exact), `train_opd`, `teacher_examples` for the off-policy arm and `rl_ledger` to count a Module 12 RL run on the same terms. `hf_stages.py distill --mode offline|onpolicy` is the main-path version on Hugging Face models. Correctness checks in `labs/common/tests/test_pipeline.py`: the sampled surrogate's expected gradient equals the exact reverse-KL gradient by enumeration over a 6-token vocabulary (float64, $10^{-12}$); both divergences by hand; teacher scoring is charged at $N_T/N_s$ times student sampling; teacher samples are charged as teacher, not student, compute.
 
 > [!NOTE]
-> TRL as a mapping (trl 1.14.1 in the course pins): GKD lives in `trl.experimental.gkd` at tag v1.14.1: `GKDConfig(lmbda=..., beta=...)`, where `lmbda` is the student-data fraction $\lambda$ (default 0.5) and `beta` the generalised JSD coefficient; the config's docstring says `beta=0.0` gives the KL divergence and `beta=1.0` the "Inverse KL" (this lesson's reverse KL). It is experimental: pin it and read its loss before trusting it. The sampled per-token form is what Thinking Machines run through an RL loss with "advantages = −reverse KL"; in the course it is `opd_loss(kind="sampled")`.
+> TRL as a mapping (trl 1.14.1 in the course pins; corrected 2026-11-30). The stable trainer for this lesson is `trl.DistillationTrainer` with `trl.DistillationConfig` (`trl/trainer/distillation_trainer.py` and `distillation_config.py` at tag v1.14.1): the student always generates its own completions (fully on-policy, optionally with vLLM), and the loss is the generalised JSD over the teacher's *full* next-token distribution, computed in chunks over the vocabulary, with `beta` selecting the divergence: `beta=0.0` forward KL, `beta=1.0` (the default) reverse KL. That is this lesson's `opd_loss(kind="exact")` at scale, not the sampled form; the teacher must share the student's vocabulary. The older GKD trainer is still there as `trl.experimental.gkd` (`GKDConfig(lmbda=..., beta=...)`, `lmbda` the student-data fraction $\lambda$, default 0.5), experimental: pin it and read its loss before trusting it. The sampled per-token form is what Thinking Machines run through an RL loss with "advantages = −reverse KL"; in the course it is `opd_loss(kind="sampled")`.
 
 ## What the evidence says
 
 - **On-policy distillation beats SFT on teacher outputs for long reasoning: PROMISING, two strong reports.** GKD (summarisation, translation, GSM8K with T5 students): "on-policy and mixed variants consistently outperform supervised variants" (section 4). Thinking Machines (company blog): student Qwen3-8B-Base, teacher Qwen3-32B, from a 400k-example SFT checkpoint at 60% AIME'24, about 150 on-policy steps reached 70%, where extrapolated SFT would need about 2M examples: the 9–30× range above, depending on which teacher costs are counted.
 - **Distillation instead of RL for small models: MODEL-SPECIFIC but documented** (Qwen3 Table 21, company-run: RL 67.6 AIME'24 at 17,920 GPU-hours, on-policy distillation 74.4 at 1,800, from the same off-policy-distilled 8B; RL left pass@64 at 90.0, distillation raised it to 93.3). The comparison needs a teacher that already solves the task; RL does not.
 - **Distillation to recover lost behaviour: PROMISING.** Thinking Machines' personalisation experiment: mid-training Qwen3-8B on internal documents dropped IF-eval from 85% to 79% (70% documents) or 45% (100%); on-policy distillation from the original model brought it back to 83% while keeping most of the knowledge gain (41% vs 36% on internal QA). This is the retention use of distillation the module project uses as its final stage.
+- **Update (Nov 2026): on-policy distillation inside flagship pipelines, not only for small models. MODEL-SPECIFIC, company reports.** GLM-5 (GLM-5-Team, February 2026, section 3.5) runs reasoning RL, then agentic RL, then general RL, and adds "on-policy cross-stage distillation as the final stage" because sequential RL "can lead to the cumulative degradation of previously acquired capabilities": the final checkpoints of the earlier stages are the teachers, and the loss is the RL loss with its advantage replaced by the stop-gradient teacher–student log-ratio, which is this lesson's sampled estimator. MiMo-V2-Flash (Xiaomi, January 2026) introduces "Multi-Teacher On-Policy Distillation" (MOPD), in which RL-trained domain specialists "provide dense and token-level reward" to one student. Both are the retention use above at frontier scale; neither publishes a matched-compute comparison with plain multi-stage RL.
 - **Reverse KL is mode-seeking: ESTABLISHED** as a property of the divergence; whether it is the right choice is task-dependent (GKD finds JSD variants best for small T5 students and the gap shrinking for larger ones).
 - **Course measurement (free CPU, 2026-10-07, torch 2.14.1 CPU, 8 threads; 511 s for 10 runs, plus about 15 minutes once for the teacher, with another module's jobs sharing the CPU).** Student = Module 12's SFT checkpoint; 200 steps × 16 prompts of plain addition; Eval v2 against the SFT start (paired 95% intervals over 200 items):
 
@@ -203,6 +210,9 @@ The table in "What the evidence says". By the decision rule, `sft-teacher` wins 
 - Y. Kim, A. M. Rush, *Sequence-Level Knowledge Distillation*, 2016. https://arxiv.org/abs/1606.07947
 - G. Hinton, O. Vinyals, J. Dean, *Distilling the Knowledge in a Neural Network*, 2015. https://arxiv.org/abs/1503.02531
 - Y. Gu et al., *MiniLLM: On-Policy Distillation of Large Language Models*, 2023. https://arxiv.org/abs/2306.08543
+- GLM-5-Team, *GLM-5: from Vibe Coding to Agentic Engineering*, 2026, section 3.5. https://arxiv.org/abs/2602.15763
+- Xiaomi LLM-Core Team, *MiMo-V2-Flash Technical Report*, 2026 (MOPD). https://arxiv.org/abs/2601.02780
+- Hugging Face TRL v1.14.1, *Distillation Trainer*. https://huggingface.co/docs/trl/v1.14.1/en/distillation_trainer
 - Qwen/Qwen3-8B, revision `b968826d9c46dd6066d109eabc6255188de91218` (8,190,735,360 parameters, Apache-2.0). https://huggingface.co/Qwen/Qwen3-8B
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 

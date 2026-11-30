@@ -21,7 +21,7 @@ sources:
     url: https://arxiv.org/abs/2411.09009
   - title: "Hsu et al. — Liger Kernel: Efficient Triton Kernels for LLM Training"
     url: https://arxiv.org/abs/2410.10989
-last_verified: "2026-10-03"
+last_verified: "2026-11-30"
 ---
 
 # 02.4 · Validating a performance claim

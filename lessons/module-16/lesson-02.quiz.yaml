@@ -14,7 +14,9 @@
   correct: 2
   explanation: >-
     A random instance split of generated tasks leaves nearly every held-out task with training siblings
-    (the lab measured 99% file overlap on a SWE-smith shard). Split by repository before reading the number.
+    (the lab measured 99% file overlap on a SWE-smith shard). SWE-bench Verified does have flawed tests
+    (OpenAI's 2026 audit), but that does not explain why the agent scores so high on your own held-out tasks. Split by
+    repository before reading the number.
 
 - id: q2
   question: >-

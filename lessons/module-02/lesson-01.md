@@ -25,7 +25,7 @@ sources:
     url: https://arxiv.org/abs/2204.02311
   - title: "Dao et al. — FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"
     url: https://arxiv.org/abs/2205.14135
-last_verified: "2026-10-03"
+last_verified: "2026-11-30"
 ---
 
 # 02.1 · From FLOPs to time

@@ -27,7 +27,11 @@ sources:
     url: https://arxiv.org/abs/2508.10925
   - title: "PyTorch 2.14 — tensor attributes (float8_e4m3fn, float8_e5m2, float8_e8m0fnu, float4_e2m1fn_x2)"
     url: https://docs.pytorch.org/docs/2.14/tensor_attributes.html
-last_verified: "2026-10-04"
+  - title: "NVIDIA — Nemotron 3 Ultra technical report (section 2.2: NVFP4 pretraining)"
+    url: https://arxiv.org/abs/2606.15007
+  - title: "Kimi Team — Kimi K3: Open Frontier Intelligence (section 4.1.4: MXFP4 quantization-aware post-training)"
+    url: https://arxiv.org/abs/2607.24653
+last_verified: "2026-11-30"
 ---
 
 # 08.1 · Number formats and scaling
@@ -36,7 +40,7 @@ An 8-bit or 4-bit number cannot hold the values a transformer produces on its ow
 
 ## Why this matters at a frontier lab
 
-Every recent open frontier model has a precision story, and they differ. DeepSeek-V3 trained in FP8 with fine-grained scaling; DeepSeek-V3.1 changed the scale format to UE8M0 "to ensure compatibility with microscaling data formats" (model card); gpt-oss shipped its MoE weights in MXFP4 at "4.25 bits per parameter" (model card section 2.1); NVIDIA pretrained a 12B model on 10T tokens in NVFP4; Kimi K2 Thinking and DeepSeek-V4 quantised expert weights to 4 bits during post-training. Halving the bits halves weight memory and, on hardware with matching tensor cores, doubles peak GEMM throughput (H100: 989 dense BF16 TFLOP/s, 1,979 FP8). Whether a precision choice is safe depends on details that look minor: how many elements share a scale, what format the scale is stored in, whether it rounds up or down. A research engineer has to be able to read a recipe at the bit level, predict what it loses, and test that prediction before an expensive run depends on it.
+Every recent open frontier model has a precision story, and they differ. DeepSeek-V3 trained in FP8 with fine-grained scaling; DeepSeek-V3.1 changed the scale format to UE8M0 "to ensure compatibility with microscaling data formats" (model card); gpt-oss shipped its MoE weights in MXFP4 at "4.25 bits per parameter" (model card section 2.1); NVIDIA pretrained a 12B model on 10T tokens in NVFP4, and in 2026 its 550B-parameter Nemotron 3 Ultra on 20T tokens with the same kind of recipe (technical report section 2.2); Kimi K2 Thinking and DeepSeek-V4 quantised expert weights to 4 bits during post-training, and Kimi K3 (2026) trains its MoE experts with MXFP4 weights and MXFP8 activations throughout post-training (report section 4.1.4). Halving the bits halves weight memory and, on hardware with matching tensor cores, doubles peak GEMM throughput (H100: 989 dense BF16 TFLOP/s, 1,979 FP8). Whether a precision choice is safe depends on details that look minor: how many elements share a scale, what format the scale is stored in, whether it rounds up or down. A research engineer has to be able to read a recipe at the bit level, predict what it loses, and test that prediction before an expensive run depends on it.
 
 ## The idea
 
@@ -242,6 +246,8 @@ Reshape to `(R, C // 16, 16)` and take `amax` over the last dimension with `keep
 - DeepSeek-AI, *DeepSeek-V3.1* model card, Introduction. https://huggingface.co/deepseek-ai/DeepSeek-V3.1
 - OpenAI, *gpt-oss-120b & gpt-oss-20b Model Card*, section 2.1. https://arxiv.org/abs/2508.10925
 - PyTorch 2.14, tensor attributes (FP8, E8M0 and packed FP4 dtypes). https://docs.pytorch.org/docs/2.14/tensor_attributes.html
+- NVIDIA, *Nemotron 3 Ultra* technical report, section 2.2. https://arxiv.org/abs/2606.15007
+- Kimi Team, *Kimi K3: Open Frontier Intelligence*, section 4.1.4. https://arxiv.org/abs/2607.24653
 - Shared code: `labs/common/frontierlab/precision/formats.py`, `quant.py`. Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next

@@ -22,7 +22,7 @@ sources:
     url: https://arxiv.org/abs/2506.15841
   - title: "verl documentation, Agent Loop (AgentLoopOutput.response_mask: 1 for LLM-generated tokens, 0 for tool responses)"
     url: https://verl.readthedocs.io/en/latest/advance/agent_loop.html
-last_verified: "2026-10-07"
+last_verified: "2026-11-30"
 ---
 
 # 16.3 · Multi-turn agentic RL

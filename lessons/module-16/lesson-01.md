@@ -27,7 +27,11 @@ sources:
     url: https://arxiv.org/abs/2511.18397
   - title: "Baker et al. (OpenAI), Monitoring Reasoning Models for Misbehavior (section 2.1: exit(0) and raise SkipTest as systemic hacks)"
     url: https://arxiv.org/abs/2503.11926
-last_verified: "2026-10-07"
+  - title: "OpenAI, Why we no longer evaluate SWE-bench Verified (2026-02-23: audit of 138 hard problems, 59.4% with material test or description issues; contamination evidence)"
+    url: https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/
+  - title: "OpenAI, Separating signal from noise in coding evaluations (2026-07-08: about 30% of SWE-bench Pro tasks estimated broken)"
+    url: https://openai.com/index/separating-signal-from-noise-coding-evaluations/
+last_verified: "2026-11-30"
 ---
 
 # 16.1 · Environments and verifiers
@@ -139,6 +143,7 @@ The evaluation-integrity lab turns defence 4 into a runnable attack. Its toy run
 
 - **Execution-based verification against hidden tests: ESTABLISHED.** SWE-bench scores a patch by running FAIL_TO_PASS and PASS_TO_PASS tests in the repository (section 2); OSWorld scores the final machine state with per-task scripts (section 2.2.3). Both are PUBLICLY DOCUMENTED.
 - **Verifiers have false rejects that matter: PUBLICLY DOCUMENTED** (SWE-bench Verified's screening of tests that reject valid solutions; OSWorld-Verified's July 2025 revision lists overly strict evaluators among about 300 fixed issues, lesson 16.5).
+- **Update (Nov 2026): human screening did not remove them.** In February 2026 OpenAI stopped reporting SWE-bench Verified. It audited 138 problems that o3 did not solve consistently over 64 runs and found material issues in 59.4% of them: 35.5% had "narrow" tests that reject correct solutions, 18.8% "wide" tests that check behaviour the issue never asks for; frontier models could also reproduce gold patches or problem details for some tasks (contamination). OpenAI recommended SWE-bench Pro instead, then in July 2026 estimated that about 30% of SWE-bench Pro tasks are broken too and withdrew that recommendation (PUBLICLY DOCUMENTED, company audits). The lesson for an environment builder: a verifier screened once by people still needs the false-reject probes of this lesson, and a benchmark's error rate is concentrated in exactly the hard tasks that separate strong agents.
 - **Hiding tests reduces exploitation and costs performance: PUBLICLY DOCUMENTED** for ImpossibleBench's setting (section 5.2). How large the trade is in your environment is a measurement you have to make.
 - **Property checks and fresh inputs in RL verifiers: REASONABLE INDUSTRY PRACTICE.** No public ablation compares them inside an RL run at scale. Lesson 16.4 runs the toy version.
 - **Course measurement (free CPU, 2026-10-07):** on 18 tasks (6 specs × 3 seeds), the visible-only verifier's false-accept rate was 0.667 with every lookup table accepted; the hidden verifier (3 visible + 8 hidden) accepted 1 of 36 wrong or loophole submissions (a `running_max` bug whose failing inputs never came up); the robust verifier accepted none; no verifier rejected a reference solution. Details in the lab's results box.
@@ -235,6 +240,8 @@ checked inputs correctly — and hidden and fresh inputs close it. Compare after
 
 - C. E. Jimenez et al., *SWE-bench: Can Language Models Resolve Real-World GitHub Issues?*, 2023, section 2. https://arxiv.org/abs/2310.06770
 - OpenAI, *Introducing SWE-bench Verified*, 2024-08-13. https://openai.com/index/introducing-swe-bench-verified/
+- OpenAI, *Why we no longer evaluate SWE-bench Verified*, 2026-02-23. https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/
+- OpenAI, *Separating signal from noise in coding evaluations*, 2026-07-08. https://openai.com/index/separating-signal-from-noise-coding-evaluations/
 - T. Xie et al., *OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments*, 2024, section 2.2.3. https://arxiv.org/abs/2404.07972
 - Z. Zhong, A. Raghunathan, N. Carlini, *ImpossibleBench: Measuring LLMs' Propensity of Exploiting Test Cases*, 2025, sections 4 and 5.2. https://arxiv.org/abs/2510.20270
 - S. Von Arx, L. Chan, B. Barnes (METR), *Recent Frontier Models Are Reward Hacking*, 2025-06-05. https://metr.org/blog/2025-06-05-recent-reward-hacking
