@@ -44,6 +44,6 @@ Plan revision 2 (2026-10-03, after the external review) — new decisions needed
 
 - The daily/weekly cloud routines now research and update this course instead of the LLM Research Engineer course (tals-academy `docs/course-upkeep/`). The parent course's 64 open WAIT topics were copied to `research/deferred/`.
 - Audit done for all 20 modules (details in `research/CHANGELOG.md`, 2026-W49). Not re-verified line by line, only link-checked: 06.3, 06.5, 07.3, 08.4, 13.1, 14.2, 14.4, 15.1 (paper-based, judged stable).
-- Decide: 01.2 tags MLA PROMISING while 03.1 and plan.md tag it ESTABLISHED; GLM-5's MLA-vs-GQA result makes the quality evidence mixed although four labs ship it. Left as is.
+- DONE (2026-11-30): MLA is now ESTABLISHED in both 01.2 and 03.1 (four labs, ablations in two reports), with the note that it does not settle MLA vs GQA.
 - Course pins (torch 2.14.1, transformers 5.18.0, vLLM 0.30.0, TRL 1.14.1, TorchTitan 0.3.0, circuit-tracer 0.5.0, SAELens 6.53.0) are behind current releases; re-pin at the next pilot round, not before (needs re-runs). Note: torch 2.15 DCP checkpoints do not load in 2.14.
 - Glossary candidates the audit suggested (not added): Muon Split, K=V sharing, Per-Head Muon, CSA2, MiniMax Sparse Attention, Attention Residuals, iHC, indexer sharing, score centering, quality-aware upsampling, microanneal, IFBench, on-policy cross-stage distillation, MOPD, FLy, DFlash, reasoning effort modes, activation capping, J-lens, OSWorld 2.0, alignment eval tells, dilution effect.
