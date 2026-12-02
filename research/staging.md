@@ -68,3 +68,66 @@ candidates here (full records); the weekly review evaluates them, archives this 
 - **Potential course lesson:** none yet; possible ablation in the 13.2 lab.
 - **Confidence:** low
 - **Recommendation:** monitor
+
+### C-20261202-01 · Draw-once (coupled) stochastic rounding when exporting trainer weights to a low-precision RL sampler
+
+- **Class:** B
+- **Date discovered:** 2026-12-02
+- **Date published:** 2026-11-28
+- **Source:** https://arxiv.org/abs/2611.39082
+- **Organization/researchers:** Chuyue Wang, Shi Wang (equal contribution; affiliations not listed on the abstract page)
+- **Category:** RL/post-training
+- **What changed:** When RL trainers export weights to an FP8 sampler with stochastic rounding, drawing fresh random roundings at every export makes trainer and sampler disagree on token probabilities for the same checkpoint and forces many weights to change between exports. The paper draws one random threshold per weight once and reuses it at every export ("draw-once rounding").
+- **Technical summary:** Claims the coupling keeps each export's marginal stochastic-rounding distribution (so each export stays unbiased) while minimizing, in expectation, any convex cost of how far the exported weight moves between exports. Reported (authors' runs, two Qwen3 sizes, two FP8 grids): +11.1 to +19.4 points average held-out logic-puzzle accuracy over fresh draws during training; for Qwen3-0.6B with power-of-two scales, fresh draws need 266x as many bytes to encode changed weights; on 4 GPUs, overlapping sampling and training with draw-once gives 1.26x the synchronous optimizer step rate.
+- **Why it might matter:** A small, testable mechanism inside 14.3 (rollout systems and staleness): the rounding policy at weight sync is an unlisted source of trainer/sampler mismatch and of weight-sync bandwidth. A CPU demo (fresh vs coupled stochastic rounding of a slowly changing FP32 tensor to an FP8 grid; count changed elements and measure bias) fits the 08.1 rounding code already in `labs/common/frontierlab/precision/formats.py`.
+- **Evidence of adoption:** single paper, no code, not reproduced; no RL stack (verl, TRL, OpenRLHF, slime) documents it.
+- **Major organizations using it:** none documented.
+- **Open-source implementation:** none
+- **Paper:** https://arxiv.org/abs/2611.39082
+- **Code:** none
+- **Relationship to existing course material:** lessons/module-14/lesson-03.md (rollout systems, staleness, weight sync); lessons/module-08/lesson-01.md (stochastic rounding). Related deferred topics research/deferred/bf16-stochastic-rounding-rl.md (stochastic rounding of FP32 masters to BF16 in RLVR; this paper is a different use of SR, at export to the sampler, so it does not meet that topic's "independent confirmation" bar) and research/deferred/rl-mismatch-rounding-location-alignment.md (rounding as a source of training-inference mismatch).
+- **Potential course lesson:** a "common mistakes" item or short worked example in 14.3: fresh stochastic rounding at every FP8 export changes many weights and the sampler's log-probs; coupled rounding keeps unbiasedness without the churn.
+- **Confidence:** low
+- **Recommendation:** monitor; consider together with bf16-stochastic-rounding-rl and rl-mismatch-rounding-location-alignment if code or adoption in an RL stack appears.
+
+### C-20261202-02 · Ratio-Free Policy Optimization (RFPO): reward-weighted likelihood instead of importance ratios under rollout reuse and engine drift
+
+- **Class:** B
+- **Date discovered:** 2026-12-02
+- **Date published:** 2026-11-28
+- **Source:** https://arxiv.org/abs/2611.38446
+- **Organization/researchers:** Xiaohu Xie, Shahin Boluki, Ketan Ramaneti, Apoorva Kumar, Benjamin Z. Yao (affiliations not listed on the abstract page)
+- **Category:** RL/post-training
+- **What changed:** Argues practical LLM RL is never strictly on-policy (rollouts reused across several optimizer steps, sampled by a separate inference engine) and that once this drift is large, importance-weighted estimators (GRPO) have higher gradient error than a ratio-free one. Proposes RFPO: reward-weighted maximum likelihood with z-score advantages, negative samples and a per-token trust region; no importance ratio, no reference model, no KL term.
+- **Technical summary:** Frames GRPO and iterative rejection-sampling SFT as points in one on-policy fine-tuning loop; bias-variance analysis of ratio vs ratio-free gradients as a function of drift. Reported on Qwen3-4B (math and code): RFPO stays stable as optimizer steps per batch increase, while GRPO degrades and collapses on LiveCodeBench-v6; about 1.4x faster per step than KL-free GRPO on math (authors' runs).
+- **Why it might matter:** 14.2 runs a controlled objective comparison and 14.3 measures staleness; "steps per batch" (rollout reuse) as the swept variable, with a ratio-free arm, is a cheap addition that tests whether the importance ratio helps or hurts at the course's drift levels.
+- **Evidence of adoption:** single paper, no code, not reproduced.
+- **Major organizations using it:** none documented.
+- **Open-source implementation:** none
+- **Paper:** https://arxiv.org/abs/2611.38446
+- **Code:** none
+- **Relationship to existing course material:** lessons/module-14/lesson-01.md (objectives derived), lessons/module-14/lesson-02.md (controlled objective comparison), lessons/module-14/lesson-03.md (staleness); related research/deferred/rl-prefix-kl-trust-region-clipping.md (trust regions under mismatch).
+- **Potential course lesson:** none yet; possible extra arm in the 14.2 comparison.
+- **Confidence:** low
+- **Recommendation:** monitor; promote if code or an independent comparison under controlled drift appears.
+
+### C-20261202-03 · Teacher choice in on-policy distillation: proximity (teacher log-prob on student tokens) over teacher strength
+
+- **Class:** B
+- **Date discovered:** 2026-12-02
+- **Date published:** 2026-11-28
+- **Source:** https://arxiv.org/abs/2611.38593
+- **Organization/researchers:** Zhiyuan Ma (single author; affiliation not listed on the abstract page)
+- **Category:** RL/post-training
+- **What changed:** Compares choosing an on-policy-distillation teacher by benchmark strength vs by the teacher's mean log-probability on the student's own early reasoning tokens. A "future self" teacher (the same starting model after RL) scored highest on that proximity measure and gave the largest gain; two stronger teachers left the student worse.
+- **Technical summary:** Code: 172 competitive-programming problems; future-self teacher raised the student's mean score from 7.10 to 13.55 (of 100); two stronger teachers left it below 4. A demonstration-then-execution-reward recipe showed no clear gain over the best distillation checkpoint. The proximity ranking was found retrospectively on code and then tested prospectively on competition math, where the future-self student finished 7.0 points ahead of a student taught by a stronger 32B teacher.
+- **Why it might matter:** 13.2 teaches on-policy distillation (per-token reverse KL on the student's samples). A teacher-selection rule that costs one scoring pass is a concrete, cheap pre-experiment check, and the claim that a stronger teacher can hurt is directly testable in the 13.2 lab.
+- **Evidence of adoption:** single-author paper, small evaluation set (172 problems), no code, not reproduced.
+- **Major organizations using it:** none documented.
+- **Open-source implementation:** none
+- **Paper:** https://arxiv.org/abs/2611.38593
+- **Code:** none
+- **Relationship to existing course material:** lessons/module-13/lesson-02.md (on-policy distillation); related staging item C-20261201-03 (correctness of the privileged context in on-policy self-distillation; a different question about the same method).
+- **Potential course lesson:** none yet; possible "teacher proximity" pre-check in the 13.2 lab.
+- **Confidence:** low
+- **Recommendation:** monitor; review together with C-20261201-03 if a second source on teacher selection for on-policy distillation appears.
