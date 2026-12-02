@@ -54,3 +54,22 @@
     Coconut's ablation "w/o curriculum" performs no better than no-CoT; the multi-stage curriculum guided by
     language reasoning chains is what makes it work. The thoughts are trained end to end through the gradient,
     and the method is defined for ordinary transformers.
+
+- id: q4
+  question: >-
+    You convert a pretrained 1B model into a looped prelude/core/coda model and continue training it at mean
+    recurrence 4. On GSM8K at test recurrence 1 it scores far below the fine-tuned parent. What is the right reading?
+  options:
+    - >-
+      The conversion damaged the model, because dropping pretrained layers removes knowledge that training cannot restore.
+    - >-
+      The adapter failed to learn, because a linear map over the concatenated state cannot mix prelude and core outputs.
+    - >-
+      The training recurrence was too low, so the model should be retrained at mean 32 before any evaluation is run.
+    - >-
+      At recurrence 1 it is a pruned parent; evaluate at higher test recurrence and compare at matched FLOPs too.
+  correct: 3
+  explanation: >-
+    In McLeish et al.'s Table 1 the retrofitted TinyLlama scores 26.5 on GSM8K at recurrence 1 and 51.2 at 32,
+    against 45.2 for the parent. The gain only appears when the extra depth is run, and that depth costs compute,
+    so the fair comparison is at matched FLOPs as well as matched parameters.

@@ -7,7 +7,7 @@ prerequisites: ["06.1"]
 objectives:
   - Explain masked diffusion language modelling as LLaDA defines it — forward masking, the 1/t-weighted loss and why it bounds the likelihood — and contrast its sampling cost with autoregressive decoding.
   - Implement the LLaDA loss terms, its lower-variance likelihood estimator and the low-confidence remasking schedule, and verify that both estimators have the same expectation.
-  - Describe Coconut's continuous thoughts and recurrent-depth models, and compute what each costs per generated answer.
+  - Describe Coconut's continuous thoughts and recurrent-depth models, including retrofitting recurrence onto a pretrained model, and compute what each costs per generated answer.
   - Train a tiny masked-diffusion model and report its likelihood bound next to an autoregressive loss without presenting them as the same quantity; state what Gemini Diffusion discloses and nothing more.
 volatility: concept
 sources:
@@ -21,7 +21,11 @@ sources:
     url: https://deepmind.google/models/gemini-diffusion/
   - title: "Bie et al. — LLaDA2.0: Scaling Up Diffusion Language Models to 100B (abstract)"
     url: https://arxiv.org/abs/2512.15745
-last_verified: "2026-11-30"
+  - title: "McLeish et al. — Teaching Pretrained Language Models to Think Deeper with Retrofitted Recurrence, sections 3–4"
+    url: https://arxiv.org/abs/2511.07384
+  - title: "Looped-Qwen3.8-27B model card (community, self-reported)"
+    url: https://huggingface.co/sliderforthewin/Looped-Qwen3.8-27B
+last_verified: "2026-12-02"
 ---
 
 # 06.7 · Non-autoregressive and latent reasoning
@@ -59,6 +63,14 @@ $$e = P(x), \quad s_0 \sim \mathcal{N}(0, \sigma^2 I), \quad s_i = R(A[s_{i-1}; 
 
 Training samples $r$ per step from a log-normal Poisson distribution with mean $\bar r = 32$ and backpropagates only through the last $k = 8$ iterations, so memory does not grow with $r$ (section 3.3). The reported model has shape $(l_P, l_R, l_C) = (2, 4, 2)$, hidden size 5,280, about 1.5B parameters in prelude and coda, 1.5B in the core and 0.5B in the tied embedding, trained on about 800B tokens (section 4); at test time it improves "up to a computation load equivalent to 50 billion parameters" (abstract).
 
+### Retrofitting recurrence onto a pretrained model
+
+Recurrent depth does not have to be trained from scratch. McLeish et al. (arXiv 2511.07384, November 2025, with Geiping and Goldstein) convert existing 1B models into the same prelude/core/coda shape. They first remove some layers from the pretrained stack. They then assign early layers to the prelude and later layers to the core and the coda, because their search found that "selecting the early layers for the prelude and later layers for the recurrent block and coda performs best" (section 3). TinyLlama-1.1B becomes $(4, 8, 4)$: it keeps layers 0–3, 10–17 and 18–21 of 22, dropping layers 4–9 and keeping 72.7% of the parameters. OLMo-2-1B and Llama-3.2-1B become $(4, 6, 4)$, each dropping layers 4 and 5. The parts that do not exist in the parent model are new: the state $s_0$ starts from noise, and a linear adapter maps the concatenation $[s_{i-1}; e]$ from $2h$ back to $h$. The model is then trained further, with the mean recurrence count scheduled upward during training rather than fixed at the final value, and with Muon (their AdamW runs spiked and diverged). Their curriculum ramps it up over the first 75% of steps. A short "healing" phase on general text before the task data helped in their two-phase runs.
+
+What it buys (Table 1, TinyLlama, about 52B tokens, trained at mean recurrence 4): at test recurrence 32 the $(4,8,4)$ model scores 51.2 on GSM8K against 45.2 for the parent fine-tuned on the same data, and 44.8 vs 44.4 on MMLU. At test recurrence 1 it scores 26.5 on GSM8K: the depth has to be spent at inference for the gain to appear. The authors' summary is that recurrent models are "competitive on a per-FLOP basis for inference", at 1B parameters and 50B tokens, focused on maths.
+
+A lighter community variant (Looped-Qwen3.8-27B, Hugging Face, late 2026) keeps all of Qwen3.8-27B frozen and trains only a 62.8M-parameter gated adapter (0.23% of the model) that loops layers 24–39. $T = 1$ is claimed to be bit-identical to the base model, and $T = 2, 3$ run 80 and 96 effective layers. The card reports large thinking-token reductions with mixed accuracy. Every number is the author's own, mixed across checkpoints and token budgets. On GPQA Diamond it is below the base model (80.8–82.3% vs 86.9%). Treat it as a demonstration that the retrofit can be bolted on, not as evidence that it helps.
+
 ### Gemini Diffusion — what is disclosed
 
 The model page discloses: it is "experimental"; diffusion models "learn to generate outputs by refining noise, step-by-step" and can correct errors during generation; a benchmark table against Gemini 2.0 Flash-Lite (e.g. HumanEval 89.6% vs 90.2%, LiveCodeBench v6 30.9% vs 28.5%, GPQA Diamond 40.4% vs 56.5%, AIME 2025 23.3% vs 20.0%); and "sampling speed excluding overhead 1479 tokens / sec", "overhead 0.84 sec", averaged across the reported evals. Architecture, size, training data and hardware are not disclosed; anything beyond the page is INFERENCE.
@@ -75,7 +87,7 @@ For a mask set $S$ of size $s$, Eq. 3 weights it by $\int_0^1 \frac{1}{t} t^s (1
 
 ### Steps per answer
 
-A 256-token answer: autoregressive decoding takes 256 steps, each over one new token with a cache. LLaDA with 64 sampling steps takes 64 full passes over prompt + 256 positions, committing 4 tokens per step. With a 512-token prompt that is $64 \cdot 768 = 49{,}152$ token-positions processed against about $256$ for cached AR decoding plus the prompt's 512 once — fewer *sequential* steps, far more total compute; whether it is faster depends on whether decode was latency-bound (Module 15). Coconut with $k = 6$ thoughts adds 6 decode steps. A recurrent-depth model at $r = 32$ runs $2 + 4 \cdot 32 + 2 = 132$ layers per token: about $2 \cdot (1.5 + 32 \cdot 1.5) = 99$ GFLOPs per token, the "50B-parameter" equivalent.
+A 256-token answer: autoregressive decoding takes 256 steps, each over one new token with a cache. LLaDA with 64 sampling steps takes 64 full passes over prompt + 256 positions, committing 4 tokens per step. With a 512-token prompt that is $64 \cdot 768 = 49{,}152$ token-positions processed against about $256$ for cached AR decoding plus the prompt's 512 once — fewer *sequential* steps, far more total compute; whether it is faster depends on whether decode was latency-bound (Module 15). Coconut with $k = 6$ thoughts adds 6 decode steps. A recurrent-depth model at $r = 32$ runs $2 + 4 \cdot 32 + 2 = 132$ layers per token: about $2 \cdot (1.5 + 32 \cdot 1.5) = 99$ GFLOPs per token, the "50B-parameter" equivalent. The retrofitted TinyLlama $(4, 8, 4)$ at $r = 32$ runs $4 + 8 \cdot 32 + 4 = 264$ layers per token against the parent's 22: twelve times the per-token compute, so it should be compared with the parent at matched FLOPs as well as matched parameters.
 
 ## Shapes and cost
 
@@ -105,6 +117,7 @@ Correctness checks, passing in `test_blocks.py`: Eq. 3 and Eq. 6 have exactly th
 - **Masked diffusion LMs — PROMISING.** LLaDA (PUBLICLY DOCUMENTED, 8B, one lab) is competitive with same-size AR baselines on many benchmarks; its authors' AR baselines were "self-constructed", and the comparison is at their data and scale. Gemini Diffusion's numbers are a company claim without architecture disclosure (its page, checked 2026-11-30, still calls it an experimental demo with the same figures). **Update (Nov 2026), missed when this lesson was written:** LLaDA2.0 (arXiv 2512.15745, December 2025, Ant Group with Renmin University and others) scales masked diffusion to MoE models of 16B and 100B total parameters, not by pretraining from scratch as LLaDA 8B was, but by converting a pretrained autoregressive model with a block-diffusion schedule (block size grown, then full-sequence diffusion, then back to small blocks), followed by SFT and DPO; the abstract claims "superior performance and efficiency at the frontier scale" without numbers there. Same research line, larger scale, a different recipe: still PROMISING, and the conversion route means its quality cannot be separated from the AR model it started from.
 - **Continuous thoughts (Coconut) — PROMISING, small scale.** GPT-2-sized evidence on synthetic logic and GSM8k; the method needs a language-CoT curriculum, and training is sequential in the number of thoughts.
 - **Recurrent depth — PROMISING, one model.** A 3.5B proof of concept; gains concentrate on reasoning tasks (GSM8k improves with $r$, OpenBookQA saturates early; Figure 1).
+- **Retrofitted recurrence — PROMISING, small scale (added Dec 2026).** One academic group, three 1B models, gains mostly on maths when depth is spent at test time (arXiv 2511.07384). The frozen-27B adapter variant is a single self-reported model card with no independent evaluation and mixed results.
 - **Open questions:** evaluation parity (likelihood bounds vs exact NLL; reasoning compute matched in FLOPs), serving support (no KV cache for diffusion; variable depth per token), and whether these mix with the rest of a production stack.
 
 ## Lab
@@ -153,6 +166,7 @@ What to write about it. The diffusion model's bound is 0.64 nats above the AR lo
 - **Counting diffusion sampling steps as decode steps.** Each step is a full pass over the whole sequence without a cache; compare compute and latency, not step counts.
 - **Training Coconut without the curriculum.** The paper's own ablation finds it no better than no chain of thought.
 - **Reading recurrent-depth FLOPs from the parameter count.** A 3.5B model at $r = 32$ costs like a ~50B one per token.
+- **Evaluating a retrofitted looped model at recurrence 1.** The gain appears only when the extra depth is run; at $r = 1$ it is a pruned parent and scores below it.
 - **Attributing an architecture to Gemini Diffusion.** Google discloses benchmarks and speed, not design.
 
 ## References
@@ -162,6 +176,8 @@ What to write about it. The diffusion model's bound is 0.64 nats above the AR lo
 - J. Geiping et al., *Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach*, sections 3–4. https://arxiv.org/abs/2502.05171
 - Google DeepMind, *Gemini Diffusion*. https://deepmind.google/models/gemini-diffusion/
 - T. Bie et al., *LLaDA2.0: Scaling Up Diffusion Language Models to 100B*, 2025, abstract. https://arxiv.org/abs/2512.15745
+- S. McLeish et al., *Teaching Pretrained Language Models to Think Deeper with Retrofitted Recurrence*, 2025, sections 3–4 and Table 1. https://arxiv.org/abs/2511.07384
+- sliderforthewin, *Looped-Qwen3.8-27B* (Hugging Face model card; self-reported). https://huggingface.co/sliderforthewin/Looped-Qwen3.8-27B
 - Shared code: `labs/common/frontierlab/blocks/diffusion.py`, `latent.py`. Software versions: [references/versions.md](../../references/versions.md).
 
 ## Next
