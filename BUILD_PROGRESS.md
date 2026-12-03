@@ -60,14 +60,6 @@ PROJECTED (pending pilot) and the free variants are written after the pilot, per
 - [x] Final QA (2026-10-08): dry-run import 85 lessons 0 problems; 0 broken links; 105 quiz files clean; all lab solutions and labs/common tests pass (CPU)
 - [ ] (after first release) Module 21 — multimodal elective
 
-## Lesson review passes
-
-Recorded as `review_pass: N` in the lesson's front matter.
-
-| Lesson | Pass | Date |
-|---|---|---|
-| 16.2 | 2 | 2026-12-03 |
-
 ## Who is working on what
 
 - 2026-10-07: Modules 19 and 20 done and integrated. Plan 14.1/14.2 claim-check records for them are in curriculum/inbox/module-19-shared-changes.md section 5 and module-20-shared-changes.md section 7 (plan not edited). Next: HF artefacts (Tal), final QA.

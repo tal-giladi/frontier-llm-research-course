@@ -23,7 +23,6 @@ sources:
   - title: "OpenAI, Why we no longer evaluate SWE-bench Verified (2026-02-23)"
     url: https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/
 last_verified: "2026-11-30"
-review_pass: 2
 ---
 
 # 16.2 · Software-engineering tasks
