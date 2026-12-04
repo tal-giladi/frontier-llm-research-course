@@ -194,3 +194,66 @@ candidates here (full records); the weekly review evaluates them, archives this 
 - **Potential course lesson:** a possible extra arm in the 14.3 lab: per-sample lag by response length vs a rejection rule at equal throughput.
 - **Confidence:** low
 - **Recommendation:** monitor; review together with C-20261202-02 as "14.3 staleness evidence" if code or a second group's result appears.
+
+### C-20261204-01 · Long-context speculative decoding is limited by distance, not length: the "proximity law" and FreeLong (target-selected working set for the drafter)
+
+- **Class:** B
+- **Date discovered:** 2026-12-04
+- **Date published:** 2026-12-02
+- **Source:** https://arxiv.org/abs/2612.03576
+- **Organization/researchers:** Xiaolin Lin, Kai-Chiang Wu, Freddy Gabbay, Shaoyi Huang, Bing Li, Grace Li Zhang (affiliations not listed on the abstract page)
+- **Category:** inference
+- **What changed:** Explains why drafter acceptance collapses on long inputs: acceptance stays high while the text the next tokens depend on lies within the drafter's effective range (the longest distance it saw in training, or its attention window) and falls when that text is farther back; input length alone matters less.
+- **Technical summary:** The effect is reported for EAGLE-3, DFlash and DSpark drafters on several targets. FreeLong (training-free, lossless) uses the target's own attention to pick the needed sentences and gives the drafter only those plus the most recent tokens (a 2K-token working set). Across ten released drafters at 32K and 128K tokens: acceptance 1.8-2.6x the original drafters on RULER, 1.2-2.6x on AgentLongBench; in SGLang 1.6-6.6x faster than the target alone and 1.2-2.3x faster than the original drafters (authors' runs).
+- **Why it might matter:** 15.2 measures acceptance by draft position and predicts speed-up from it, but only on short contexts. A drafter that silently loses acceptance at 32K+ turns a reported speed-up into a context-length-dependent one; the proximity law is a falsifiable, cheap-to-test design rule (bucket acceptance by distance to the needed span, not by input length).
+- **Evidence of adoption:** single paper; implemented on SGLang per the abstract; not reproduced; no code link on the abstract page.
+- **Major organizations using it:** none documented.
+- **Open-source implementation:** none located
+- **Paper:** https://arxiv.org/abs/2612.03576
+- **Code:** none located
+- **Relationship to existing course material:** lessons/module-15/lesson-02.md (speculative decoding, EAGLE-3 acceptance, batch-size caveat); research/deferred/speculative-decoding.md (cluster on relaxed verification and drafts; long-context acceptance is not in it, so this is a new sub-question, not new evidence for the deferred items).
+- **Potential course lesson:** a dated extension in 15.2: acceptance vs distance-to-evidence at fixed input length, with the drafter's training length as the predicted break point.
+- **Confidence:** medium
+- **Recommendation:** monitor; promote if code appears or an engine (SGLang/vLLM) adopts a distance-aware drafter context, or a second group reports the same break point.
+
+### C-20261204-02 · DR Tulu 2 / DR-Anything: RL for deep-research agents in simulated local-search environments, with no reported sim-to-real gap
+
+- **Class:** B
+- **Date discovered:** 2026-12-04
+- **Date published:** 2026-12-01
+- **Source:** https://arxiv.org/abs/2612.02821
+- **Organization/researchers:** Zijian Chen, Gonçalo Faria, Jingming Zhuo, Rulin Shao, Shashank Gupta, Dongfu Jiang, Luke Zettlemoyer, Pang Wei Koh, Noah A. Smith, Faeze Brahman, Pradeep Dasigi, Akari Asai (affiliations not listed on the abstract page; author list matches the AI2 / UW DR Tulu line)
+- **Category:** agents
+- **What changed:** Replaces live web search during agent RL with a simulated environment built per task: from a document collection and a few seed examples, an agent generates grounded questions with verifiers and expands the local corpus with pages it is likely to query (general web, finance, science).
+- **Technical summary:** Local retrieval cuts search wait per rollout about 233x and removes per-query API cost. Authors report agents trained in simulation perform on par with agents trained on live search. DR-Tulu2-4B, trained only in simulation, is reported best among open deep-research agents on 9 of 10 benchmarks (authors' runs).
+- **Why it might matter:** 16.3 states that multi-turn agent RL cost is rollout-bound and includes environment latency in its cost formula; a controlled sim-vs-live comparison is exactly the kind of experiment that decides whether a cheap environment is a valid proxy. The "no sim-to-real gap" claim is testable and would change how agent-RL experiments are budgeted.
+- **Evidence of adoption:** single paper from a major academic group with a prior open release (DR Tulu); code/data/model not linked on the abstract page yet; not reproduced.
+- **Major organizations using it:** none documented beyond the authors.
+- **Open-source implementation:** none located on the abstract page
+- **Paper:** https://arxiv.org/abs/2612.02821
+- **Code:** none located
+- **Relationship to existing course material:** lessons/module-16/lesson-03.md (multi-turn agent RL, Search-R1 masking, rollout cost); research/deferred/agent-training-data-synthesis-graphforge.md (synthetic agent-training data via simulation; different question: task synthesis rather than a simulated retrieval environment).
+- **Potential course lesson:** a dated note in 16.3 on environment fidelity: how to measure a sim-to-real gap (same policy, same tasks, live vs local retrieval) before trusting simulated rollouts.
+- **Confidence:** medium
+- **Recommendation:** monitor; promote if the environments/model are released and a second group trains on them or measures the sim-to-real gap independently.
+
+### C-20261204-03 · Learning-rate transfer for GRPO post-training under CompleteP (width and depth)
+
+- **Class:** B
+- **Date discovered:** 2026-12-04
+- **Date published:** 2026-12-01
+- **Source:** https://arxiv.org/abs/2612.02728
+- **Organization/researchers:** Yihe Dong, Gage DeZoort, Mufan Li (affiliations not listed on the abstract page)
+- **Category:** RL/post-training
+- **What changed:** Shows the GRPO objective is compatible with the CompleteP parameterization (feature-learning scaling across width and depth) and tests whether learning rates tuned on a small model transfer to wider/deeper ones during RLVR.
+- **Technical summary:** On verifiable-reward tasks with models up to 3.6B parameters, CompleteP transfers learning rates more reliably than standard parameterization, with a broader shared range of good learning rates across widths (authors' runs; abstract gives no numbers).
+- **Why it might matter:** 07.3 teaches µP transfer for pretraining across width only and notes depth/duration are only empirically validated; RL post-training is usually tuned at full size. A transfer result for the RL objective, including depth, would change how a 12.x/14.x learning-rate sweep is designed (tune small, then confirm at one size).
+- **Evidence of adoption:** single paper; small scale (<=3.6B); requires training under CompleteP from the start (most open checkpoints are SP), which limits practical use; no code linked.
+- **Major organizations using it:** none documented.
+- **Open-source implementation:** none located
+- **Paper:** https://arxiv.org/abs/2612.02728
+- **Code:** none located
+- **Relationship to existing course material:** lessons/module-07/lesson-03.md (µP hyperparameter transfer, width ladder); lessons/module-11/lesson-03.md (transfer checks along a ladder); lessons/module-12/ (GRPO).
+- **Potential course lesson:** an extension note in 07.3: transfer beyond pretraining (RL objective) and across depth, with the caveat that the base model must use the parameterization.
+- **Confidence:** low
+- **Recommendation:** monitor; promote if numbers hold up in the full paper and a second group or an RL stack (verl/TRL) supports µP/CompleteP-aware LR scaling for post-training.
