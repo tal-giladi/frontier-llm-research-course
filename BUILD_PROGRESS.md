@@ -42,7 +42,7 @@ PROJECTED (pending pilot) and the free variants are written after the pilot, per
 - [x] Module 4 — Does the model use its context? (sub-agent D, integrated)
 - [x] Module 5 — When is sub-quadratic attention worth it? (sub-agent E, integrated)
 - [x] Module 6 — Which other block changes earn their complexity? (integrated)
-- [x] Module 7 — Which optimizer and parametrization? (sub-agent F, integrated)
+- [x] Module 7 — Which optimizer and parametrization? (sub-agent F, integrated; 07.6 Sharding Muon moved in from the parent course 2026-12-05)
 - [x] Module 8 — How low can precision go? (integrated)
 - [x] Module 9 — What does the cluster cost, and how does it fail? (integrated)
 - [x] Module 10 — Which data, in which mix? (integrated)

@@ -12,6 +12,8 @@
 * :mod:`~frontierlab.optim.stability` — the stability-statistics logger, spike detection and diagnosis (07.5).
 * :mod:`~frontierlab.optim.stabilizers` — z-loss, final-logit soft-cap, and the ``"gqa-softcap"`` attention
   kind with attention soft-capping and QKV clamping (07.5). Importing this package registers that kind.
+* :mod:`~frontierlab.optim.sharding` — optimizer-aware sharding for Muon: Shard vs Owned vs BlockShard, LPT
+  owner assignment, optimizer-step communication (07.6).
 * :mod:`~frontierlab.optim.train` — the training wrapper around ``frontierlab.train.loop``.
 """
 

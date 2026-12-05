@@ -29,6 +29,7 @@ which registers it.
 | `lesson-03/` | 07.3 Hyperparameter transfer | `coord_check.py`, `sweep.py` | coordinate check for SP and µP at widths 64–512; the transfer test (3 widths × 4 learning rates × SP/µP) and its verdict |
 | `lesson-04/` | 07.4 Schedules | `run_schedules.py`, `compare_schedules.py` | one stable run in segments with kept checkpoints, five decay branches, two cosine runs, a re-warmed continuation; paired comparisons and step counts |
 | `lesson-05/` | 07.5 Stability forensics | `induce.py`, `diagnose.py`, `traces/` | three induced failures (logit growth, a learning-rate restart bug, repeated-pattern data) and five fixes; spike detection and diagnosis from logs; three blind traces |
+| `lesson-06/` | 07.6 Sharding Muon | `owned_costs.py` | load imbalance (round-robin vs LPT) and optimizer-step traffic (Shard vs Owned) for `pilot-30m`, Baseline-0 and a 64-expert MoE layer at W = 2–256; Owned is bit-identical to single-process Newton–Schulz |
 | `project/` | Module project | `run_project.py`, `buggy_report.py` | Muon vs tuned AdamW with µP transfer from width 64 to 128 (CPU) or 384 to 768 (main path), equal tokens and equal wall-clock, three seeds; the debugging task |
 
 Command-line tools from the shared code:
@@ -53,6 +54,7 @@ laptop (torch 2.14.1+cpu) with other jobs running, so expect variation.
 | 07.3 | 1× H100/A100, PROJECTED ~1.3 GPU-hours: `sweep.py --variant main` (`pilot-30m` at widths 256/512/1,024, 5 learning rates) | widths 128/256/512 of the CPU variant | `coord_check.py` 46 s; sweep 41.7 min (24 runs) |
 | 07.4 | 1× H100/A100, PROJECTED ~0.7 GPU-hours: `run_schedules.py --variant main` (23,700 steps of `pilot-30m`) | CPU variant with `--device cuda` | `run_schedules.py` 13 min (10 runs, per-step logging); `compare_schedules.py` 24 s |
 | 07.5 | 1× H100/A100, PROJECTED ~1.1 GPU-hours: `induce.py --variant main` | CPU variant with `--device cuda` | `induce.py` 27.9 min (9 runs); `diagnose.py` 32 s |
+| 07.6 | none: CPU simulation; the effect itself needs a multi-node FSDP job with Muon | not needed | `pytest labs/module-07/lesson-06` 14 s; `owned_costs.py` 16 s |
 | project | 1× H100 80 GB, PROJECTED ~29 GPU-hours (21 runs of Baseline-0-width models at 2.49B tokens; see the project) | `pilot-10m` layout, ~4–6 hours | 23 runs, 30.5 min of training plus about 3 min of evaluation |
 
 Notes:

@@ -4,6 +4,10 @@ How the course evolves. Changes happen at most once a week through the weekly re
 ([protocol](PROTOCOL-weekly.md)). New material extends existing lessons; it never replaces them.
 "No curriculum changes this week" is a normal entry.
 
+## 2026-12-05 (Tal's request, outside the weekly cycle)
+
+- **New lesson 07.6 · Sharding Muon: who owns which matrix**, moved from the parent course, where it was an extension of its lesson 09.2 (added there 2026-11-29 by its weekly review). Why Newton–Schulz on FSDP row shards is not Muon's update; the gather-and-scatter cost; Shard, Owned and BlockShard; LPT owner assignment and Graham's bound; block-aligned FP8 shards; the EUROPA 1T run's memory arithmetic. New shared code `labs/common/frontierlab/optim/sharding.py` with `labs/common/tests/test_optim_sharding.py` (8 tests), lab `labs/module-07/lesson-06/`, 5-question lesson quiz. Lessons after 37 are renumbered by one in the sidebar (paths unchanged).
+
 ## 2026-W49 (2026-11-30, full currency audit requested by Tal, outside the weekly cycle)
 
 Every module was re-checked against primary sources (model cards and configs, tech reports, PyPI,

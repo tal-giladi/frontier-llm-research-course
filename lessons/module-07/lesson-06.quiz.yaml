@@ -1,0 +1,114 @@
+- id: q1
+  question: >-
+    Under FSDP's even row sharding, why can each rank update its own slice of a matrix with AdamW but not
+    with Muon?
+  options:
+    - >-
+      AdamW's update is elementwise, while Muon's Newton–Schulz step makes every output entry depend on
+      every entry of the whole matrix.
+    - >-
+      AdamW keeps two state buffers per parameter, and those buffers are what let its updates be split
+      across ranks without error.
+    - >-
+      Muon runs Newton–Schulz in bfloat16, and bfloat16 rounding differs between ranks unless the matrix
+      is first gathered.
+    - >-
+      Muon needs the full gradient of the model on every rank, so it can only run after an all-reduce
+      rather than a reduce-scatter.
+  correct: 0
+  explanation: >-
+    AdamW computes each new value from that entry's own gradient and moments, so any split works. Muon
+    orthogonalises the whole update matrix, which mixes all entries, so a rank holding only some rows
+    cannot compute its part correctly.
+
+- id: q2
+  question: >-
+    The matrix U = [[1, 1], [0, 1]] is row-sharded over two ranks, and each rank runs Newton–Schulz only
+    on its own row. What comes out?
+  options:
+    - >-
+      Rows [0.894, 0.447] and [-0.447, 0.894], exactly the orthogonal polar factor a single process
+      would compute.
+    - >-
+      Rows [0.707, 0.707] and [0, 1], which each have unit length but are 45 degrees apart, so the
+      stacked update is not orthogonal.
+    - >-
+      Rows [1, 0] and [0, 1], because Newton–Schulz on a single row maps it to the nearest standard
+      basis vector.
+    - >-
+      Rows [0.5, 0.5] and [0, 1], because each rank divides by the Frobenius norm of the full matrix
+      before iterating.
+  correct: 1
+  explanation: >-
+    A 1-by-n matrix has one singular direction, so orthogonalising it only normalises the row:
+    [1,1]/sqrt(2) and [0,1], with dot product 0.707. The correct polar factor, a rotation, needs the
+    whole matrix.
+
+- id: q3
+  question: >-
+    A team moves its Muon matrices from FSDP row shards to an Owned placement, where each rank holds
+    whole matrices. Which communication does this remove?
+  options:
+    - >-
+      The all-gather of the weights before each layer's forward pass, because every matrix now lives
+      whole on its owner.
+    - >-
+      The gradient reduction after backward, because each owner computes the complete gradient of its
+      matrices locally.
+    - >-
+      The gather and scatter inside the optimizer step, because each owner runs Newton–Schulz on its own
+      whole matrices.
+    - >-
+      The MoE token all-to-all between experts, because whole-expert ownership puts every expert's tokens
+      on one rank.
+  correct: 2
+  explanation: >-
+    Every rank still needs the full weights for forward and backward, and gradients are still reduced,
+    now to the owner. Only the extra gather and scatter that whole-matrix Newton–Schulz needed under row
+    sharding disappear; the expert all-to-all is a separate cost.
+
+- id: q4
+  question: >-
+    A 512-row weight is quantised to FP8 in 128-row blocks and evenly sharded over 3 ranks (171, 171 and
+    170 rows). Why does this hurt an FP8 all-gather?
+  options:
+    - >-
+      FP8 values cannot be sent through NCCL at all, so any shard holding FP8 data must be converted to
+      BF16 first.
+    - >-
+      Even shards make every rank's block scale identical, which removes the per-block precision FP8
+      training relies on.
+    - >-
+      The 170-row shard is not divisible by 8, so the FP8 tensor cores on that rank fall back to a slower
+      path.
+    - >-
+      The boundaries at rows 171 and 342 cut two blocks, so their scales need an extra collective or the
+      weights go out in BF16.
+  correct: 3
+  explanation: >-
+    A block's scale is computed from the whole block, so a block split across two ranks cannot be
+    quantised by either alone. Block-aligned shards (256, 128, 128 rows) cut no block, at the price of
+    less even memory.
+
+- id: q5
+  question: >-
+    You run Muon on a dense model with 84 Muon matrices on 64 data-parallel ranks and switch to Owned with
+    LPT. The optimizer step is still 1.4 times slower than a perfectly balanced one. What limits it?
+  options:
+    - >-
+      LPT is only a heuristic; an exact assignment found by integer programming would bring the
+      imbalance close to 1.0.
+    - >-
+      There are too few matrices: one large MLP matrix alone costs more than the mean load per rank, so
+      no schedule can do better.
+    - >-
+      Owned placement adds a broadcast from each owner, and that broadcast is counted in the optimizer
+      step's time.
+    - >-
+      Round-robin would balance better here, because it spreads the large MLP matrices evenly by their
+      position in the model.
+  correct: 1
+  explanation: >-
+    With about one matrix per rank, the rank that holds the most expensive matrix sets the step time, and
+    nothing can split that matrix under Owned. Ownership pays off when there are many more matrices than
+    ranks, as with MoE experts.

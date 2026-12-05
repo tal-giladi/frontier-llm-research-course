@@ -231,4 +231,4 @@ Use `statistics.median` for both the median and the MAD; compare against the win
 
 ## Next
 
-The module project: [Optimizer decision report](../../projects/module-07-optimizer-decision.md).
+[07.6 · Sharding Muon: who owns which matrix](lesson-06.md), then the module project: [Optimizer decision report](../../projects/module-07-optimizer-decision.md).
