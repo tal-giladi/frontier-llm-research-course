@@ -257,3 +257,87 @@ candidates here (full records); the weekly review evaluates them, archives this 
 - **Potential course lesson:** an extension note in 07.3: transfer beyond pretraining (RL objective) and across depth, with the caveat that the base model must use the parameterization.
 - **Confidence:** low
 - **Recommendation:** monitor; promote if numbers hold up in the full paper and a second group or an RL stack (verl/TRL) supports µP/CompleteP-aware LR scaling for post-training.
+
+### C-20261205-01 · Preregistered re-test of the MIT weight-space edit: turning thinking off recovers ~82% of the MATH-500 gain on Qwen3.5-0.8B
+
+- **Class:** A
+- **Date discovered:** 2026-12-05
+- **Date published:** 2026-12-03
+- **Source:** https://arxiv.org/abs/2612.05890
+- **Organization/researchers:** Theodore O. Cochran (AI for Altruism, per the HTML full text); re-tests the MIT CSAIL weight-space-programming result (Takehi, Teoh, Zhang, Khattab)
+- **Category:** evaluation
+- **What changed:** Runs the baseline that lesson 17.6 lists as missing ("non-thinking mode"), preregistered. Using the authors' released edited checkpoint (RikiyaT/Qwen3.5-0.8B-weight-space-programming, revision d1671a1, hashes checked and the edit script rebuilt bit for bit), it reproduces both thinking-on scores (unedited 7.8%, edited 51.2% vs published 7.9% / 48.1%) and adds the thinking-off arms under the model card's non-thinking settings (temperature 0.7, top-p 0.8, top-k 20, presence penalty 1.5, 8,192-token cap, 4 samples per problem): unedited 43.4%, edited 45.0%.
+- **Technical summary:** Thinking-off recovers 82% of the thinking-on gap (bootstrap 77-87%). Edited thinking-on still leads unedited thinking-off by +7.85 points (90% CI 5.79 to 9.91), beyond the preregistered 5-point margin, at 5.9x the tokens per answer (21,671 vs 3,702). With thinking off, the edit's effect is +1.60 points (90% CI -0.27 to 3.47), equivalent within the 5-point margin (TOST, alpha .05). Edit-by-mode interaction 41.9 points (post hoc). Conclusion: the MATH-500 benefit is concentrated in the thinking-on configuration; most of the reported gain is available by changing the inference configuration, not the weights.
+- **Why it might matter:** Lesson 17.6 teaches this exact result and names "non-thinking mode" among the cheapest-other-fix baselines the published run did not test (alongside the repetition-penalty replication it already cites). This is that baseline, with an explicit decision rule, and it changes the honest reading of the lesson's headline table: the edit fixes loops in one decoding mode rather than adding math ability, and the remaining edge costs ~6x tokens. It is also a clean worked example of the course's Module 1 discipline (preregistered margin, paired CIs, compute-matched comparison).
+- **Evidence of adoption:** independent re-test of a published claim (reproduction of the original numbers plus a new baseline); preregistered; frozen code and per-answer outputs stated to be public. Single author, preprint, not peer reviewed. The MIT authors' own 2026-11-12 "Response to Comments" (already cited in 17.6) agrees qualitatively that thinking-off raises the base score.
+- **Major organizations using it:** none (evaluation result, not a method).
+- **Open-source implementation:** https://osf.io/3r9vq (code and per-answer outputs, as stated on the arXiv page; osf.io is not reachable from this session, so not opened)
+- **Paper:** https://arxiv.org/abs/2612.05890
+- **Code:** https://osf.io/3r9vq (preregistration https://osf.io/w4g7u; both not opened, see above)
+- **Relationship to existing course material:** lessons/module-17/lesson-06.md (the MIT edit, the "That editing beats other fixes" list naming non-thinking mode as untested, the 2026-11-30 update on Hu et al. and the MIT response); lessons/module-17/lesson-06.quiz.yaml (question built on the 48.1% vs 7.9% contrast).
+- **Potential course lesson:** a dated update in 17.6 adding the thinking-off arms and the token cost to the "what it does not show" discussion, and possibly a quiz item on mode-matched baselines. Note the token caps differ by mode (8,192 off vs 32,768 on), as the model card specifies.
+- **Confidence:** medium
+- **Recommendation:** review for a dated FIX/extension of 17.6 (the lesson already frames this as the missing baseline); check the OSF materials from a machine that can reach osf.io before citing numbers beyond the abstract and HTML text.
+
+### C-20261205-02 · Privileged on-policy self-distillation shifts thinking models by a question-independent activation offset; subtracting it at inference ("recentering") recovers accuracy
+
+- **Class:** B
+- **Date discovered:** 2026-12-05
+- **Date published:** 2026-12-03
+- **Source:** https://arxiv.org/abs/2612.04920
+- **Organization/researchers:** Ruijie Wang, Bowen Fan, Tarcisio Mendes de Farias, Ana-Claudia Sima, Michael Krauthammer (affiliations not listed on the abstract page)
+- **Category:** RL/post-training
+- **What changed:** Reports that OPSD applied to long-CoT "thinking" models degrades accuracy at full generation budgets, increases hallucinated references and suppresses reconsideration, and traces this to a mostly question-independent per-layer offset in the student's residual stream (measured as the mean difference vs the base model on shared prefixes).
+- **Technical summary:** Recentering (training-free) subtracts the per-layer offset at inference. On Qwen3 1.7B/4B/8B and OLMo 3 7B it recovers the accuracy lost at full budgets while keeping 58-95% of OPSD's gain at short budgets; on Qwen3 it cuts reference hallucination by 56-75% and restores 35-63% of suppressed reconsideration (authors' runs).
+- **Why it might matter:** Gives a cheap diagnostic for any distillation run in 13.2: compare student and base mean activations on shared prefixes; a large constant offset predicts budget-dependent regressions. It also says an OPSD gain measured at a short budget can hide a loss at the full budget, which changes how a distillation result should be evaluated (sweep the budget).
+- **Evidence of adoption:** single paper, not reproduced, no code linked.
+- **Major organizations using it:** none documented.
+- **Open-source implementation:** none located
+- **Paper:** https://arxiv.org/abs/2612.04920
+- **Code:** none located
+- **Relationship to existing course material:** lessons/module-13/lesson-02.md (on-policy and self-distillation); research/staging.md C-20261201-03 (OPSD does not need a correct privileged trajectory; same method, different question); lessons/module-17/lesson-04.md (residual-stream steering, the mechanism recentering reuses).
+- **Potential course lesson:** a possible check in the 13.2 lab: mean-activation offset vs base and accuracy across generation budgets.
+- **Confidence:** low
+- **Recommendation:** monitor together with C-20261201-03; promote if a second group reports the offset or an OPSD implementation (TRL/verl) adds a correction.
+
+### C-20261205-03 · MLP-neuron circuit size falls roughly as 1/learning-rate: neuron counts reflect the training recipe, not only the behaviour
+
+- **Class:** B
+- **Date discovered:** 2026-12-05
+- **Date published:** 2026-12-03
+- **Source:** https://arxiv.org/abs/2612.05505
+- **Organization/researchers:** Marcos Hernanz (affiliation not listed on the abstract page)
+- **Category:** interpretability
+- **What changed:** In 35 Llama-style models (90M-371M) differing only in peak learning rate and seed, the smallest set of attribution-ranked MLP neurons that is necessary and sufficient for half of a grammatical behaviour shrinks roughly in inverse proportion to the learning rate (153M: 154 neurons per rule at the lowest LR, 6 at 16x LR; 2.7x smaller at equal loss; a learned-mask method still shows a 14x drop).
+- **Technical summary:** The rules need about three residual-stream directions at every learning rate, so higher LR concentrates the same rule into fewer neurons rather than simplifying it. Model-size comparisons of circuit size can reverse with learning rate; in public models the count also varies with training length, and in an OLMo-2 grid the effect of weight decay flips sign as LR rises (author's runs).
+- **Why it might matter:** Module 17 compares circuits and features across models and checkpoints; if neuron-level circuit size is recipe-dependent, such comparisons need recipe-matched models or direction-level (residual-stream) measures. It is a confound an interpretability experiment design must control.
+- **Evidence of adoption:** single-author paper, small models, not reproduced; code linked from the abstract page (not opened: GitHub is not reachable for outside projects from this session).
+- **Major organizations using it:** none documented.
+- **Open-source implementation:** https://github.com/marcoshernanz/circuits-fewer-neurons (as stated on the arXiv page; not opened)
+- **Paper:** https://arxiv.org/abs/2612.05505
+- **Code:** https://github.com/marcoshernanz/circuits-fewer-neurons (not opened)
+- **Relationship to existing course material:** lessons/module-17/ (circuits, SAEs and steering; no lesson states that neuron-count measures depend on learning rate); new.
+- **Potential course lesson:** a "common mistakes" note in Module 17 on comparing neuron-level circuit sizes across differently trained models.
+- **Confidence:** low
+- **Recommendation:** monitor; promote if replicated at larger scale or by a second group.
+
+### C-20261205-04 · FLUNG 8B (Black Forest Labs): a continuous flow language model trained from scratch on ~1T tokens, open weights, with a controlled 1B comparison against discrete diffusion
+
+- **Class:** B
+- **Date discovered:** 2026-12-05
+- **Date published:** 2026-12-03
+- **Source:** https://arxiv.org/abs/2612.06003
+- **Organization/researchers:** Adnen Abdessaied, Ravichandra Addanki, Axel Sauer, Dustin Podell, Robin Rombach (Black Forest Labs per the model page)
+- **Category:** architecture
+- **What changed:** A training-from-scratch recipe for language flow models (variational flow matching), guided by an analysis of the noise level at which a token becomes decodable; FLUNG 8B trained on ~1T open tokens; drafts 128-token blocks and refines them in parallel (model card).
+- **Technical summary:** At 1B with identical data, tokenizer and budget, the flow model degrades far less than discrete diffusion under parallel decoding; the 8B model is competitive with open discrete-diffusion baselines on math, code and instruction following; distillation gives up to 13x speed-up (authors' claims).
+- **Why it might matter:** The deferred flow-LM topic was waiting for a non-AR scope decision plus independent reproduction or adoption. This is new evidence of a different kind: a from-scratch (not AR-initialised) recipe, a controlled flow-vs-discrete-diffusion comparison, and released 8B weights others can measure.
+- **Evidence of adoption:** single paper from an established generative-model lab; weights released (CC BY-NC 4.0, research use); not reproduced; no code repository listed.
+- **Major organizations using it:** Black Forest Labs (authors).
+- **Open-source implementation:** weights only: https://huggingface.co/black-forest-labs/flung-8b
+- **Paper:** https://arxiv.org/abs/2612.06003
+- **Code:** none located (weights at https://huggingface.co/black-forest-labs/flung-8b)
+- **Relationship to existing course material:** research/deferred/continuous-flow-language-models.md (Lafa, AR-initialised flow LMs; WAIT pending a non-AR scope decision); research/deferred/diffusion-lm-parallel-decoding.md (discrete diffusion parallel decoding).
+- **Potential course lesson:** none until the non-autoregressive scope question is decided (ask Tal, per SCOPE-DECISIONS.md).
+- **Confidence:** medium
+- **Recommendation:** attach to the deferred flow-LM file as new evidence at its 2026-12-20 review; keep WAIT unless Tal opens non-AR generation.
