@@ -47,3 +47,12 @@ Plan revision 2 (2026-10-03, after the external review) — new decisions needed
 - DONE (2026-11-30): MLA is now ESTABLISHED in both 01.2 and 03.1 (four labs, ablations in two reports), with the note that it does not settle MLA vs GQA.
 - Course pins (torch 2.14.1, transformers 5.18.0, vLLM 0.30.0, TRL 1.14.1, TorchTitan 0.3.0, circuit-tracer 0.5.0, SAELens 6.53.0) are behind current releases; re-pin at the next pilot round, not before (needs re-runs). Note: torch 2.15 DCP checkpoints do not load in 2.14.
 - DONE (2026-11-30): 22 glossary terms from the audit added.
+
+## Module 21 — Triton (added 2026-12-05)
+
+Listed right after Module 2; the multimodal elective is now Module 22. All labs run on CPU via Triton's interpreter. GPU pilot (needs Ampere or newer, e.g. Colab L4/A100; T4 is not supported by current Triton), not run yet:
+- 21.1–21.3: run `labs/module-21` tests with `TRITON_INTERPRET=0` on CUDA (a few minutes).
+- 21.3 (~10 GPU-min): course kernel at >2^31 elements (BT=70000, V=32768, bf16) vs chunked reference; `compute-sanitizer python labs/module-21/lesson-03/run_harness.py --buggy`.
+- 21.4 (~15 GPU-min): `python labs/module-21/lesson-04/bench_kernels.py --device cuda --rows 8192 --vocab 32768 --dtype bf16 --rounds 30 --hw H100-SXM --out runs/l214/result.json`, then the same with `TORCH_LOGS="output_code" --only compiled --rounds 3`.
+- Project (~30 GPU-min): `pip install liger-kernel==0.8.6`; `python labs/module-21/project/run_project.py --measure --device cuda --rows 8192 --vocab 32768 --dtype bf16 --rounds 30 --hw H100-SXM --out runs/m21/result.json`.
+Unverified: the PaLM section number for z-loss (cited by paragraph).
