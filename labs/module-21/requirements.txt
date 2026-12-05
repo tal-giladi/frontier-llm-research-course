@@ -1,0 +1,13 @@
+# Module 21 — Triton. Checked 2026-12-05.
+# Install on top of the course environment (labs/common/requirements-cpu.txt or the GPU setup):
+#   pip install -r labs/module-21/requirements.txt
+#
+# The course pins torch 2.14.1, which requires triton~=3.8.0 on Linux. (torch 2.15.0, released
+# 2026-10-28, requires triton~=3.9.0; Triton 3.9.0 is on PyPI since 2026-10-27. Not used here.)
+# On Linux the CUDA build of torch 2.14.1 already pulls this Triton in; the CPU build does not.
+triton==3.8.*; sys_platform == "linux"
+# Windows: no official Triton wheel. triton-windows is a community fork
+# (https://github.com/triton-lang/triton-windows); the interpreter (TRITON_INTERPRET=1) was
+# verified with this exact version on a Windows 11 CPU laptop with torch 2.14.1+cpu.
+triton-windows==3.8.0.post29; sys_platform == "win32"
+# macOS: no Triton wheel; use a Linux machine, WSL2 or Colab for this module.

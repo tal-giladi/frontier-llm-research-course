@@ -158,6 +158,16 @@ transformers 5.18.0, nnsight 0.7.0, sae-lens 6.53.0 used only to load SAEs, tran
 cross-checks — install sae-lens with `--no-deps` or accept its TL<4 pin in a separate venv) and env B (17.3 only:
 `pip install circuit-tracer==0.5.0` in its own venv).
 
+## Module 21 Triton (checked 2026-12-05)
+
+Kept in `labs/module-21/requirements.txt` so the rest of the course does not need Triton.
+
+| Package | Version | Checked | Used for |
+|---|---|---|---|
+| triton (Linux) | 3.8.x | 2026-12-05 | Module 21 — required by torch 2.14.1 (`triton~=3.8.0`); 3.9.0 exists (2026-10-27, needed by torch 2.15.0) |
+| triton-windows | 3.8.0.post29 | 2026-12-05 | Module 21, Windows CPU interpreter only (community fork, github.com/triton-lang/triton-windows) |
+| liger-kernel | 0.8.6 | 2026-12-04 | Module 21 read at this tag; optional GPU arm in 21.4 and the project |
+
 ## Notes on reference implementations
 
 - Module 3: Hugging Face Transformers `modeling_deepseek_v3.py`, main branch, checked 2026-10-03: the cache stores the compressed latent (`kv_nope`, `k_rot`) and expands per step.

@@ -1,0 +1,195 @@
+- id: q1
+  question: >-
+    A paper you want to replicate adds a per-token weight to the loss. Your stack uses Liger's fused
+    cross-entropy. A teammate suggests computing the weighted loss in plain PyTorch from the logits
+    instead, "to keep it simple". What is the main cost of that choice at a large vocabulary?
+  options:
+    - >-
+      The full (BT, V) logits are materialised and kept for backward, undoing the memory saving.
+    - >-
+      The weighted loss cannot be differentiated by autograd unless it is written as a Triton kernel.
+    - >-
+      Per-token weights change the optimum, so the fused and plain versions train to different models.
+    - >-
+      PyTorch's cross-entropy cannot run in bf16, so the plain version doubles the step's FLOPs.
+  correct: 0
+  explanation: >-
+    Fused kernels avoid keeping the (BT, V) logits and their softmax for backward. Unfusing the loss
+    brings that memory and traffic back; the feature has to go into the kernel (or a maintained one
+    that supports it) to keep the saving.
+
+- id: q2
+  question: >-
+    You launch a row-wise kernel on logits of shape (6, 131) with BLOCK = 64, one program per row,
+    looping over columns. How many loop iterations does each program run, and how many lanes of its
+    last block are masked?
+  options:
+    - >-
+      Two iterations, with 3 masked lanes in the second block.
+    - >-
+      Three iterations, with 3 valid lanes and 61 masked lanes in the last block.
+    - >-
+      Three iterations, with 61 valid lanes and 3 masked lanes in the last block.
+    - >-
+      One iteration, because BLOCK is rounded up to the next power of two above 131.
+  correct: 1
+  explanation: >-
+    range(0, 131, 64) gives starts 0, 64, 128. The last block covers columns 128 to 191, of which only
+    128, 129 and 130 exist: 3 valid lanes, 61 masked.
+
+- id: q3
+  question: >-
+    You change a fused cross-entropy kernel and your tests compare it with the previous version of the
+    same kernel at three shapes: all agree to 1e-7. A reviewer is not satisfied. What is the strongest
+    reason?
+  options:
+    - >-
+      Agreement to 1e-7 is too strict for fp32 and suggests the test compares a tensor with itself.
+    - >-
+      Three shapes are too few; at least ten random shapes are needed for any kernel test.
+    - >-
+      The new kernel should be compared with Liger instead, since Liger is the industry reference.
+    - >-
+      Two kernels can share a bug, so correctness needs a float64 reference over targeted cases.
+  correct: 3
+  explanation: >-
+    Agreement with the old kernel proves only that nothing changed. A readable float64 reference over
+    cases aimed at masks, strides, ignored rows, large logits and low precision is what shows the
+    kernel computes the right thing.
+
+- id: q4
+  question: >-
+    A planted-bug exercise gives you a kernel that passes every harness case at interpreter sizes.
+    Reading it, you see `row = tl.program_id(0)` used directly in `row * X_stride`. Your production
+    shape is 16,384 rows by a 151,936-entry vocabulary. What do you conclude?
+  options:
+    - >-
+      The kernel is fine, because the harness covers strided rows and would have caught a wrong offset.
+    - >-
+      The kernel is fine on GPUs only, because the compiler promotes pointer offsets to 64 bits.
+    - >-
+      The kernel is wrong at that shape: offsets pass 2**31 - 1, so it needs `.to(tl.int64)`.
+    - >-
+      The kernel is wrong at every shape, because program ids must always be cast before use.
+  correct: 2
+  explanation: >-
+    16,383 × 151,936 ≈ 2.49e9 exceeds the int32 range, so the offset wraps. The harness cannot reach
+    that size on a laptop; the arithmetic check and the int64 cast are what catch it.
+
+- id: q5
+  question: >-
+    A fused kernel's harness uses one tolerance per input dtype for both loss and gradient: 2e-3 for
+    fp16. A kernel that keeps its running sum of exponentials in fp16 passes. Which change to the
+    harness catches it without failing correct kernels?
+  options:
+    - >-
+      Tighten the fp16 gradient tolerance to 1e-5, since fp16 gradients should match fp32 ones.
+    - >-
+      Bound the fp32-stored loss at 1e-5 for every input dtype, and add long fp16 rows.
+    - >-
+      Compare fp16 runs with an fp16 reference instead of float64, so rounding matches.
+    - >-
+      Drop fp16 cases, since production uses bf16 and fp16 errors are irrelevant there.
+  correct: 1
+  explanation: >-
+    The reference sees the same rounded inputs, so a loss accumulated and stored in fp32 should match
+    to fp32 accuracy; only the gradient, stored in fp16, needs the fp16 bound. Many blocks per row let
+    accumulation errors add up enough to show.
+
+- id: q6
+  question: >-
+    A colleague removes a `tl.debug_barrier()` from a kernel and rewrites an `inline_asm` call in plain
+    Triton. All interpreter tests pass on their laptop. Which statement is right?
+  options:
+    - >-
+      The barrier removal is unproven, since the interpreter runs one program at a time and the barrier is a no-op.
+    - >-
+      Both changes are proven safe, because the interpreter executes the same code as the GPU.
+    - >-
+      The inline assembly rewrite is unproven, because the interpreter runs inline assembly on the CPU.
+    - >-
+      Neither change matters, since barriers and inline assembly only affect performance.
+  correct: 0
+  explanation: >-
+    The interpreter is sequential and treats the barrier as a no-op, so ordering bugs cannot show; it
+    does not run inline assembly at all, so the old version could not have been tested there either.
+    Both need a compiled run, and compute-sanitizer for races.
+
+- id: q7
+  question: >-
+    You benchmark a new loss kernel on an H100. It must move 1.6 GB and runs in 1.9 ms; torch.compile's
+    version runs in 0.7 ms. What does the bandwidth arithmetic suggest you look at first?
+  options:
+    - >-
+      Nothing: compute-bound kernels are judged on FLOPs, and the loss has few.
+    - >-
+      Rewriting the kernel's math with tl.dot, since tensor cores would raise its bandwidth.
+    - >-
+      Requesting a larger GPU, since 1.6 GB is near the H100's cache size.
+    - >-
+      Why it reaches only about 25% of the 3.35 TB/s roofline: launch, blocks, extra passes.
+  correct: 3
+  explanation: >-
+    1.6 GB in 1.9 ms is 0.84 TB/s, about 25% of the roofline, while compile reaches about 68%. A
+    memory-bound kernel that far below its roofline is usually configured badly or moves more bytes
+    than counted; tensor cores do not help a bandwidth-bound op.
+
+- id: q8
+  question: >-
+    After registering your kernel with `triton_op` and `wrap_triton`, eager tests pass on CPU through
+    the interpreter, but `torch.compile` of the op fails on the same CPU machine while tracing. What
+    is the most likely explanation?
+  options:
+    - >-
+      The op must use torch.autograd.Function instead of register_autograd to be traceable.
+    - >-
+      In interpreter mode wrap_triton returns the kernel unwrapped, so compiled tracing needs a GPU.
+    - >-
+      triton_op cannot trace kernels that take constexpr arguments such as BLOCK.
+    - >-
+      torch.compile requires `mutates_args` to list every input, even inputs that are not mutated.
+  correct: 1
+  explanation: >-
+    With TRITON_INTERPRET=1, wrap_triton returns the interpreted kernel unchanged: eager calls work,
+    tracing under fake tensors does not. Compiled tests of a triton_op run on a GPU; a CPU fallback is
+    registered with register_kernel.
+
+- id: q9
+  question: >-
+    Your hand kernel passes the harness. Interleaved against torch.compile at the real shape, the
+    paired speed-up is 1.18x, 95% CI [1.13, 1.24]. Liger v0.8.6 already implements the same feature.
+    The rule is the course's five-step rule with min_gain 1.10. What does it decide?
+  options:
+    - >-
+      Keep the hand kernel, because its interval lies entirely above 1.10.
+    - >-
+      Use torch.compile, because a gain below 1.25 is not worth any custom code.
+    - >-
+      Use Liger, because the rule prefers the maintained kernel before comparing with compile.
+    - >-
+      Ask a kernel engineer, because a 1.18x gain indicates the kernel is compute-bound.
+  correct: 2
+  explanation: >-
+    The rule checks correctness, then compute-bound changes, then whether a maintained library has
+    the feature, and only then the speed-up over compile. A maintained, tested kernel wins over owning
+    one, unless you measure Liger itself failing your harness.
+
+- id: q10
+  question: >-
+    A research teammate wants to add a learned bias inside the inner loop of the FlashAttention
+    forward kernel and asks you to "just patch the Triton". Measured as an op, attention is 45% of the
+    step. Which response matches this module's scope?
+  options:
+    - >-
+      Patch it yourself, since every Triton kernel has the same row-wise structure as the loss.
+    - >-
+      Write the bias in eager PyTorch around attention, since that is always fast enough.
+    - >-
+      Skip the harness and benchmark directly, since attention kernels are too large to test in float64.
+    - >-
+      Prototype it unfused and test it, then bring the fused version to a kernel engineer.
+  correct: 3
+  explanation: >-
+    Attention is a compute-bound, tiled, pipelined kernel: changing its inner loop is kernel-engineer
+    work. The research engineer's part is a correct, tested reference version and the evidence that
+    the feature is worth the engineering.

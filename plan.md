@@ -48,7 +48,7 @@ negative — the learner has to defend.
 - **Assumed, not re-taught** (linked instead): parent modules 05–20 and the frontier updates.
   Module 1 opens with a diagnostic whose explanations link back to the parent lessons.
 - **Scope:** the required course is **text, reasoning and agents**. Native multimodality is a
-  separate elective module (Module 21) and is not a prerequisite for anything.
+  separate elective module (Module 22) and is not a prerequisite for anything.
 - **Goal state (observable):** the learner can
   1. turn a vague question ("is MLA better?") into a testable hypothesis with a baseline, controls,
      a stated comparison axis (equal tokens / parameters / training FLOPs / wall-clock), a budget and
@@ -160,6 +160,14 @@ MODEL-SPECIFIC). Running lesson numbers are assigned in `_sidebar.md`.
 - 02.4 R · Validating a performance claim — benchmark methodology (warm-up, synchronisation, repeats, variance, representative shapes), then one improvement to Baseline-0 measured end to end.
 - 02.5 R · FlashAttention-2, 3 and 4 — (written 2026-11-11) what FA-2 (loop order, deferred normalisation, sequence parallelism, split-Q, fewer non-matmul FLOPs), FA-3 (Hopper: warp specialisation, ping-pong, intra-warpgroup overlap, FP8 with block scaling and Hadamard rotation) and FA-4 (Blackwell: software exp2, conditional rescaling, TMEM, 2-CTA backward) change over FA-1; FLOPs vs bytes, exp-vs-matmul time and utilisation per GPU; which kernel PyTorch 2.14/2.15, vLLM 0.33, TorchTitan 0.4 and Megatron-core 0.20 run on A100/H100/B200/consumer GPUs; CPU lab rebuilds the algorithms, GPU part benchmarks the SDPA backends at Baseline-0's and a 4K shape.
 - Project: performance report on Baseline-0 — predicted vs measured step time, explanation of the gap, one validated improvement. Required for all later systems comparisons.
+
+#### Module 21 — Can you read and change a Triton kernel? (added 2026-12-05; listed right after Module 2)
+Required. For research engineers, not kernel engineers: read production Triton kernels, run them, make a small safe change, prove it correct, measure it honestly, and decide between a hand kernel, torch.compile, a library (Liger) or asking a kernel engineer. Writing high-performance kernels from scratch (matmul tiling, autotune design, warp specialisation, Gluon, CUTLASS) is out of scope. Folder id 21 is an id only; the sidebar places it in Stage A. Free path: Triton's CPU interpreter (`TRITON_INTERPRET=1`; Windows via triton-windows); timing needs an Ampere-or-newer GPU (T4 is not supported by current Triton).
+- 21.1 R · The Triton programming model, read first — grid, programs, offsets, strides, masks, reductions; where the fusion win comes from.
+- 21.2 R · Reading a production kernel: Liger's cross-entropy (v0.8.6) — online lse per row, in-place gradient, ignore_index, z-loss, label smoothing, softcap; how fused linear cross-entropy reuses it.
+- 21.3 R · Changing a kernel and proving it is still right — add z-loss; fp64-reference harness; five planted bugs; interpreter caveats.
+- 21.4 R · Is it worth it? Measuring and integrating a kernel — do_bench vs the course method, achieved bandwidth, torch.compile's generated Triton, `torch.library.triton_op`; the decision rule.
+- Project: add soft-capping to the course kernel, verify, measure, decide; review a PR with planted flaws.
 
 ### Stage B — Architecture questions
 
@@ -316,13 +324,13 @@ traceable chain (section 7).
 
 ### Elective
 
-#### Module 21 — Elective: native multimodality
+#### Module 22 — Elective: native multimodality
 Optional, not a prerequisite for anything. A substantial elective rather than one lesson.
-- 21.1 X · Representations — vision encoders, patches vs discrete tokens, audio.
-- 21.2 X · Fusion — adapters vs early fusion (Chameleon, Llama 4 as documented), multimodal positions (Qwen3-VL Interleaved-MRoPE), multi-level feature injection.
-- 21.3 X · Objectives — next-token on discrete tokens, mixed next-token + diffusion (Transfusion), modality-specific experts (ERNIE 4.5).
-- 21.4 X · Data mixtures and stability — interleaved data, modality balance, stability fixes (QK-norm in Chameleon).
-- 21.5 X · Multimodal evaluation — what current benchmarks do and do not measure.
+- 22.1 X · Representations — vision encoders, patches vs discrete tokens, audio.
+- 22.2 X · Fusion — adapters vs early fusion (Chameleon, Llama 4 as documented), multimodal positions (Qwen3-VL Interleaved-MRoPE), multi-level feature injection.
+- 22.3 X · Objectives — next-token on discrete tokens, mixed next-token + diffusion (Transfusion), modality-specific experts (ERNIE 4.5).
+- 22.4 X · Data mixtures and stability — interleaved data, modality balance, stability fixes (QK-norm in Chameleon).
+- 22.5 X · Multimodal evaluation — what current benchmarks do and do not measure.
 - Project: a small early-fusion model with a controlled fusion comparison.
 
 **Counts:** 20 core modules with 74 required lessons and 13 extensions, plus the 5-lesson elective
@@ -334,6 +342,7 @@ Optional, not a prerequisite for anything. A substantial elective rather than on
 |---|---|---|
 | 1 | parent course | Baseline-0, Data-v0, Eval v0, experiment record template |
 | 2 | 1 | performance methodology, Baseline-0 profile |
+| 21 | 1, 2 | kernel reading, correctness harness, kernel decision |
 | 3 | 1, 2 | attention branches + memo |
 | 4 | 1, 2 | Eval v1 (long context), 32K Baseline-0 |
 | 5 | 3, 4 | sub-quadratic memo |
@@ -482,7 +491,7 @@ Front-matter per the binding guide. Fixed `##` sections in every lesson:
   `templates/experiment-contract.md`, `templates/run-card.yaml`, `templates/experiment-rubric.md`.
 - **Phase 1:** Stage A (Modules 1–2). **Phase 2:** Stage B (3–6). **Phase 3:** Stage C (7–11).
   **Phase 4:** Stage D (12–16). **Phase 5:** Stage E (17–20), glossary, final QA, `0 problems` from the
-  Academy check. **Phase 6 (after the first release, decided 2026-10-03):** Module 21.
+  Academy check. **Phase 6 (after the first release, decided 2026-10-03):** Module 22 (renumbered from 21 on 2026-12-05).
 - Free variants are written after each lab is piloted, never before.
 - At most two writing agents at once, one module each, per the binding guide.
 
@@ -578,7 +587,7 @@ Based on an external review; all suggestions were adopted, some in adapted form.
     reconstruction-induced degradation; project narrowed to one supported causal claim; the audit is
     labelled a student exercise, not deployment-threshold evidence.
 12. **Multimodal scope**: the required course is text/reasoning/agents; multimodality is a 5-lesson
-    elective (Module 21) covering representation, fusion, objectives, data and evaluation.
+    elective (Module 22) covering representation, fusion, objectives, data and evaluation.
 13. **Artefact chain**: Baseline-0 → isolated branches → Lineage-F *integration experiment* → Recipe-R
     → post-training → evaluation → capstone, with what carries forward (section 7).
 14. **Workload corrected.** Revision 1 actually had 88 lessons (74 required, 14 extensions), not
@@ -861,5 +870,5 @@ Open (revision 2):
 6. DECIDED 2026-10-03 — per-learner main-path budget accepted (~650–1,150 H100-hours, ~USD 1,300–3,500 before course-provided artefacts).
 7. DECIDED 2026-10-03 — no funding; pilots run as scaled pilots on Tal's paid Colab account (section 12.1); no course-produced long RL runs.
 7b. DECIDED 2026-10-03 — pilot traces and the Baseline-0 checkpoint are hosted on a free Hugging Face account.
-8. DECIDED 2026-10-03 — Module 21 (multimodal elective) is added after the first release.
+8. DECIDED 2026-10-03 — Module 21 (multimodal elective) is added after the first release. Renumbered to Module 22 on 2026-12-05, when Module 21 became the Triton module (Tal's request).
 9. DECIDED 2026-10-07 — Stage D base model: Qwen/Qwen3-1.7B-Base (revision `ea980cb`, Apache-2.0, dense Qwen3 layout as Baseline-0); documented alternative allenai/OLMo-2-0425-1B (open data) for contamination-sensitive lessons; Stage D RL results carry a random- or format-reward control arm.

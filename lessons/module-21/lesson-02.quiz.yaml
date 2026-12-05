@@ -1,0 +1,74 @@
+- id: q1
+  question: >-
+    You wrap Liger's cross-entropy kernel to process the batch in 4 chunks of rows, to save memory,
+    and pass each chunk's own count of non-ignored targets as `n_non_ignore`. Padding is spread
+    unevenly across chunks. What do you expect?
+  options:
+    - >-
+      Correct loss and gradients, because each program already divides by its own row count.
+    - >-
+      A wrong mean: each chunk is normalised as if it were the whole batch, so loss and gradients are off.
+    - >-
+      Correct loss but wrong gradients, because only the gradient pass reads `n_non_ignore`.
+    - >-
+      A launch error, because the kernel checks that `n_non_ignore` matches the number of rows.
+  correct: 1
+  explanation: >-
+    Every program divides by the number it is given. A mean over the batch needs the global count;
+    Liger's fused linear cross-entropy passes `total_n_non_ignore` to every chunk for this reason.
+
+- id: q2
+  question: >-
+    After switching to Liger's cross-entropy, a training script computes token accuracy as
+    `(logits.argmax(-1) == labels).float().mean()` after the loss call. Accuracy drops to near zero,
+    while the loss curve is unchanged. What is going on?
+  options:
+    - >-
+      The kernel's bf16 gradient path lowers model quality, which the loss curve hides at first.
+    - >-
+      The accuracy needs the ignored positions masked, which the old loss did implicitly.
+    - >-
+      The logits tensor now holds the gradient, written in place, so the argmax is of the wrong tensor.
+    - >-
+      The kernel reorders vocabulary columns into blocks, so argmax indices are permuted.
+  correct: 2
+  explanation: >-
+    With gradients enabled the kernel overwrites the logits with dLoss/dlogits to save memory.
+    Compute metrics before the loss, or use the kernel's own accuracy or predicted-token outputs.
+
+- id: q3
+  question: >-
+    Logits are (BT, V) with V = 151,936 in bf16. A colleague copies a kernel that computes the row
+    start as `X_ptr + tl.program_id(0) * X_stride`. At which micro-batch size does this first become
+    wrong?
+  options:
+    - >-
+      Never, because Triton promotes pointer arithmetic to 64 bits automatically.
+    - >-
+      At about 14,100 rows, when the largest element offset passes 2**31 - 1 and int32 wraps.
+    - >-
+      At about 7,000 rows, because the offset is counted in bytes, not elements.
+    - >-
+      Only beyond 2**31 rows, because the program id itself is the only int32 value.
+  correct: 1
+  explanation: >-
+    program_id and the stride are int32, so their product is int32. The largest offset is about
+    BT · V, which exceeds 2,147,483,647 at BT near 14,100. Liger casts the program id to int64 first.
+
+- id: q4
+  question: >-
+    You want to sweep the z-loss scale over 12 values in one job using Liger's kernel, where
+    `lse_square_scale` is a `tl.constexpr`. What should you expect, and plan for?
+  options:
+    - >-
+      A separate compilation for each value, so pay it once per value and keep it out of timings.
+    - >-
+      No difference from any runtime argument, since constexpr only affects the type of the value.
+    - >-
+      A crash, because constexpr arguments must be powers of two like BLOCK_SIZE.
+    - >-
+      The first value is used for all 12 runs, because constexprs are cached per process.
+  correct: 0
+  explanation: >-
+    Triton specialises and caches a kernel per distinct constexpr value. Each new scale compiles
+    once (seconds), then is reused; a benchmark must warm up each variant separately.

@@ -276,4 +276,4 @@ Fit $2^f - 1$ with the basis $f, f^2, \dots, f^n$ by least squares weighted by $
 
 ## Next
 
-The module project: [Performance report on Baseline-0](../../projects/module-02-performance-report.md). Module 3 then asks how attention should spend KV memory, and Module 5 profiles dense FlashAttention against sparse and linear attention at long context.
+The module project: [Performance report on Baseline-0](../../projects/module-02-performance-report.md). Module 21 then teaches you to read, change and measure the Triton kernels behind these numbers ([21.1](../module-21/lesson-01.md)), and Module 3 asks how attention should spend KV memory, and Module 5 profiles dense FlashAttention against sparse and linear attention at long context.

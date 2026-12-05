@@ -1,0 +1,76 @@
+- id: q1
+  question: >-
+    You add z-loss to a fused cross-entropy kernel. Your test checks the loss against PyTorch for
+    three shapes and passes. A week later a colleague notices the gradient rows of the kernel still
+    sum to exactly zero. What does that tell you?
+  options:
+    - >-
+      Nothing is wrong, because cross-entropy gradient rows always sum to zero after softmax.
+    - >-
+      The kernel normalises by the wrong count, since only the mean reduction keeps row sums at zero.
+    - >-
+      The gradient term 2·s·lse·p is missing: with z-loss each row should sum to 2·s·lse, not zero.
+    - >-
+      The z-loss scale is too small to show, so the test only needs a larger scale to pass.
+  correct: 2
+  explanation: >-
+    The z-loss gradient adds 2·s·lse·p_j to every column, and the p_j sum to 1, so a correct row sums
+    to 2·s·lse. The loss-only test could not see it, because the gradient is computed in the forward
+    pass and autograd never recomputes it.
+
+- id: q2
+  question: >-
+    A kernel passes every harness case on contiguous logits, including V not a multiple of BLOCK. In
+    production the logits come from a vocabulary padded to a multiple of 128 and sliced to V. Which
+    bug is still possible and which case would have caught it?
+  options:
+    - >-
+      An int32 offset overflow in the row start, caught by the case with logits near 1e4.
+    - >-
+      A row offset built from n_cols, not the stride, caught by the strided case.
+    - >-
+      A missing mask on the first pass, caught by the case with all rows ignored.
+    - >-
+      A per-chunk count in the launcher, caught by the reduction "sum" case.
+  correct: 1
+  explanation: >-
+    For a contiguous tensor stride(0) equals n_cols, so `row * n_cols` is correct there and wrong for
+    every padded or sliced tensor. Only a case whose rows are views into a wider buffer exposes it.
+
+- id: q3
+  question: >-
+    Your harness uses a relative tolerance of 2e-3 for both loss and gradient on fp16 inputs. A
+    kernel that keeps its running sum in fp16 passes it. What should change?
+  options:
+    - >-
+      Nothing, because fp16 inputs can never give results better than fp16 precision.
+    - >-
+      Raise the gradient tolerance, since the gradient is the quantity most affected by fp16.
+    - >-
+      Add more fp16 shapes, since one more shape is likely to push the error above 2e-3.
+    - >-
+      Tighten the loss tolerance to the fp32 bound, since the loss is accumulated and stored in fp32.
+  correct: 3
+  explanation: >-
+    The reference uses the same rounded inputs, so the loss, which never passes through fp16 storage,
+    should match to fp32 accuracy. An fp16-sized loss bound hides low-precision accumulation.
+
+- id: q4
+  question: >-
+    A modified kernel relies on `tl.debug_barrier()` before overwriting one element that a loop also
+    writes. Someone removes the barrier, and the harness still passes in the interpreter. What do you
+    conclude?
+  options:
+    - >-
+      The interpreter runs one program at a time and treats the barrier as a no-op; test it compiled.
+    - >-
+      The barrier was unnecessary, because a passing harness rules out ordering bugs.
+    - >-
+      The barrier only matters for bf16, which the interpreter cannot run, so test bf16 on CPU.
+    - >-
+      The barrier is needed only across programs, so it can never matter inside one row.
+  correct: 0
+  explanation: >-
+    The interpreter executes sequentially and its barrier does nothing, so a missing barrier cannot
+    show. On a GPU, different threads of the program may store the same address; run the harness
+    compiled, and compute-sanitizer's race checks.

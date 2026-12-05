@@ -1,0 +1,79 @@
+- id: q1
+  question: >-
+    A row-wise kernel loads each row with `mask=cols < n_cols, other=0.0` and then computes
+    `tl.max`, subtracts it and sums `tl.exp(x)`. Its tests pass at vocabulary sizes 1024 and 4096.
+    At V = 50,257 the losses are slightly too large. What is the most likely cause?
+  options:
+    - >-
+      The padded lanes load 0, and exp(0 - max) adds a spurious term to the sum whenever V is not a
+      multiple of BLOCK.
+    - >-
+      The block size 65,536 exceeds the number of registers, so Triton silently drops the last block
+      of the row.
+    - >-
+      Vocabulary sizes that are not powers of two need a 2-D grid, because the 1-D grid rounds down.
+    - >-
+      The mask is evaluated in fp16 for large V, so some valid lanes are switched off at random.
+  correct: 0
+  explanation: >-
+    `other` must be the identity of the reduction that follows; for max and log-sum-exp that is
+    -inf. With 0, each padded lane contributes exp(-max) to the sum. Powers of two have no padded
+    lanes, which is why the tests missed it.
+
+- id: q2
+  question: >-
+    You call a softmax kernel on `logits[:, :V]`, a view of a (N, V_pad) buffer padded to a
+    multiple of 128. The kernel computes each row's start as `in_ptr + row * n_cols`. What happens?
+  options:
+    - >-
+      Nothing wrong, because Triton makes every tensor argument contiguous before the launch.
+    - >-
+      Only the first row is right; later rows start at the wrong address and mix columns of
+      neighbouring rows.
+    - >-
+      Triton raises an error at launch, because views with padding cannot be passed as pointers.
+    - >-
+      Every row is right but slower, because the hardware re-aligns misaligned rows automatically.
+  correct: 1
+  explanation: >-
+    Triton passes the pointer to the first element and does no copying. Row r starts at
+    r * stride(0) = r * V_pad; with r * V the program reads the wrong span from row 1 on. Pass and
+    use the row stride.
+
+- id: q3
+  question: >-
+    On Baseline-0's RMSNorm (8,192 rows of 768 bf16 values), the eager chain makes 7 full passes over
+    the tensor and the fused kernel 2. A teammate expects the fused kernel to cut the step time by
+    the same 3.5x. What is the right expectation?
+  options:
+    - >-
+      The step gets 3.5x faster, because a fused kernel removes most FLOPs of the step.
+    - >-
+      No effect on time, because RMSNorm is compute-bound on an H100 at this width.
+    - >-
+      The op's roofline time drops by about 3.5x; the step gains only RMSNorm's share of it.
+    - >-
+      The op gets faster than 3.5x, because fusion also raises the H100's memory bandwidth.
+  correct: 2
+  explanation: >-
+    RMSNorm is memory-bound (about 1 FLOP per byte), so its lower bound scales with bytes: about
+    3.5x less. By Amdahl's law (lesson 02.4) the step improves only by RMSNorm's fraction of the
+    step time, and a measurement may differ from the bound.
+
+- id: q4
+  question: >-
+    Your laptop has no GPU. You set `TRITON_INTERPRET=1`, run a kernel 50 times with a timer and get
+    40 ms per call for the fused RMSNorm against 2 ms for eager PyTorch. What do these numbers say?
+  options:
+    - >-
+      The fused kernel is slower, so the fusion should be rejected before trying it on a GPU.
+    - >-
+      The interpreter is about 20x slower than a GPU, so the GPU time is about 2 ms.
+    - >-
+      The kernel is launch-bound, so it would need CUDA graphs to beat eager PyTorch.
+    - >-
+      Nothing about GPU speed: the interpreter runs each program in Python and NumPy, one at a time.
+  correct: 3
+  explanation: >-
+    The interpreter is for reading, correctness and debugging. Its timings measure Python overhead,
+    not the kernel; speed is measured compiled on an Ampere-or-newer GPU with the method of 02.4.

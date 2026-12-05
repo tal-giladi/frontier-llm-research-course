@@ -1,0 +1,77 @@
+- id: q1
+  question: >-
+    A pull request says "our kernel is 1.6x faster than torch.compile" and shows two numbers:
+    `do_bench(compiled)` = 1.80 ms and `do_bench(kernel)` = 1.12 ms, run one after the other on a
+    shared cloud GPU. What is the most important thing missing before this supports a decision?
+  options:
+    - >-
+      An L2 cache flush between calls, since do_bench keeps the cache warm.
+    - >-
+      Interleaved rounds with a paired interval, since separate means drift apart.
+    - >-
+      More warm-up calls, since do_bench runs only one warm-up call before timing.
+    - >-
+      CUDA-event timing, since do_bench uses the host clock and measures kernel queueing.
+  correct: 1
+  explanation: >-
+    do_bench already warms up, flushes L2 and times with CUDA events, but each call measures one arm
+    alone and returns a mean without an interval. A comparison needs both arms interleaved on the same
+    inputs and a paired speed-up with an interval (lesson 02.4).
+
+- id: q2
+  question: >-
+    Your cross-entropy kernel must move 1.61 GB at the main-path shape and measures 0.62 ms on an H100
+    SXM (3.35 TB/s). torch.compile's version measures 0.66 ms. What is the best reading?
+  options:
+    - >-
+      The kernel is at about 78% of the bandwidth roofline and only slightly ahead of compile.
+    - >-
+      The kernel is compute-bound, since 1.61 GB in 0.62 ms is far above any HBM bandwidth.
+    - >-
+      The kernel is at about 26% of the roofline, so a rewrite with better tiling should give 4x.
+    - >-
+      The kernel is at the roofline, so compile must be moving fewer bytes than the kernel does.
+  correct: 0
+  explanation: >-
+    1.61e9 / 0.62e-3 = 2.6 TB/s, 78% of 3.35 TB/s. Little is left to win, and the margin over compile
+    is small, so the decision rests on the paired interval and the step-level gain.
+
+- id: q3
+  question: >-
+    You wrap a Triton kernel in a Python function and call it inside a model compiled with
+    torch.compile. The launcher computes `n = mask.sum().item()` and the kernel writes its result
+    into one of its inputs. What is the supported way to make this compose with compile?
+  options:
+    - >-
+      Decorate the launcher with torch.compiler.disable so the kernel runs outside the graph.
+    - >-
+      Keep the raw launch and add `fullgraph=True`, which makes Dynamo trace into Triton kernels.
+    - >-
+      Replace `.item()` with `int(n)`, since only `.item()` breaks the graph, and keep the launch as is.
+    - >-
+      Register it with triton_op and launch via wrap_triton, keep the count on device, declare mutations.
+  correct: 3
+  explanation: >-
+    triton_op plus wrap_triton lets the tracer record the launch; a host sync like `.item()` cannot be
+    in a compiled graph, and an op must declare any input it mutates (or, as in the course op, return
+    a new buffer and mutate nothing). Disabling compile works but gives up the integration.
+
+- id: q4
+  question: >-
+    Your hand kernel for a new loss term passes the harness. Against torch.compile at the real shape
+    its paired speed-up is 1.06x, 95% CI [1.01, 1.11]; no library offers the term. The pre-stated
+    threshold is a lower end of at least 1.10. What do you do?
+  options:
+    - >-
+      Keep the kernel, because the whole interval is above 1.0 and so it is clearly faster.
+    - >-
+      Run more rounds until the lower end of the interval reaches 1.10, then keep the kernel.
+    - >-
+      Use torch.compile for this loss and record the measured result and the rule that decided it.
+    - >-
+      Ask a kernel engineer, because a gain below 1.10 means the kernel needs tiling work.
+  correct: 2
+  explanation: >-
+    The rule says keep the hand kernel only if the lower end is at least 1.10; 1.01 is not. Rerunning
+    until the rule is met is changing the experiment after seeing the result. The loss is memory-bound,
+    so it is not a case for a kernel engineer.

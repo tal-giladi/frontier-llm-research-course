@@ -5,7 +5,7 @@ Working file. Not imported into the Academy.
 ## Goal
 
 Build the course in `plan.md` (revision 2.1): 20 core modules, 74 required lessons + 13 extensions (72 at revision 2.1, plus 02.5 and 17.6)
-(Module 21 elective comes after the first release), import-ready per
+(Module 22 elective comes after the first release; Module 21 is the Triton module added 2026-12-05), import-ready per
 `C:\Users\TalGiladi\OneDrive\repos\tals-academy\docs\new-course-instructions.md` (binding).
 
 ## Resume procedure
@@ -58,7 +58,8 @@ PROJECTED (pending pilot) and the free variants are written after the pilot, per
 - [x] Module 20 — Capstone (integrated; dry-run import 85 lessons, 0 problems)
 - [ ] Course-provided artefacts on Hugging Face (needs Tal's account)
 - [x] Final QA (2026-10-08): dry-run import 85 lessons 0 problems; 0 broken links; 105 quiz files clean; all lab solutions and labs/common tests pass (CPU)
-- [ ] (after first release) Module 21 — multimodal elective
+- [x] Module 21 — Can you read and change a Triton kernel? (added 2026-12-05 at Tal's request; listed after Module 2; 4 required lessons; sub-agent, integrated)
+- [ ] (after first release) Module 22 — multimodal elective (was Module 21)
 
 ## Who is working on what
 
