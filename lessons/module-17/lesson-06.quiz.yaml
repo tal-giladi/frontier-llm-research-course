@@ -86,3 +86,30 @@
   explanation: >-
     Orthogonalising W makes ûᵀW = 0, so that matrix's output has no û component for any input. It does
     not subtract what other components write; that needs every writer edited, as in Arditi et al.
+
+- id: q5
+  question: >-
+    A paper reports that a weight edit lifts Qwen3.5-0.8B on MATH-500 from 7.8% to 51.2% with thinking on.
+    A preregistered re-test adds thinking-off arms under the model card's settings: unedited 43.4%, edited
+    45.0%; edited thinking-on beats unedited thinking-off by 7.85 points (90% CI 5.79 to 9.91) at 5.9 times
+    the tokens per answer. Which claim does this evidence support?
+  options:
+    - >-
+      The edit adds about 43 points of mathematical ability, because thinking-off is a different
+      configuration and so is not a valid baseline for a thinking-on edit.
+    - >-
+      The edit is worthless, because with thinking off it adds only 1.6 points, which is inside the
+      equivalence margin.
+    - >-
+      Most of the gain comes from an inference setting; the edit keeps a real edge of about 8 points in
+      its best mode, at roughly six times the tokens.
+    - >-
+      The thinking-off gain is decoding noise from sampling at temperature 0.7, so the comparison must be
+      repeated with greedy decoding before anything can be concluded.
+  correct: 2
+  explanation: >-
+    Thinking off recovers (43.4 − 7.8) / (51.2 − 7.8) ≈ 82% of the gap without touching the weights, so the
+    edit mostly repairs loops in one mode rather than adding ability. Its remaining advantage is real (the
+    interval lies above the 5-point margin) but costs about six times the tokens, and the comparison changes
+    several settings at once, so it is not "worthless" either. 4 samples per problem and paired intervals
+    already account for sampling noise.

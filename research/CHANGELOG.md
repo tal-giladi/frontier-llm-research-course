@@ -4,6 +4,10 @@ How the course evolves. Changes happen at most once a week through the weekly re
 ([protocol](PROTOCOL-weekly.md)). New material extends existing lessons; it never replaces them.
 "No curriculum changes this week" is a normal entry.
 
+## 2026-W49 (2026-12-06, weekly review)
+
+- **17.6 · Editing weights directly** — dated update in *What the evidence says*: a preregistered re-test (Cochran, arXiv 2612.05890) reproduces the MIT edit's MATH-500 numbers and runs the missing non-thinking baseline: switching thinking off recovers about 82% of the gain with no weight change; the edit keeps a 7.85-point edge in thinking mode at 5.9x the tokens. New quiz question q5 on mode-matched baselines. [Weekly report](weekly/2026-W49.md)
+
 ## 2026-12-05 (Tal's request, outside the weekly cycle)
 
 - **New lesson 07.6 · Sharding Muon: who owns which matrix**, moved from the parent course, where it was an extension of its lesson 09.2 (added there 2026-11-29 by its weekly review). Why Newton–Schulz on FSDP row shards is not Muon's update; the gather-and-scatter cost; Shard, Owned and BlockShard; LPT owner assignment and Graham's bound; block-aligned FP8 shards; the EUROPA 1T run's memory arithmetic. New shared code `labs/common/frontierlab/optim/sharding.py` with `labs/common/tests/test_optim_sharding.py` (8 tests), lab `labs/module-07/lesson-06/`, 5-question lesson quiz. Lessons after 37 are renumbered by one in the sidebar (paths unchanged).

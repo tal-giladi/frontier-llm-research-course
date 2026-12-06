@@ -2,7 +2,7 @@
 
 - **Topic ID:** tlx-blackwell-attention-kernels
 - **Status:** WAIT
-- **Next review:** 2026-12-06
+- **Next review:** 2027-01-03
 - **Course change:** none
 - **Candidates:** C-20261003-01
 
@@ -24,3 +24,4 @@ Module 8 is CPU-only and teaches the FlashAttention algorithm, not GPU-generatio
 
 - 2026-10-04 — WAIT — real production engineering with public code, but specific to one GPU generation, an experimental Triton extension and a non-LLM workload; not teachable from scratch in a CPU-only course yet — weekly/2026-W40.md — candidates C-20261003-01
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-06 — WAIT — re-judged against this course: the CPU-only objection from the parent course no longer applies (02.5 teaches FlashAttention-3/4 scheduling and Module 21 teaches Triton), but TLX is still an experimental extension not upstreamed into Triton; cuDNN's vendor linear-attention kernels are filed separately (cudnn-linear-attention-kernels) — weekly/2026-W49.md — candidates none new

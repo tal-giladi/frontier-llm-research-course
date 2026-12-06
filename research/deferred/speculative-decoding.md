@@ -2,9 +2,9 @@
 
 - **Topic ID:** speculative-decoding
 - **Status:** WAIT
-- **Next review:** 2026-12-06
+- **Next review:** 2027-01-03
 - **Course change:** none
-- **Candidates:** C-20261019-03, C-20261031-03, C-20261102-01, C-20261103-01, C-20261103-02, C-20261103-03, C-20261105-02, C-20261106-02
+- **Candidates:** C-20261019-03, C-20261031-03, C-20261102-01, C-20261103-01, C-20261103-02, C-20261103-03, C-20261105-02, C-20261106-02, C-20261204-01
 
 ## Summary
 
@@ -24,6 +24,7 @@ Five independent October 2026 papers on speculative decoding, each a different s
 - https://arxiv.org/abs/2611.06425 and https://github.com/fudan-generative-vision/D3D — D3D: standalone diffusion drafter enabling pipelined drafting; code with SGLang integration, no reproduction.
 - https://arxiv.org/abs/2611.14399 — REAL Loss: drafters trained on expected acceptance length (daily 2026-11-13, C class); single paper.
 - Daily C-class lines 2026-11-23 to 2026-11-27: https://arxiv.org/abs/2611.27217, https://arxiv.org/abs/2611.27477, https://arxiv.org/abs/2611.32269, https://arxiv.org/abs/2611.31112, https://arxiv.org/abs/2611.33111, https://arxiv.org/abs/2611.34776, https://arxiv.org/abs/2611.33896 — single-paper drafter refinements (authors' numbers).
+- https://arxiv.org/abs/2612.03576 — drafter acceptance collapses with distance to the needed span rather than input length; FreeLong gives the drafter a target-selected 2K working set; 1.2–2.3x over original drafters in SGLang at 32K–128K (authors); no code located (C-20261204-01, 2026-12-06).
 
 ## What would change the decision
 
@@ -43,3 +44,4 @@ Update 2026-11-30 (renumbering, requested by Tal outside the weekly cycle): spec
 - 2026-11-15 — WAIT — FLy still meets the adoption bar but ranks behind the queued author-approved foundations and Keep Sampling Mask; no new third-party evidence this week — weekly/2026-W46.md — candidates none new
 - 2026-11-29 — WAIT — FLy still meets the adoption bar (vLLM core) and is queued for an 08.6 extension after the MTP foundation; this week's drafter refinements (CoPyro, parallel layer drafting, Pando, Corrective Prefix Attention, draft calibration, DFly2, Floodgates) are single papers and add no cluster-level evidence — candidates none new — weekly/2026-W48.md
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-06 — WAIT — re-judged against this course: 15.2 already teaches lossless verification and records FLy as intentionally lossy in vLLM, so the remaining items are single-paper drafter refinements; the long-context 'proximity law' (FreeLong) is a new sub-question, single paper without code — weekly/2026-W49.md — candidates C-20261204-01

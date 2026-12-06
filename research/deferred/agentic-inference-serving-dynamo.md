@@ -2,7 +2,7 @@
 
 - **Topic ID:** agentic-inference-serving-dynamo
 - **Status:** WAIT
-- **Next review:** 2026-12-06
+- **Next review:** 2027-01-03
 - **Course change:** none
 - **Candidates:** C-20261009-01
 
@@ -22,3 +22,4 @@ KvHint (or an equivalent session/KV-hint interface) merged into vLLM or SGLang; 
 
 - 2026-10-11 — WAIT — concrete and open-source but a single vendor's blog with vendor benchmarks, the key interface is an unmerged proposal, and the course lacks the serving-systems prerequisites it builds on — weekly/2026-W41.md — candidates C-20261009-01
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-06 — WAIT — re-judged against this course: Module 15 (15.3 serving cost) now supplies part of the missing serving foundation, but the KvHint interface is still unmerged and the benchmarks are the vendor's — weekly/2026-W49.md — candidates none new

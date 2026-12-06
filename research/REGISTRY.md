@@ -5,24 +5,27 @@ Every topic the weekly review has decided on, so nothing is reconsidered without
 
 | Status | Topic | Next review | Course change | Last decision |
 |---|---|---|---|---|
+| ADD | [Mode-matched baselines for weight edits: thinking-off recovers most of the MIT Qwen3.5-0.8B edit's MATH-500 gain](research/accepted/weight-edit-inference-config-baseline.md) | on new evidence | lessons/module-17/lesson-06.md (dated update in What the evidence says; quiz q5) | 2026-12-06 |
 | WAIT | [A fix for softmax and cross-entropy: Softmax Collapse and Softmax Cancellation](research/deferred/softmax-cross-entropy-numerical-fixes.md) | 2027-01-03 | none | 2026-11-30 |
 | WAIT | [A quadratic lens on Muon's polar update: when orthogonalization helps, and why few Newton-Schulz steps can beat exact](research/deferred/muon-polar-update-theory.md) | 2026-12-20 | none (Muon is taught in 03.4) | 2026-11-30 |
 | WAIT | [AbridgeKV: compressing completed reasoning blocks into learned pause-token KV entries](research/deferred/reasoning-kv-compression-pause-tokens.md) | 2026-12-13 | none | 2026-11-30 |
 | WAIT | [Ares: spectral adaptive-rank optimizer exploiting gradient-subspace collapse in RLVR](research/deferred/rlvr-spectral-adaptive-rank-optimizer.md) | 2026-12-13 | none | 2026-11-30 |
 | WAIT | [Automated fault attribution and recovery for large distributed training runs (NVIDIA Recovery + Attribution)](research/deferred/distributed-training-fault-recovery.md) | 2027-01-03 | none | 2026-11-30 |
-| WAIT | [Bitwise-deterministic large-scale pretraining (Megatron-Core): fingerprint-and-trace debugging](research/deferred/bitwise-deterministic-training.md) | 2026-12-06 | none | 2026-11-30 |
-| WAIT | [Blackwell-era attention kernel engineering (TLX Jagged Flash Attention, FlashAttention-4 techniques)](research/deferred/tlx-blackwell-attention-kernels.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [Bitwise-deterministic large-scale pretraining (Megatron-Core): fingerprint-and-trace debugging](research/deferred/bitwise-deterministic-training.md) | 2026-12-13 | none | 2026-12-06 |
+| WAIT | [Blackwell-era attention kernel engineering (TLX Jagged Flash Attention, FlashAttention-4 techniques)](research/deferred/tlx-blackwell-attention-kernels.md) | 2027-01-03 | none | 2026-12-06 |
+| WAIT | [Budget forcing re-measured: truncation vs extension, and run-to-run grade noise](research/deferred/budget-forcing-extension-effect.md) | 2027-01-03 | none | 2026-12-06 |
 | WAIT | [Calibration-free channel selection for MoE decoding](research/deferred/moe-decoding-channel-selection.md) | 2026-12-13 | none | 2026-11-30 |
 | WAIT | [Canon layers: residual short causal convolutions in attention/MLP blocks](research/deferred/canon-layers-short-convolution.md) | 2027-01-10 | none | 2026-11-30 |
 | WAIT | [Comparing RL reward schemes at matched compute (dense Monte-Carlo process rewards vs outcome GRPO)](research/deferred/rl-reward-matched-compute-comparison.md) | 2027-01-10 | none | 2026-11-30 |
-| WAIT | [Context and memory compaction for long-horizon agents](research/deferred/agent-context-compaction.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [Context and memory compaction for long-horizon agents](research/deferred/agent-context-compaction.md) | 2026-12-20 | none | 2026-12-06 |
 | WAIT | [Continual / experiential learning for long-horizon LLM agents (benchmarks and harness-model co-adaptation)](research/deferred/agent-continual-learning.md) | 2026-12-20 | none | 2026-11-30 |
 | WAIT | [DoSA: certificate-based conditional Top-K scoring for sparse-attention indexers](research/deferred/sparse-attention-indexer-dosa.md) | 2026-12-13 | none | 2026-11-30 |
-| WAIT | [Elastic Expert Routing: smoothing the top-k exposure boundary in sparse MoE](research/deferred/moe-stochastic-k-routing.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [Elastic Expert Routing: smoothing the top-k exposure boundary in sparse MoE](research/deferred/moe-stochastic-k-routing.md) | 2027-01-17 | none | 2026-12-06 |
 | WAIT | [EPIC: exact-KL prefix importance-ratio clipping for off-policy LLM RL](research/deferred/rl-prefix-kl-trust-region-clipping.md) | 2026-12-20 | none (GRPO fixes are taught in F.2) | 2026-11-30 |
 | WAIT | [Gating and readout refinements for Gated DeltaNet-style linear attention (Muir)](research/deferred/gated-deltanet-gating-refinements.md) | 2027-01-03 | none | 2026-11-30 |
 | WAIT | [GenCorrect: generate-verify-refine test-time pipelines for olympiad-level reasoning (Nemotron)](research/deferred/test-time-generate-verify-refine.md) | 2026-12-13 | none | 2026-11-30 |
-| WAIT | [GraphForge: evidence-graph-anchored synthesis of agent training tasks](research/deferred/agent-training-data-synthesis-graphforge.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [Generative curation: an LLM curator for extraction and filtering of pretraining data, distilled into a classifier cascade](research/deferred/llm-generative-data-curation.md) | 2027-01-03 | none | 2026-12-06 |
+| WAIT | [GraphForge: evidence-graph-anchored synthesis of agent training tasks](research/deferred/agent-training-data-synthesis-graphforge.md) | 2027-01-03 | none | 2026-12-06 |
 | WAIT | [GVPO: Group Variance Policy Optimization](research/deferred/gvpo.md) | 2027-01-24 | taught only as directional design-space reading in lessons/frontier/update-02.md (code/src/llmre/rl/gvpo.py); not presented as standard practice | 2026-11-30 |
 | WAIT | [Harness and policy co-optimization for coding agents (Self-HPO, HarnessPro, HERD)](research/deferred/agent-harness-policy-co-optimization.md) | 2026-12-20 | none | 2026-11-30 |
 | WAIT | [How real and how transferable is Muon's edge over AdamW (tuning gap, fine-tuning reversal)](research/deferred/muon-adamw-gap-robustness.md) | 2027-01-03 | none | 2026-11-30 |
@@ -32,7 +35,8 @@ Every topic the weekly review has decided on, so nothing is reconsidered without
 | WAIT | [Is 2:4 sparsity still worth it? Semi-structured sparsity vs lower precision for LLM inference](research/deferred/semi-structured-sparsity-vs-quantization.md) | 2026-12-20 | none | 2026-11-30 |
 | WAIT | [Joint multi-domain RL vs specialist RL + multi-teacher distillation (Inkling 2 Small, Kimi K3.1 Pro)](research/deferred/joint-multidomain-rl-vs-mopd.md) | 2027-01-03 | lessons/module-17/lesson-04.md (dated example paragraph citing the Kimi K3.1 Pro card, added 2026-11-15 on the author's instruction; no new mechanism taught) | 2026-11-30 |
 | WAIT | [Kronecker Delta Rule (KronLSTM): rank-1 Kronecker-structured memory updates for long-context linear attention](research/deferred/kronecker-delta-rule-linear-attention.md) | 2026-12-20 | none (Gated DeltaNet is taught in 12.5) | 2026-11-30 |
-| WAIT | [Large Flow Language Models (Lafa): continuous flow LMs initialized from AR checkpoints, with self-speculative decoding](research/deferred/continuous-flow-language-models.md) | 2026-12-20 | none | 2026-11-30 |
+| WAIT | [Large Flow Language Models (Lafa): continuous flow LMs initialized from AR checkpoints, with self-speculative decoding](research/deferred/continuous-flow-language-models.md) | 2026-12-20 | none | 2026-12-06 |
+| WAIT | [Learning-rate transfer for GRPO post-training under CompleteP (width and depth)](research/deferred/rl-hyperparameter-transfer-completep.md) | 2027-01-17 | none | 2026-12-06 |
 | WAIT | [Linear readability of facts in pretrained representations predicts fine-tuning generalization](research/deferred/fact-linear-readability-finetuning.md) | 2026-12-13 | none | 2026-11-30 |
 | WAIT | [Long-term personal-agent memory beyond flat facts (EvoMemState)](research/deferred/agent-personal-memory-state.md) | 2027-01-03 | none | 2026-11-30 |
 | WAIT | [Looped (recurrent-depth) language models: training recipes, fixed-point efficiency, loop-native residuals](research/deferred/looped-recurrent-depth-lms.md) | 2027-01-10 | none | 2026-11-30 |
@@ -40,32 +44,38 @@ Every topic the weekly review has decided on, so nothing is reconsidered without
 | WAIT | [Low-communication and cross-datacenter training (DiLoCo family, compute islands, butterfly mixing)](research/deferred/low-communication-cross-datacenter-training.md) | 2026-12-13 | none | 2026-11-30 |
 | WAIT | [Monitorability is trainable: post-training for chain-of-thought monitorability](research/deferred/cot-monitorability-training.md) | 2026-12-20 | none | 2026-11-30 |
 | WAIT | [Multi-token prediction (MTP) training objective and its gradient interference (Soft-MTP)](research/deferred/multi-token-prediction-training.md) | 2026-12-20 | none | 2026-11-30 |
+| WAIT | [MXFP8 attention can leak masked future tokens through block scales shared along the token axis](research/deferred/mxfp8-attention-causality-leak.md) | 2027-01-03 | none | 2026-12-06 |
+| WAIT | [Neuron-level circuit size scales roughly as 1/learning-rate: a recipe confound for circuit comparisons](research/deferred/circuit-size-learning-rate-confound.md) | 2027-01-17 | none | 2026-12-06 |
 | WAIT | [No single intrinsic tokenizer metric predicts downstream LM performance](research/deferred/tokenizer-intrinsic-metrics.md) | 2026-12-13 | none | 2026-11-30 |
-| WAIT | [Online test-time training / self-training of agents and its instability (ASCENT, self-generated feedback, ReSAIL)](research/deferred/agent-test-time-training-stability.md) | 2026-12-06 | none | 2026-11-30 |
-| WAIT | [OSWorld-Pro: process-based evaluation of computer-use agents](research/deferred/computer-use-agent-process-evaluation.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [Online test-time training / self-training of agents and its instability (ASCENT, self-generated feedback, ReSAIL)](research/deferred/agent-test-time-training-stability.md) | 2027-01-17 | none | 2026-12-06 |
+| WAIT | [OSWorld-Pro: process-based evaluation of computer-use agents](research/deferred/computer-use-agent-process-evaluation.md) | 2027-01-17 | none | 2026-12-06 |
 | WAIT | [Parallel decoding commit rules for masked diffusion LMs (PACT)](research/deferred/diffusion-lm-parallel-decoding.md) | 2027-02-01 | none | 2026-11-30 |
 | WAIT | [Prism Attention: proposal-refined cross-layer index sharing for sparse decoding attention](research/deferred/sparse-attention-cross-layer-index-sharing.md) | 2026-12-20 | none | 2026-11-30 |
 | WAIT | [Quantizing the recurrent state of linear-attention / Gated DeltaNet layers (LeapQuant, STEPQuant)](research/deferred/linear-attention-state-quantization.md) | 2026-12-13 | none | 2026-11-30 |
 | WAIT | [Reliability and cost of RLVR training-data decontamination policies](research/deferred/rlvr-data-decontamination.md) | 2026-12-13 | none | 2026-11-30 |
 | WAIT | [ReplaySSM: cache SSM inputs, not state, for hybrid-model decoding](research/deferred/replayssm-ssm-input-caching.md) | 2027-01-03 | none | 2026-11-30 |
-| WAIT | [Residual-stream expansion and learned residual mixing (mHC, Attention Residuals, gated multi-branch residuals, HiRes, SimpleHC)](research/deferred/residual-stream-expansion-hyper-connections.md) | 2026-12-13 | none | 2026-11-30 |
+| WAIT | [Residual-stream expansion and learned residual mixing (mHC, Attention Residuals, gated multi-branch residuals, HiRes, SimpleHC)](research/deferred/residual-stream-expansion-hyper-connections.md) | 2026-12-13 | none | 2026-12-06 |
 | WAIT | [RL for discrete diffusion language models: denoising-step token credit assignment (DTCA and related)](research/deferred/diffusion-lm-rl-credit-assignment.md) | 2026-12-20 | none | 2026-11-30 |
 | WAIT | [RoleQ: role-aligned scales for post-training ternary quantization](research/deferred/ternary-post-training-quantization.md) | 2026-12-13 | none | 2026-11-30 |
-| WAIT | [Rounding-location alignment: keeping RoPE/SwiGLU/RMSNorm intermediates in FP32 to remove training-inference mismatch](research/deferred/rl-mismatch-rounding-location-alignment.md) | 2026-12-13 | none | 2026-11-30 |
-| WAIT | [Self-play pretraining with zero natural data](research/deferred/self-play-pretraining-zero-data.md) | 2026-12-06 | none | 2026-11-30 |
-| WAIT | [Session-aware agentic inference serving (NVIDIA Dynamo): session IDs, admission control, KV-cache hints](research/deferred/agentic-inference-serving-dynamo.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [Rollout reuse and staleness in asynchronous RL: ratio-free objectives and keeping stale samples](research/deferred/async-rl-staleness-correction.md) | 2027-01-03 | none | 2026-12-06 |
+| WAIT | [Rounding-location alignment: keeping RoPE/SwiGLU/RMSNorm intermediates in FP32 to remove training-inference mismatch](research/deferred/rl-mismatch-rounding-location-alignment.md) | 2026-12-13 | none | 2026-12-06 |
+| WAIT | [Self-play pretraining with zero natural data](research/deferred/self-play-pretraining-zero-data.md) | 2027-01-17 | none | 2026-12-06 |
+| WAIT | [Session-aware agentic inference serving (NVIDIA Dynamo): session IDs, admission control, KV-cache hints](research/deferred/agentic-inference-serving-dynamo.md) | 2027-01-03 | none | 2026-12-06 |
 | WAIT | [SFT capability loss as feature interference (AEGIS loss)](research/deferred/sft-forgetting-feature-interference.md) | 2027-01-03 | none | 2026-11-30 |
+| WAIT | [Simulated local-search environments for deep-research agent RL, and the sim-to-real gap](research/deferred/agent-rl-simulated-search-environments.md) | 2027-01-03 | none | 2026-12-06 |
 | WAIT | [SPARE: per-layer MoE expert-pruning budgets from routing entropy](research/deferred/moe-expert-pruning-routing-entropy.md) | 2026-12-20 | none | 2026-11-30 |
-| WAIT | [Speculative decoding (cluster): length inflation under relaxed verification, target-probability reuse, target-regenerated baselines, RL-trained drafters, draft KV staleness](research/deferred/speculative-decoding.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [Speculative decoding (cluster): length inflation under relaxed verification, target-probability reuse, target-regenerated baselines, RL-trained drafters, draft KV staleness](research/deferred/speculative-decoding.md) | 2027-01-03 | none | 2026-12-06 |
 | WAIT | [Stochastic rounding of FP32 master weights to BF16 in low-learning-rate RLVR ("weight sticking")](research/deferred/bf16-stochastic-rounding-rl.md) | 2027-01-10 | none | 2026-11-30 |
 | WAIT | [Subliminal learning through distillation, traced across pretraining](research/deferred/subliminal-learning-distillation.md) | 2026-12-20 | none | 2026-11-30 |
-| WAIT | [The COUNT: n-gram count embeddings stored in host memory as a pretraining addition](research/deferred/ngram-count-embeddings-host-memory.md) | 2026-12-13 | none | 2026-11-30 |
+| WAIT | [The COUNT: n-gram count embeddings stored in host memory as a pretraining addition](research/deferred/ngram-count-embeddings-host-memory.md) | 2026-12-13 | none | 2026-12-06 |
 | WAIT | [Thinkingbox: grading agents by terminal backend state and repeat-reliability (pass^N)](research/deferred/agent-eval-terminal-state-reliability.md) | 2026-12-13 | none | 2026-11-30 |
-| WAIT | [TokenRouter: serving systems for token-level multi-model routing](research/deferred/token-level-routing-serving.md) | 2026-12-06 | none | 2026-11-30 |
-| WAIT | [ToolSearcher: RL-trained tool selection over large tool catalogs](research/deferred/tool-selection-rl-toolsearcher.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [TokenRouter: serving systems for token-level multi-model routing](research/deferred/token-level-routing-serving.md) | 2027-01-17 | none | 2026-12-06 |
+| WAIT | [ToolSearcher: RL-trained tool selection over large tool catalogs](research/deferred/tool-selection-rl-toolsearcher.md) | 2027-01-17 | none | 2026-12-06 |
 | WAIT | [Tree attention / shared-prefix packing for GRPO rollouts (TRL AsyncGRPO)](research/deferred/grpo-tree-attention-prefix-packing.md) | 2027-01-10 | none | 2026-11-30 |
 | WAIT | [Truncation samplers at high temperature: top-nσ, min-p and temperature-last ordering](research/deferred/sampling-truncation-top-nsigma.md) | 2027-01-10 | none | 2026-11-30 |
-| WAIT | [U-Space: training-free token-level uncertainty from a learned subspace](research/deferred/token-uncertainty-subspace.md) | 2026-12-06 | none | 2026-11-30 |
+| WAIT | [U-Space: training-free token-level uncertainty from a learned subspace](research/deferred/token-uncertainty-subspace.md) | 2027-01-17 | none | 2026-12-06 |
+| WAIT | [Vendor fused linear-attention kernels (cuDNN: GDN, KDA, Mamba-2, GDN-2, GDP; Blackwell)](research/deferred/cudnn-linear-attention-kernels.md) | 2027-01-03 | none | 2026-12-06 |
 | WAIT | [Weight decay's causal role in the life cycle of massive activations](research/deferred/massive-activations-weight-decay.md) | 2026-12-13 | none | 2026-11-30 |
+| WAIT | [What carries the teacher signal in on-policy (self-)distillation: privileged-context correctness, teacher proximity, and activation offsets](research/deferred/on-policy-self-distillation-signal.md) | 2027-01-03 | none | 2026-12-06 |
 | WAIT | [When and how Muon preconditions: the role of structured gradient noise](research/deferred/muon-structured-noise-preconditioning.md) | 2026-12-20 | none | 2026-11-30 |
 | WAIT | [Zephon: elastic determinism for online, stateful data-loading pipelines](research/deferred/elastic-deterministic-data-loading.md) | 2026-12-20 | none | 2026-11-30 |

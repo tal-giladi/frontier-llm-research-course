@@ -2,7 +2,7 @@
 
 - **Topic ID:** agent-context-compaction
 - **Status:** WAIT
-- **Next review:** 2026-12-06
+- **Next review:** 2026-12-20
 - **Course change:** none
 - **Candidates:** C-20261001-03, C-20261002-03, C-20261004-02, C-20261010-02, C-20261012-03, C-20261017-02, C-20261020-02, C-20261028-01, C-20261107-05
 
@@ -40,3 +40,4 @@ Update 2026-11-29: the convergent, documented mechanism is threshold-triggered s
 - 2026-11-08 — WAIT — a latent-compression mechanism joins the cluster; single paper with code, no convergence; next review date unchanged — weekly/2026-W45.md — candidates C-20261107-05
 - 2026-11-29 — WAIT — the 'documented use in a frontier agent product' half of the bar now looks met: Anthropic, OpenAI and xAI document server-side context compaction for long-running agents (seen in search results; the doc hosts were not reachable from this session, so verify before writing); queued for a 19.1 extension built from the documented mechanism, not from the nine single papers — weekly/2026-W48.md
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-06 — WAIT — re-judged against this course: the home is now Module 16 (a 16.3 extension on context management in long-running agent RL); the documented vendor mechanism still needs verifying at the primary docs, and the one-ADD budget went to 17.6 this week — weekly/2026-W49.md — candidates none new

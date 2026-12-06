@@ -2,7 +2,7 @@
 
 - **Topic ID:** token-uncertainty-subspace
 - **Status:** WAIT
-- **Next review:** 2026-12-06
+- **Next review:** 2027-01-17
 - **Course change:** none
 - **Candidates:** C-20261010-03
 
@@ -22,3 +22,4 @@ Independent confirmation of its baseline comparisons, or adoption in an evaluati
 
 - 2026-10-11 — WAIT — single paper in a crowded uncertainty-estimation field; baseline comparisons not independently checked — weekly/2026-W41.md — candidates C-20261010-03
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-06 — WAIT — re-judged against this course; still a single paper in a crowded field, baselines unchecked — weekly/2026-W49.md — candidates none new

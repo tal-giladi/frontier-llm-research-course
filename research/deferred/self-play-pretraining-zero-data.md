@@ -2,7 +2,7 @@
 
 - **Topic ID:** self-play-pretraining-zero-data
 - **Status:** WAIT
-- **Next review:** 2026-12-06
+- **Next review:** 2027-01-17
 - **Course change:** none
 - **Candidates:** C-20260929-03
 
@@ -22,3 +22,4 @@ Released code and an independent reproduction of the transfer-to-natural-data re
 
 - 2026-10-04 — WAIT — striking but unreproduced single claim — weekly/2026-W40.md — candidates C-20260929-03
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-06 — WAIT — re-judged against this course (home would be Module 10); still no code or reproduction — weekly/2026-W49.md — candidates none new

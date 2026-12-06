@@ -2,7 +2,7 @@
 
 - **Topic ID:** bitwise-deterministic-training
 - **Status:** WAIT
-- **Next review:** 2026-12-06
+- **Next review:** 2026-12-13
 - **Course change:** none
 - **Candidates:** C-20261009-05, C-20261025-01, C-20261118-01
 
@@ -34,3 +34,4 @@ Update 2026-11-29: trigger met. Queued behind the MTP foundation and FLy; candid
 - 2026-11-22 — WAIT (evidence added, review date unchanged) — CertiSum (C-20261118-01, U. Toronto/Vector) is a third, independent group documenting bitwise-identical training, across AMD/NVIDIA and DP/TP/CP layouts in MXFP4; no code or framework integration yet; judge at the scheduled 2026-11-29 review — weekly/2026-W47.md — candidates C-20261118-01
 - 2026-11-29 — WAIT — both halves of the stated bar are now met (Megatron-LM PR #7262, the determinism-debug skill, merged 2026-10-30, docs-only; TorchTitan and CertiSum as further groups); qualifies as a 07.3 extension (fingerprint-and-trace debugging, order-independent accumulation) and waits only for the one-ADD budget — weekly/2026-W48.md
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-06 — WAIT — re-judged against this course: 01.5 already teaches nondeterminism sources and a bitwise CPU rerun, so the delta is fingerprint-and-trace debugging and order-independent accumulation as a dated 01.5 extension; still qualified, first in the queue for next week's ADD budget — weekly/2026-W49.md — candidates none new
