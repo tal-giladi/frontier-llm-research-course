@@ -341,3 +341,24 @@ candidates here (full records); the weekly review evaluates them, archives this 
 - **Potential course lesson:** none until the non-autoregressive scope question is decided (ask Tal, per SCOPE-DECISIONS.md).
 - **Confidence:** medium
 - **Recommendation:** attach to the deferred flow-LM file as new evidence at its 2026-12-20 review; keep WAIT unless Tal opens non-AR generation.
+
+### C-20261206-01 · Qwen4-35B-A3B (Apache-2.0 open weights): Gated DeltaNet hybrid with Qwen Sparse Attention, 4-stream gated residual and a 20.5B-parameter per-layer n-gram embedding table
+
+- **Class:** B
+- **Date discovered:** 2026-12-06
+- **Date published:** 2026-12-04
+- **Source:** https://huggingface.co/Qwen/Qwen4-35B-A3B
+- **Organization/researchers:** Alibaba Qwen Team
+- **Category:** architecture
+- **What changed:** First open-weight Qwen4 model (repo created 2026-12-03, Hugging Face blog 2026-12-04; BF16 and FP8 checkpoints, Apache-2.0). Per the model card and blog: 40 layers, hidden 2048, layout 10 x (3 x (Gated DeltaNet -> MoE) -> 1 x (Qwen Sparse Attention -> MoE)); MoE with 256 experts, 8 routed + 1 shared active, expert dim 512; ~35B main / ~3.8B active parameters (card: 3B active) plus ~20.5B n-gram embedding parameters and 2B MTP (~57B on the Hub); native 1,048,576-token context; text, image and video input.
+- **Technical summary:** (company claims, model card + blog, no technical report) Qwen Sparse Attention (QSA) replaces the 1-in-4 full-attention layers of the Qwen3.6/3.8 hybrids: tokens are grouped in fours with averaged keys, an MQA indexer (4 query heads, 1 key head, dim 128) picks up to 512 groups per query (2,048 tokens plus the unfinished final group); attention itself is 16 query / 2 KV heads, head dim 256, partial RoPE (64). Gated residual: 4 residual streams of width 2,048 mixed by learned gates before each block, with a per-stream gate on the block output (bottleneck rank 256). Per-layer n-gram embedding ("PLE", 10M entries, bigrams/trigrams) at layer 2: each token reads 16 rows, combined, gated per stream and passed through a short convolution; the card says it adds quality "without extra compute or accelerator memory" (no ablation published). One MTP layer used as a drafter. The card cites only the Qwen3.8-Next architecture report (https://arxiv.org/abs/2608.30320) for the design.
+- **Why it might matter:** It is the first permissively licensed checkpoint that combines three mechanisms the course either teaches in isolation or keeps deferred: a learned block-sparse indexer over the "full" layers of a linear hybrid (05.1/05.2 teach GDN hybrids and DSA/MiniMax-style indexers separately), a gated multi-branch residual (deferred residual-stream topic, which names Qwen3.8-Next's 4-branch variant), and a large offloadable n-gram lookup table (06.4 Engram; deferred n-gram host-memory topic, whose WAIT condition is "a second major model using host-memory n-gram tables with a published ablation"). Learners can now read a real config and measure decode memory/latency for a GDN + sparse-attention hybrid instead of a 3:1 GDN + full one.
+- **Evidence of adoption:** shipped open weights from a major lab, with day-one support listed for vLLM, SGLang, Transformers, llama.cpp and MLX (company claim, model card); no technical report, no with/without ablations for QSA, the gated residual or the n-gram table; all benchmark numbers are the lab's (GPQA Diamond 86.9).
+- **Major organizations using it:** Alibaba Qwen (authors).
+- **Open-source implementation:** weights https://huggingface.co/Qwen/Qwen4-35B-A3B (and https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8); inference code in the listed frameworks (not checked)
+- **Paper:** none (blog https://huggingface.co/blog/qwen4; related report https://arxiv.org/abs/2608.30320)
+- **Code:** none located beyond framework support
+- **Relationship to existing course material:** research/deferred/ngram-count-embeddings-host-memory.md (new evidence: a released open-weight model with a 20.5B n-gram table, still without an ablation); research/deferred/residual-stream-expansion-hyper-connections.md (4-branch gated residual now in an open release); lessons/module-05/lesson-01.md and lesson-02.md (GDN hybrids, sparse-attention indexers); lessons/module-06/lesson-04.md (Engram hashed n-gram lookup); references/frontier-models-2026-10.md (notes Qwen4-Max had no open weights as of 2026-11).
+- **Potential course lesson:** a dated note in 05.2 (block-granular learned indexer inside a linear hybrid, compared with per-token DSA) and a config-reading exercise; attach as evidence to the two deferred files at their 2026-12-13 reviews.
+- **Confidence:** medium
+- **Recommendation:** monitor; attach to both deferred topic files at the 2026-12-13 review; promote if Qwen publishes a technical report with ablations or independent measurements of QSA / the n-gram table appear.
