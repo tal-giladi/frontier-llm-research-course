@@ -1,0 +1,94 @@
+- id: q1
+  question: >-
+    Every completion gets the same reward of +1, and the engine's token distribution differs from the
+    trainer's. What does the uncorrected policy gradient do over many steps?
+  options:
+    - >-
+      It leaves the policy unchanged, because a constant reward carries no information to learn from.
+    - >-
+      It pushes the trainer away from the engine, because frequent tokens receive negative advantage.
+    - >-
+      It pulls the trainer toward the engine's distribution, because the average push is not zero.
+    - >-
+      It raises the trainer's entropy, because every sampled token is pushed up by the same amount.
+  correct: 2
+  explanation: >-
+    The update splits into drift, the mean reward times the expected score, and signal, a covariance.
+    With a constant reward the signal is zero, but off-policy the expected score is not, so the trainer
+    is distilled toward the engine. The update is zero only when the trainer samples for itself.
+
+- id: q2
+  question: >-
+    A colleague argues that GRPO needs no score centering, because its advantages already sum to zero
+    over each group. What is the flaw?
+  options:
+    - >-
+      Drift arises at each prefix, where the mean advantage after a good early token is positive.
+    - >-
+      Dividing by the group's standard deviation brings a nonzero mean back into the advantages.
+    - >-
+      The engine computes the group mean in bf16, so in the trainer it is never exactly zero.
+    - >-
+      The KL penalty adds a constant to every advantage, which shifts the group mean off zero.
+  correct: 0
+  explanation: >-
+    Group centering fixes the average over the whole group. After a good first token, later tokens all
+    inherit a positive advantage even when they cannot change the reward, so a sampler with different
+    habits pushes the trainer toward those habits at that position.
+
+- id: q3
+  question: >-
+    With top-k score centering and k = 8, the logged head mass falls from 99.9% to 95% after an engine
+    change. What does this tell you?
+  options:
+    - >-
+      The engine now samples only from its 8 logged tokens, so the importance ratios are undefined.
+    - >-
+      The trainer has drifted from the engine, so the learning rate should be lowered until it recovers.
+    - >-
+      The centering is now exact for more tokens, so a smaller k would give the same correction.
+    - >-
+      More of the correction rests on assuming that the engine's tail has the trainer's shape.
+  correct: 3
+  explanation: >-
+    Outside the head, the sampler is modelled as the trainer's probabilities rescaled to the missing
+    mass. With 5% of the mass in the tail, that assumption matters 50 times more than at 0.1%. Raise k,
+    or find out why the engine's distribution flattened, for example heavier quantisation.
+
+- id: q4
+  question: >-
+    A run computes `coef = q_head - lam * train_head.exp()` and `correction = (coef * train_head).sum(-1)`,
+    then diverges. The loss values match a reference implementation. What is the bug?
+  options:
+    - >-
+      The head was chosen from the engine's top tokens, while it should come from the trainer's.
+    - >-
+      The coefficient is not detached, so backpropagation adds a term the estimator does not have.
+    - >-
+      The correction belongs inside the clipped GRPO surrogate, not in a plain policy-gradient loss.
+    - >-
+      The sum over the head must be divided by k, so the correction is eight times too large.
+  correct: 1
+  explanation: >-
+    `train_head.exp()` carries gradient, so autograd differentiates the coefficient as well as the
+    log-probability it multiplies. Detaching does not change the loss value, which is why only a
+    comparison of gradients reveals the mistake.
+
+- id: q5
+  question: >-
+    Rollouts come from a checkpoint 64 updates old, and the sampler rarely draws the tokens that now
+    matter. Why can score centering alone be a weak choice here?
+  options:
+    - >-
+      Centering requires sampler and trainer to share weights, which stale rollouts violate by definition.
+    - >-
+      The centred score grows without bound as the mismatch grows, so updates overflow in bf16.
+    - >-
+      The signal it keeps is measured under the sampler, so rarely drawn tokens contribute little.
+    - >-
+      Centering removes the covariance term, so only the drift toward the old checkpoint remains.
+  correct: 2
+  explanation: >-
+    Centering removes drift and keeps the covariance of reward and score under the sampler. When the
+    sampler is far from the trainer, that can point away from the on-policy gradient. In the paper's
+    staleness experiments, centering combined with importance sampling beat centering alone.

@@ -219,4 +219,4 @@ GRPO minus SFT: pass@1 +0.220 [+0.191, +0.247]; pass@256 −0.010 [−0.030, +0.
 
 ## Next
 
-The [Module 14 project](../../projects/module-14-reasoning-rl.md) puts the module together: a reasoning-RL run on the base model with a stability report, Eval v2 retention and a pass@k analysis. Module 15 then asks how the same compute is better spent at inference.
+[14.5 · Score centering: removing the pull toward the sampler](lesson-05.md), then the [Module 14 project](../../projects/module-14-reasoning-rl.md).

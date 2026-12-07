@@ -49,7 +49,7 @@ PROJECTED (pending pilot) and the free variants are written after the pilot, per
 - [x] Module 11 — What will the big run do? (integrated)
 - [x] Module 12 — Post-training foundations (integrated)
 - [x] Module 13 — Which post-training pipeline for which target? (integrated)
-- [x] Module 14 — Which RL objective, at what scale? (integrated)
+- [x] Module 14 — Which RL objective, at what scale? (integrated; 14.5 Score centering moved in from the parent course 2026-12-07)
 - [x] Module 15 — How should compute be spent at inference? (integrated)
 - [x] Module 16 — How do we train agents without fooling ourselves? (integrated, narrowed scope)
 - [x] Module 17 — What can we claim about a model's internals? (integrated; 17.6 added 2026-11-11)

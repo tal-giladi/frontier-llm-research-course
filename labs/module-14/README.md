@@ -11,6 +11,7 @@ loop and Eval Suite v2 (`frontierlab.posttrain`, `frontierlab.evals.suite_v2`), 
 | `rlscale/runner.py` | runs the Module 12 loop with an objective, a random or format control reward (held-out evaluation stays strict), or a bounded-staleness sampler; objective arms over seeds |
 | `rlscale/stability.py` | the pre-stated stability metrics from a run's `metrics.jsonl` |
 | `rlscale/asyncsim.py`, `mismatch.py` | the synchronous / bounded-staleness schedule model; trainer/sampler mismatch statistics and a batch-invariant matmul |
+| `rlscale/score_centering.py` | drift/signal split, exact and top-k score centering, TIS and masked weights, an exactly enumerable bandit (tests in `labs/common/tests/test_rlscale_score_centering.py`) |
 | `rlscale/curves.py`, `passk.py` | ScaleRL's sigmoid, its fit and the profile interval of the asymptote; pass@k curves, paired differences, crossover, solved-ever sets |
 | `rlscale/hf_rl.py`, `vllm_rollout.py` | the main path: objective-switchable RL on Qwen3-1.7B-Base and GSM8K, control arms, pass@k evaluation, vLLM 0.30.0 rollouts (colocated, CUDA-IPC weight sync, optional batch-invariant mode, one-step off-policy) |
 
@@ -36,6 +37,7 @@ which the first script trains if it is missing (one to three minutes).
 | `lesson-02/` | 14.2 A controlled objective comparison | `compare_lab.py` | equal tuning budget (3 lr × 60 steps per objective), then 5 objectives + a random-reward control × 3 seeds × 120 steps; decision table, stability flags, Eval v2 guards |
 | `lesson-03/` | 14.3 Rollout systems and staleness | `async_lab.py` | the schedule model on three generation/update balances; CPU batch invariance and the bf16-sampler mismatch; GRPO/CISPO/GSPO at staleness bound 8 vs on-policy vs uncorrected |
 | `lesson-04/` | 14.4 RL scaling and the capability debate | `scaling_lab.py` | fit windows and profile intervals on a ScaleRL-shaped curve; your own 200-step run's asymptote; pass@k to k = 256 for the start, GRPO and a random-reward control |
+| `lesson-05/` | 14.5 Score centering | `centering_lab.py` | constant reward, a bandit with a known optimum, alignment with the true gradient as the mismatch grows, and the top-k tail error against k; exact, no sampling |
 | `project/` | Module project | `run_project.py`, `test_objectives.py`, `buggy_objectives.py`, `buggy_run.py` | the reasoning-RL run with stability, Eval v2 and pass@k; the objective derivation tests; the planted-bug debugging task |
 
 ## Hardware and time per variant
@@ -51,6 +53,7 @@ and a second Module 14 script running at the same time**, so expect them to be r
 | 14.2 comparison | 31–52 GPU-hours (15 tuning + 12 comparison runs + Eval v2) | GRPO and CISPO only | `compare_lab.py` 35 min (33 runs + 18 Eval v2 scorings) |
 | 14.3 staleness | 2.8–7 GPU-hours (5 × 100 steps, vLLM 0.30.0) | HF rollouts only | `async_lab.py` 19 min (staleness 18 min; schedule and mismatch under 1 min) |
 | 14.4 scaling | 12–21 GPU-hours (2 × 300 steps + pass@k sampling) | Qwen3-0.6B-Base | `scaling_lab.py` about 7 min (two 200-step runs, fits, 153,600 samples) |
+| 14.5 score centering | none: exact CPU computation; the published effect needs RL with a heavily quantised sampler | not needed | `pytest labs/module-14/lesson-05` 13 s; `centering_lab.py` 15 s (2026-12-07) |
 | Project | 25–47 GPU-hours | Qwen3-0.6B-Base | `run_project.py` 18.7 min; `buggy_run.py` 4.5 min |
 
 Notes:

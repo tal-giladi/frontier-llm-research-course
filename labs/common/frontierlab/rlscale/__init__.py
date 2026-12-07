@@ -15,6 +15,8 @@ Built on Module 12's loop (:mod:`frontierlab.posttrain`), which it imports and n
 * :mod:`~frontierlab.rlscale.curves` — ScaleRL's sigmoid compute-performance curve, its fit and the profile
   interval of the asymptote (14.4); :mod:`~frontierlab.rlscale.passk` — pass@k curves, paired differences,
   crossover (14.4).
+* :mod:`~frontierlab.rlscale.score_centering` — removing the drift toward the sampler from the off-policy
+  policy gradient, with full or top-k sampler log-probabilities (14.5).
 * :mod:`~frontierlab.rlscale.hf_rl` — the main path: objective-switchable RL on Qwen3-1.7B-Base and GSM8K,
   with control arms, vLLM rollouts and pass@k evaluation.
 

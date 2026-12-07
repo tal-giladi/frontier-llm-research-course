@@ -6,6 +6,7 @@ How the course evolves. Changes happen at most once a week through the weekly re
 
 ## 2026-12-07 (Tal's request, outside the weekly cycle)
 
+- **New lesson 14.5 · Score centering: removing the pull toward the sampler**, moved from the parent course, where it was an extension of its lesson 16.4 (added there 2026-11-09). Drift and signal, why group centering leaves drift at each prefix, top-k tail model, combination with importance weights, which correction when. Updated for TRL v1.19.0 (tail-ratio fix, processed log-probabilities); the same tail-ratio bug is fixed in our code. New shared code `labs/common/frontierlab/rlscale/score_centering.py` (15 tests), lab `labs/module-14/lesson-05/`, 5-question quiz. 12.3 and 14.3 link to it; the glossary entry is corrected. Lessons after 68 are renumbered by one in the sidebar (paths unchanged).
 - **Moved the parent course's two frontier updates here** (its F.1 and F.2). Most of their content was already taught in Modules 12, 14 and 16; only the missing parts were added. **14.1** gains GVPO as design-space reading, with `gvpo_loss` in `labs/common/frontierlab/rlscale/objectives.py` and 3 tests; the anchor is now described as the sampling policy, as in the paper's Algorithm 1. **14.3** gains the MLPerf Training v6.1 post-training benchmark, updated with the published results. One new quiz question and one glossary entry each.
 
 ## 2026-W49 (2026-12-06, weekly review)
