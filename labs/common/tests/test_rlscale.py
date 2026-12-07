@@ -228,3 +228,39 @@ def test_passk_curve_and_crossover():
     assert passk.solved_sets(rl, base) == {"both": 3, "only_a": 0, "only_b": 2, "neither": 0}
     d = passk.paired_curve_diff(rl, base, n, ks, n_boot=200)
     assert d[0]["diff"] > 0 and d[-1]["diff"] < 0
+
+
+# --------------------------------------------------------------------------- GVPO (lesson 14.1)
+
+def test_gvpo_hand_example_and_weights():
+    lp = torch.log(torch.tensor([[0.5, 0.5]], dtype=torch.float64)).requires_grad_(True)
+    loss = O.gvpo_loss(lp, lp.detach(), torch.tensor([[1.0, 0.0]], dtype=torch.float64), beta=1.0)
+    loss.backward()
+    assert loss.item() == pytest.approx(0.25)
+    assert torch.allclose(-lp.grad, torch.tensor([[0.5, -0.5]], dtype=torch.float64))
+
+
+def test_gvpo_gradient_matches_derivation_and_ignores_reward_shift():
+    g = torch.Generator().manual_seed(0)
+    lp, anchor, R = (torch.randn(1, 5, generator=g, dtype=torch.float64) for _ in range(3))
+    lp.requires_grad_(True)
+    loss = O.gvpo_loss(lp, anchor, R, beta=0.3)
+    loss.backward()
+    ell = (lp - anchor).detach()
+    want = 0.3 * ((R - R.mean()) - 0.3 * (ell - ell.mean()))
+    assert torch.allclose(-lp.grad, want, atol=1e-12)
+    assert abs(lp.grad.sum().item()) < 1e-12
+    assert torch.allclose(loss, O.gvpo_loss(lp, anchor, R + 7.0, beta=0.3))
+
+
+def test_gvpo_descent_reaches_closed_form_optimum():
+    g = torch.Generator().manual_seed(1)
+    ref = torch.log_softmax(torch.randn(2, 5, generator=g, dtype=torch.float64), 1)
+    R = torch.tensor([[1.0, 0, 0, 1, 0], [0, 0, 1, 0, 0]], dtype=torch.float64)
+    logits = torch.zeros(2, 5, dtype=torch.float64, requires_grad=True)
+    opt = torch.optim.SGD([logits], lr=5.0)
+    for _ in range(300):
+        opt.zero_grad()
+        O.gvpo_loss(torch.log_softmax(logits, 1), ref, R, beta=0.5).backward()
+        opt.step()
+    assert torch.allclose(torch.softmax(logits, 1), torch.softmax(ref + R / 0.5, 1), atol=1e-4)

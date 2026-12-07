@@ -3,7 +3,7 @@
 - **Topic ID:** gvpo
 - **Status:** WAIT
 - **Next review:** 2027-01-24
-- **Course change:** taught only as directional design-space reading in lessons/frontier/update-02.md (code/src/llmre/rl/gvpo.py); not presented as standard practice
+- **Course change:** taught only as design-space reading in lessons/module-14/lesson-01.md (labs/common/frontierlab/rlscale/objectives.py, gvpo_loss); not presented as standard practice
 - **Candidates:** none (added before the weekly process existed)
 
 ## Summary
@@ -23,7 +23,7 @@ and group-centered reward; unique optimum; extends to on-policy distillation.
 ## What would change the decision
 
 Independent reproduction at LLM scale, or adoption as an option in a major RL stack (verl,
-OpenRLHF, TRL) or a frontier technical report → review for a full Module 16 lesson.
+OpenRLHF, TRL) or a frontier technical report → review for an arm of lesson 14.2.
 
 Update 2026-11-29: a verl research recipe meets the letter of 'adoption in a major RL stack' but not its intent (verl's recipe/ folder holds research baselines). Promote on an independent reproduction at LLM scale, a core trainer option, or use in a model technical report; reject at the next review if none appears.
 

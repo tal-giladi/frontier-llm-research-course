@@ -173,6 +173,24 @@ def cispo_loss(logp, old_logp, adv, mask, eps_low: float | None = None, eps_high
     return -(obj * m).sum() / m.sum().clamp_min(1.0), _diag(ratio, capped, mask)
 
 
+# --------------------------------------------------------------------------- GVPO (reading level)
+
+def gvpo_loss(seq_logp, anchor_seq_logp, rewards, beta: float = 0.1):
+    """GVPO (Zhang et al. 2025, section 3.2): squared gap between centred implicit and centred real reward.
+
+    Unlike the losses above, inputs are per response and grouped: (P, G) log-probabilities **summed** over
+    the response's tokens, and (P, G) raw rewards (not advantages). ``anchor_seq_logp`` is the policy the KL
+    is measured from: the sampling policy in the paper's Algorithm 1. Returns the mean over prompts of
+    $\\frac12\\sum_i [\\beta(\\ell_i-\\bar\\ell) - (R_i-\\bar R)]^2$. Not in ``OBJECTIVES``: design-space reading
+    in lesson 14.1, not an arm of lesson 14.2.
+    """
+    if seq_logp.dim() != 2 or not (seq_logp.shape == anchor_seq_logp.shape == rewards.shape):
+        raise ValueError("gvpo_loss needs three (P, G) tensors")
+    implicit = beta * (seq_logp - anchor_seq_logp.detach())
+    gap = (implicit - implicit.mean(1, keepdim=True)) - (rewards - rewards.mean(1, keepdim=True))
+    return 0.5 * gap.square().sum(1).mean()
+
+
 # --------------------------------------------------------------------------- registry
 
 @dataclass(frozen=True)

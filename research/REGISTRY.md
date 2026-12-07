@@ -26,7 +26,7 @@ Every topic the weekly review has decided on, so nothing is reconsidered without
 | WAIT | [GenCorrect: generate-verify-refine test-time pipelines for olympiad-level reasoning (Nemotron)](research/deferred/test-time-generate-verify-refine.md) | 2026-12-13 | none | 2026-11-30 |
 | WAIT | [Generative curation: an LLM curator for extraction and filtering of pretraining data, distilled into a classifier cascade](research/deferred/llm-generative-data-curation.md) | 2027-01-03 | none | 2026-12-06 |
 | WAIT | [GraphForge: evidence-graph-anchored synthesis of agent training tasks](research/deferred/agent-training-data-synthesis-graphforge.md) | 2027-01-03 | none | 2026-12-06 |
-| WAIT | [GVPO: Group Variance Policy Optimization](research/deferred/gvpo.md) | 2027-01-24 | taught only as directional design-space reading in lessons/frontier/update-02.md (code/src/llmre/rl/gvpo.py); not presented as standard practice | 2026-11-30 |
+| WAIT | [GVPO: Group Variance Policy Optimization](research/deferred/gvpo.md) | 2027-01-24 | taught only as design-space reading in lessons/module-14/lesson-01.md (labs/common/frontierlab/rlscale/objectives.py, gvpo_loss); not presented as standard practice | 2026-11-30 |
 | WAIT | [Harness and policy co-optimization for coding agents (Self-HPO, HarnessPro, HERD)](research/deferred/agent-harness-policy-co-optimization.md) | 2026-12-20 | none | 2026-11-30 |
 | WAIT | [How real and how transferable is Muon's edge over AdamW (tuning gap, fine-tuning reversal)](research/deferred/muon-adamw-gap-robustness.md) | 2027-01-03 | none | 2026-11-30 |
 | WAIT | [HyperThink: replacing visible chain-of-thought with a hypernetwork parameter update](research/deferred/hypernetwork-latent-reasoning.md) | 2026-12-13 | none | 2026-11-30 |

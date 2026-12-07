@@ -74,3 +74,23 @@
     Server load changes batch size, and the batch decides the kernels' reduction order. With
     batch-invariant RMSNorm, matmul and attention all 1,000 outputs were identical. Concurrency
     alone was not the explanation.
+
+- id: q5
+  question: >-
+    For an MLPerf-style post-training score, a team raises its staleness bound from 1 to 4.
+    Rollout throughput rises by 30%, but the run needs 50% more rollouts to reach the pass@4
+    target. Generation is the bottleneck. What happens to the score?
+  options:
+    - >-
+      It gets worse, because time to quality grows by about 15% despite the higher throughput.
+    - >-
+      It improves by about 30%, because the benchmark scores rollouts generated per second.
+    - >-
+      It is unchanged, because the benchmark fixes the rollout count and only times the trainer.
+    - >-
+      It is invalid, because every submission must keep the reference staleness bound of 1.
+  correct: 0
+  explanation: >-
+    The score is wall-clock to a fixed validation target. With generation as the bottleneck, time
+    scales as $1.5 / 1.3 \approx 1.15$. Submissions may choose their own staleness bound, so the
+    metric is what penalises a bound that slows learning.

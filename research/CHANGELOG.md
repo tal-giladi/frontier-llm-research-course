@@ -4,6 +4,10 @@ How the course evolves. Changes happen at most once a week through the weekly re
 ([protocol](PROTOCOL-weekly.md)). New material extends existing lessons; it never replaces them.
 "No curriculum changes this week" is a normal entry.
 
+## 2026-12-07 (Tal's request, outside the weekly cycle)
+
+- **Moved the parent course's two frontier updates here** (its F.1 and F.2). Most of their content was already taught in Modules 12, 14 and 16; only the missing parts were added. **14.1** gains GVPO as design-space reading, with `gvpo_loss` in `labs/common/frontierlab/rlscale/objectives.py` and 3 tests; the anchor is now described as the sampling policy, as in the paper's Algorithm 1. **14.3** gains the MLPerf Training v6.1 post-training benchmark, updated with the published results. One new quiz question and one glossary entry each.
+
 ## 2026-W49 (2026-12-06, weekly review)
 
 - **17.6 · Editing weights directly** — dated update in *What the evidence says*: a preregistered re-test (Cochran, arXiv 2612.05890) reproduces the MIT edit's MATH-500 numbers and runs the missing non-thinking baseline: switching thinking off recovers about 82% of the gain with no weight change; the edit keeps a 7.85-point edge in thinking mode at 5.9x the tokens. New quiz question q5 on mode-matched baselines. [Weekly report](weekly/2026-W49.md)

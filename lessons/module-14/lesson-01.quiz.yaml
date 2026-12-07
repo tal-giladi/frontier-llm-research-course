@@ -74,3 +74,23 @@
     Without the stop-gradient the expression is a surrogate whose gradient is $r A \nabla\log\pi$
     where unclamped and 0 where the clamp is active, so tokens above $1+\epsilon_{high}$ lose their
     gradient, the exact behaviour CISPO was designed to avoid.
+
+- id: q5
+  question: >-
+    In a GVPO run, one response with reward 1 in a mixed group has already gained far more
+    log-probability than $(R_i - \bar R)/\beta$ relative to the group mean. What does the next
+    update do to it?
+  options:
+    - >-
+      It keeps raising the response at a constant rate, because the reward is still above the mean.
+    - >-
+      It gives the response exactly zero gradient, as PPO clipping does beyond its upper bound.
+    - >-
+      It lowers the response's probability, because the centred log-ratio term now outweighs the reward.
+    - >-
+      It raises the response at a capped weight, as CISPO does for tokens with a large ratio.
+  correct: 2
+  explanation: >-
+    The weight is $\beta[(R_i - \bar R) - \beta(\ell_i - \bar\ell)]$. It reaches zero at the
+    closed-form optimum and is negative beyond it, so the response is pulled back. Clipping only
+    stops the push.

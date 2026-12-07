@@ -26,9 +26,13 @@ sources:
     url: https://arxiv.org/abs/1707.06347
   - title: "Khatri et al., The Art of Scaling Reinforcement Learning Compute for LLMs (section 4: the ScaleRL recipe uses CISPO)"
     url: https://arxiv.org/abs/2510.13786
+  - title: "Zhang et al., GVPO: Group Variance Policy Optimization (section 2.2, Eq. 4; section 3.2, Eq. 8; Theorem 3.1)"
+    url: https://arxiv.org/abs/2504.19599
+  - title: "Zhang et al., GVPO++: Group Variance Policy Optimization for LLM Post-Training and On-Policy Distillation (abstract)"
+    url: https://arxiv.org/abs/2609.21432
   - title: "verl v0.9.1 (verl/trainer/ppo/core_algos.py, policy loss registry)"
     url: https://github.com/volcengine/verl/tree/v0.9.1
-last_verified: "2026-10-07"
+last_verified: "2026-12-07"
 ---
 
 # 14.1 · Objectives derived, not switched
@@ -106,6 +110,22 @@ $$J_{\text{CISPO}} = \frac{1}{\sum_i |y_i|}\sum_i\sum_t \mathrm{sg}\big(\hat r_{
 $$w^{\text{CISPO}}_{i,t} = \frac{\hat r_{i,t}\, A_i}{\sum_j |y_j|} \quad\text{for every token.}$$
 
 A token whose ratio passed the upper bound keeps its gradient at the capped weight $1+\epsilon_{\text{high}}$, instead of losing it. MiniMax "did not impose a lower bound": it set $\epsilon^{\text{IS}}_{\text{low}}$ large and tuned only $\epsilon^{\text{IS}}_{\text{high}}$. The paper's text does not give its value. The course default of 0.28 is DAPO's upper range, a starting point to tune (lesson 14.2), not MiniMax's number. Without a trust region the update size is controlled only by the cap, the learning rate and the number of reuses of each batch. ScaleRL's recipe uses this loss in the form $\mathrm{sg}(\min(\rho_{i,t}, \epsilon_{\max}))$, a cap with no lower bound (its section 4).
+
+### GVPO: no ratio and no clip (design-space reading)
+
+The five objectives above all keep an importance ratio and differ in how they tame it. GVPO (sections 2.2 and 3.2) removes it. It starts from the policy that exactly maximises reward minus $\beta$ times the KL to an anchor policy $\pi_{\theta'}$ (Eq. 4), the same closed form DPO is built on:
+
+$$\pi^*(y \mid x) = \frac{1}{Z(x)}\,\pi_{\theta'}(y \mid x)\,e^{R(x,y)/\beta} \quad\Longleftrightarrow\quad \beta \log\frac{\pi^*(y \mid x)}{\pi_{\theta'}(y \mid x)} = R(x,y) - \beta\log Z(x).$$
+
+Here $R$ is the reward, $\beta > 0$ the KL strength and $Z(x)$ a normaliser nobody can compute. $Z(x)$ is the same for every response to one prompt, so subtracting the group mean removes it. With $\ell_i = \log\pi_\theta(y_i \mid x) - \log\pi_{\theta'}(y_i \mid x)$ summed over the whole response, GVPO minimises the squared gap between the centred implicit reward $\beta\ell_i$ and the centred real reward:
+
+$$\mathcal{L}_{\text{GVPO}} = \frac{1}{2}\sum_{i=1}^{G}\Big[\beta(\ell_i - \bar\ell) - (R_i - \bar R)\Big]^2, \qquad w^{\text{GVPO}}_{i,t} = \beta\Big[(R_i - \bar R) - \beta(\ell_i - \bar\ell)\Big].$$
+
+The weight is the same for every token of a response, and the weights sum to zero within a group (counting each response once). The second term is a brake: once the policy has moved far enough toward a good response, its weight reaches zero, and past that point it changes sign. Clipping also stops the push, but never pulls back.
+
+**By hand.** $G = 2$, $\beta = 1$, $R = (1, 0)$, $\pi_\theta = \pi_{\theta'}$. Then $\ell = (0, 0)$, the loss is $\frac12(0.5^2 + 0.5^2) = 0.25$ and the weights are $(0.5, -0.5)$. They vanish when $\ell_1 - \ell_2 = 1$, that is, when the odds of response 1 against response 2 have grown by a factor $e \approx 2.72$. With $\beta = 0.1$ the target factor is $e^{10} \approx 22{,}026$: a small $\beta$ barely restrains the policy.
+
+Two consequences follow from the weight. On the first on-policy minibatch with $\pi_{\theta'} = \pi_{\text{old}}$ (the paper's Algorithm 1), $\ell = 0$ and GVPO's weight is $\beta(R_i - \bar R)$, which is Dr. GRPO's direction up to a constant. And a group with equal rewards does not give zero gradient once $\ell$ has spread: it pulls the policy back toward the anchor. `objectives.gvpo_loss` implements the loss; it is not in `OBJECTIVES` and not part of the labs' comparison.
 
 ### What the derivations say before any experiment
 
@@ -197,6 +217,7 @@ Correctness checks (`labs/common/tests/test_rlscale.py`), all in float64:
 - **Removing the length and std normalisers (Dr. GRPO): PROMISING.** The two biases follow from the formulas (ESTABLISHED as mechanisms; lesson 12.3). The reported benefit (Oat-Zero-7B, 43.3% on AIME 2024, Table 4) is one recipe at 7B.
 - **Sequence-level ratios (GSPO): PROMISING**, with its strongest evidence on MoE, where it removes the need for Routing Replay (section 5.3). The evidence is from Qwen's own runs on Qwen3-30B-A3B, so for dense models it is closer to **MODEL-SPECIFIC**.
 - **Capped stop-gradient weights (CISPO): PROMISING.** MiniMax-M1 reports a 2× speed-up over DAPO on Qwen2.5-32B zero-RL, matching DAPO with 50% of the steps (section 3.1, Figure 2; company claim, PUBLICLY DOCUMENTED). ScaleRL's leave-one-out study found CISPO and GSPO reach a higher asymptote than DAPO, with CISPO marginally ahead of GSPO late in training (its Figure 5a; one lab's runs at up to 16,000 GPU-hours each). Lesson 14.4 reads those curves.
+- **Dropping the ratio (GVPO): MODEL-SPECIFIC so far, read it for the design space.** Theorem 3.1 proves that the population loss has $\pi^*$ as its unique minimiser (a mathematical statement about the loss, not about training). The reported gains come from the authors' own runs. As of 2026-11-29 verl lists GVPO among its research recipes, and we found no independent reproduction at scale and no model report that uses it. GVPO++ (September 2026 preprint) extends the idea to on-policy distillation. If you try it, run it as one more arm of lesson 14.2's comparison.
 - **The on-policy equivalences** are a mathematical fact (ESTABLISHED). That published comparisons differ mainly through their off-policy regime is INFERENCE from it. Check the number of minibatches and epochs before reading any objective comparison.
 - **Course measurement (free CPU, 2026-10-07, 1 seed, untuned, 80 steps with 2 epochs × 4 minibatches):** every objective trained from the SFT start's 0.21 held-out accuracy to 0.35–0.38. GSPO's clip fraction was 0.45 against 0.02–0.05 for the others, the paper's "two orders of magnitude" pattern at toy scale. One seed shows nothing about which objective is better, and these runs have no control arm of their own. Lesson 14.2 runs the comparison with a random-reward control.
 
@@ -273,6 +294,7 @@ All five learned. The accuracy spread (0.35–0.38) is within what one seed of t
 - **Averaging token ratios for GSPO** (arithmetic mean), or not normalising by length (product of ratios). Both break the clip range.
 - **Letting gradient flow through CISPO's weight.** Without the stop-gradient it is a PPO surrogate without the min: tokens past the bound get a gradient proportional to the weight, and nothing caps the step.
 - **Using GRPO's clip range with GSPO, or GSPO's with GRPO.** $0.2$ on a sequence ratio clips almost nothing. $4 \times 10^{-4}$ on token ratios clips almost everything.
+- **Feeding GVPO per-token log-probabilities, or centring only the reward.** The derivation is over whole responses, so sum the tokens first; and $Z(x)$ cancels only if both the reward and the log-ratio are centred.
 - **Reading `clip_frac` across objectives as one quantity.** For GRPO/DAPO/Dr. GRPO it is the share of tokens with zero gradient, for GSPO the share of tokens in clipped sequences, for CISPO the share of capped weights.
 
 ## References
@@ -285,6 +307,8 @@ All five learned. The accuracy spread (0.35–0.38) is within what one seed of t
 - J. Schulman et al., *Proximal Policy Optimization Algorithms*, 2017, section 3. https://arxiv.org/abs/1707.06347
 - D. Khatri et al., *The Art of Scaling Reinforcement Learning Compute for LLMs*, 2025, section 4. https://arxiv.org/abs/2510.13786
 - Qwen Team, *Qwen3 Technical Report*, 2025, section 4.2. https://arxiv.org/abs/2505.09388
+- K. Zhang et al., *GVPO: Group Variance Policy Optimization for Large Language Model Post-Training*, 2025, sections 2.2, 3.2, 3.3. https://arxiv.org/abs/2504.19599
+- K. Zhang et al., *GVPO++: Group Variance Policy Optimization for LLM Post-Training and On-Policy Distillation*, 2026. https://arxiv.org/abs/2609.21432
 - verl v0.9.1, `verl/trainer/ppo/core_algos.py`. https://github.com/volcengine/verl/tree/v0.9.1
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
 

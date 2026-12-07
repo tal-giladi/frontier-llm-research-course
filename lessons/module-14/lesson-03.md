@@ -34,9 +34,15 @@ sources:
     url: https://arxiv.org/abs/2409.19256
   - title: "Zheng et al., Stabilizing Reinforcement Learning with LLMs: Formulation and Practices (Qwen team; token-level surrogate validity, IS correction, Routing Replay)"
     url: https://arxiv.org/abs/2512.01374
+  - title: "MLCommons, MLPerf Training Introduces Its First LLM Post-Training Benchmark (2026-09-24)"
+    url: https://mlcommons.org/2026/09/mlperf-training-llm-post-training/
+  - title: "MLCommons, MLPerf Training v6.1: Bigger Clusters, Broader Hardware (2026-11)"
+    url: https://mlcommons.org/2026/11/mlperf-training-v6-1-insights/
+  - title: "NVIDIA, Vera Rubin NVL72 in MLPerf Training v6.1 (2026-11-16)"
+    url: https://developer.nvidia.com/blog/nvidia-vera-rubin-nvl72-achieves-up-to-2x-blackwell-ultra-performance-in-mlperf-training-v6-1
   - title: "verl release notes (v0.9.1: experimental one-step-off and fully-async trainers deprecated by the V1 trainer)"
     url: https://github.com/volcengine/verl/releases
-last_verified: "2026-11-30"
+last_verified: "2026-12-07"
 ---
 
 # 14.3 · Rollout systems and staleness
@@ -86,6 +92,28 @@ Two other remedies attack the size of the gap rather than its variability. MiniM
 ### A batch-invariant kernel in one line of reasoning
 
 A matmul's result for one row depends on how the kernel splits the reduction over $K$ and the rows over tiles. Libraries choose the split by problem shape, so a row computed alone (an $M = 1$ matrix-vector product) goes through a different code path than the same row inside $M = 64$. The simplest invariant scheme always runs the same tile shape: pad every block to a fixed number of rows, run the same kernel, drop the padding. Every row then sees the same reduction order whatever the batch, and pays for the padding. Production batch-invariant kernels get the same property without the waste, by fixing the reduction strategy rather than the shape.
+
+### A public yardstick: the MLPerf post-training benchmark
+
+Since round v6.1 (results published November 2026) MLPerf Training includes a reinforcement-learning workload, so there is now a public definition of "how fast is this RL system". The score is **time to quality**: wall-clock until the trained agent reaches a fixed validation target. That choice matters here, because a system can raise its throughput with more staleness and still lose if learning slows down. The reference (MLCommons, 2026-09-24):
+
+| Element | Choice | Where this course covers it |
+|---|---|---|
+| Policy | Qwen3.5-397B-A17B (MoE, 17B active parameters) | |
+| Algorithm, reward | GRPO, binary pass/fail from running tests | [12.2](../module-12/lesson-02.md), [14.1](lesson-01.md) |
+| Tasks | R2E-Gym software repair: 700 training and 251 separate validation problems | [16.2](../module-16/lesson-02.md) |
+| Harness | OpenHands, for both training and validation | [16.3](../module-16/lesson-03.md) |
+| Budgets | 65,536 tokens of context, 30 agent turns, 16 generations per prompt | |
+| Staleness | at most 1 weight version in the reference; submissions may choose another value | this lesson |
+| Target | pass@4 = 0.69 on 251 × 4 = 1,004 rollouts | [12.4](../module-12/lesson-04.md) |
+
+Three of its design decisions carry over to your own runs.
+
+- **The harness is part of the system.** The authors report that it strongly influenced the solve rate, so it is fixed. Log the harness version and the turn and context budgets with every number.
+- **The agent must not be able to write the reward.** Models sometimes removed the failing tests instead of fixing the bug, so scoring uses test files the agent can neither see nor modify. [16.4](../module-16/lesson-04.md) shows what this stops and what it does not.
+- **The metric was chosen for its noise.** Of pass@4, pass@1 averaged over 4 tries, and pass^4 (all 4 tries succeed), pass@4 had the lowest coefficient of variation (standard deviation divided by mean). Check it for one problem with solve probability $p = 0.3$ and independent tries. Averaged pass@1 has mean 0.3 and standard deviation $\sqrt{0.3 \cdot 0.7/4} = 0.229$, ratio 0.76. Pass@4 has mean $1 - 0.7^4 = 0.760$ and standard deviation $\sqrt{0.760 \cdot 0.240} = 0.427$, ratio 0.56. Pass^4 has mean $0.3^4 = 0.0081$ and ratio 11. The order of the first two depends on $p$, so measure it on your own tasks. A stable stopping rule is not a full evaluation either: report pass@1 as well, because pass@4 hides unreliability.
+
+The submissions show the trade-off of this lesson at scale. Google let rollouts lag by up to two versions, with a 128-chip trainer slice fed by 128 four-chip vLLM rollout slices. NVIDIA's split moved from 32 training and 32 generation GPUs at 64 GPUs to 256 and 768 at 1,024: at larger scale, most of the hardware generates.
 
 ## Worked example
 
@@ -143,6 +171,7 @@ Correctness checks (`test_rlscale.py`): the schedule against the hand timeline; 
 - **In-flight weight updates (PipelineRL): PROMISING.** About 2× faster learning on 128 H100s for Qwen2.5-7B math RL (section 5; one group's runs).
 - **Train/inference mismatch is real and matters: PUBLICLY DOCUMENTED** (MiniMax-M1 section 3.2; Yao et al.; Thinking Machines). **FP32 LM head: PROMISING** (MiniMax-M1; ScaleRL Figure 5b, A from 0.52 to 0.61). **Batch-invariant inference: PROMISING**, now a beta vLLM feature with a measured 1.6× slowdown in the blog's example (26 s vs 42 s).
 - **Staleness and mismatch are one condition: PROMISING, one lab's analysis** (added 2026-11-30). Zheng et al. (Qwen team, arXiv 2512.01374, December 2025) show by a first-order argument that the token-level surrogate used by GRPO-style losses is a valid stand-in for the sequence-level objective only when both the train/inference discrepancy and the policy staleness are small, which explains why importance-sampling correction, clipping and Routing Replay (for MoE) stabilise training. In their 30B MoE runs, on-policy training with a basic policy gradient plus importance-sampling correction was the most stable; off-policy updates converged faster but needed clipping and Routing Replay. This is the theory behind treating this lesson's two effects with one correction.
+- **MLPerf post-training results: PUBLICLY DOCUMENTED** (checked 2026-12-07). Seven submitters made 29 submissions (MLCommons). NVIDIA reports 10.44 minutes to target on 1,024 Vera Rubin GPUs and 13.78 minutes on 1,024 GB300 GPUs (company figures; we did not check them against the official results table). They compare whole systems on one workload. They do not show that one staleness bound or one framework is better in general.
 - **Course measurement (free CPU, 2026-10-07, 2 seeds):** corrected stale arms at bound 8 stayed within noise of on-policy training (all slightly below it). Ignoring staleness collapsed one seed to 0.03 while its ratio and clip metrics looked healthy. A bf16 sampler alone pushed a token ratio to 1.23. In the schedule model, $k = 1$ gave all the speed-up. None of this says how a 1.7B model on vLLM behaves. That is the pilot's question.
 
 ## Lab
@@ -252,6 +281,11 @@ No interval excludes 0 with two seeds ($t_{0.975,1} = 12.7$), so under the rule 
 - C. Zheng et al., *Group Sequence Policy Optimization*, 2025, section 5.4. https://arxiv.org/abs/2507.18071
 - G. Sheng et al., *HybridFlow: A Flexible and Efficient RLHF Framework*, 2024. https://arxiv.org/abs/2409.19256
 - C. Zheng et al., *Stabilizing Reinforcement Learning with LLMs: Formulation and Practices*, 2025. https://arxiv.org/abs/2512.01374
+- MLCommons, *MLPerf Training Introduces Its First LLM Post-Training Benchmark*, 2026-09-24. https://mlcommons.org/2026/09/mlperf-training-llm-post-training/
+- MLCommons, *MLPerf Training v6.1: Bigger Clusters, Broader Hardware*, 2026. https://mlcommons.org/2026/11/mlperf-training-v6-1-insights/
+- NVIDIA, *Vera Rubin NVL72 Achieves up to 2x Blackwell Ultra Performance in MLPerf Training v6.1*, 2026. https://developer.nvidia.com/blog/nvidia-vera-rubin-nvl72-achieves-up-to-2x-blackwell-ultra-performance-in-mlperf-training-v6-1
+- N. Jain et al., *R2E-Gym*, 2025. https://arxiv.org/abs/2504.07164
+- X. Wang et al., *OpenHands*, 2024. https://arxiv.org/abs/2407.16741
 - verl releases (v0.9.1 notes: deprecation of the experimental one-step and fully-async trainers). https://github.com/volcengine/verl/releases
 - vLLM v0.30.0: `examples/rl/rlhf_http_ipc.py`, `docs/features/batch_invariance.md`, `docs/features/sleep_mode.md`. https://github.com/vllm-project/vllm/tree/v0.30.0
 - Software versions used in this lab: [references/versions.md](../../references/versions.md).
