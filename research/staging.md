@@ -89,3 +89,24 @@ candidates here (full records); the weekly review evaluates them, archives this 
 - **Potential course lesson:** a dated extension or exercise in 15.4: "quantisation changes how long a reasoning model thinks" — measure output length and non-termination per format at a fixed token budget on the course's reasoning toy, and recompute capacity in tokens-to-answer rather than tokens per second.
 - **Confidence:** low
 - **Recommendation:** monitor; promote to A if code appears, a third group reproduces the length effect, or a serving stack (vLLM/SGLang/llama.cpp) documents it; the 15.4 exercise could be checked at toy scale regardless.
+
+### C-20261212-01 · Rubric rewards for coding-agent RL beyond test correctness: rubric effort vs. patch/trajectory quality (Cohere)
+
+- **Class:** B
+- **Date discovered:** 2026-12-12
+- **Date published:** 2026-12-10 (arXiv:2612.16829v1)
+- **Source:** https://arxiv.org/abs/2612.16829 (full text https://arxiv.org/html/2612.16829v1)
+- **Organization/researchers:** Daniel Scalena (Cohere; Univ. Groningen; Univ. Milano-Bicocca), Leon Engländer, Sarra Habchi, Patrick Lewis, Ahmet Üstün, Sophia Althammer (Cohere)
+- **Category:** RL/post-training
+- **What changed:** A controlled comparison of how much effort to put into LLM-judge rubrics used as an extra reward in agentic SWE RL: (1) universal rubrics written once per quality dimension, (2) pairwise comparison against a stronger reference agent, (3) agent-generated, validated task-specific rubrics. Quality rewards are gated on unit-test pass, so they shape *how* a task is solved without trading off resolution.
+- **Technical summary:** (authors' numbers) Policy: SFT checkpoint of a 30B-A3B MoE coding model; CISPO with group-centred advantages, no KL; 436 Scale-SWE training tasks, 100 steps per run; training judge DeepSeek-V4-Flash, pairwise reference GLM-5.2, rubric generator/validator GLM-5.1, independent judge Kimi K3 on three checkpoints only. Outcome-only RL takes SWE-bench Verified pass@1 54% -> 62%; rubric-gated runs keep pass@1 within CIs. Leftover scratch artifacts on Verified 29.5% -> 5.4% (strict task-specific patch rubrics; universal rubrics ~5-9%); median added lines vs gold patch +8 -> 0; post-edit checks that exercise changed code 46% -> ~70% with process rubrics. Out of distribution (Terminal-Bench 2.1) scratch files 18% -> 8%. Finding: universal rubrics are as good in distribution and enough for trajectory (process) grading; task-specific rubrics transfer better OOD when grading final submissions. Cost: RL step time 1.4x (task-specific), 2.0x (universal), 3.3x (pairwise), ~2-2.5x (process) relative to correctness-only; task-specific rubrics need ~6 agent calls / 93 model turns per task offline. Stated limitations: training judge also scores held-out rubric metrics; judge exploitation remains (models claim verification more often on unresolved tasks).
+- **Why it might matter:** 12.1 and 16.1 teach verifiable rewards and 16.4 teaches reward hacking; the course has no treatment of rubric/LLM-judge rewards as a *gated secondary* reward, which is how labs report shaping agent behaviour beyond pass/fail. The paper gives a clean experimental design (gate on correctness, vary rubric effort, measure quality metrics with judge-free heuristics plus an independent judge, report step-time cost) that maps onto the course's experiment contracts, and a concrete judge-exploitation failure for 16.4.
+- **Evidence of adoption:** single paper from one lab; rubric-based rewards are used in other published post-training recipes, but this specific comparison is not reproduced; no code.
+- **Major organizations using it:** Cohere (authors' own training setup; company paper)
+- **Open-source implementation:** none
+- **Paper:** https://arxiv.org/abs/2612.16829
+- **Code:** none
+- **Relationship to existing course material:** lessons/module-12/lesson-01.md (rewards); lessons/module-16/lesson-01.md (environments and verifiers); lessons/module-16/lesson-02.md (SWE tasks); lessons/module-16/lesson-04.md (reward hacking). `lookup "rubrics as rewards"` finds no registry topic: new.
+- **Potential course lesson:** a dated 16.1 or 16.4 extension: correctness-gated rubric rewards, with the judge-exploitation check (claimed vs actual verification) as an exercise at toy scale.
+- **Confidence:** low
+- **Recommendation:** monitor; promote if code/rubrics are released or a second group reproduces the gated-rubric result; the weekly review may want to open a topic file "rubric/LLM-judge rewards for agentic RL" to collect further evidence.
