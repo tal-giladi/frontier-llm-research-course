@@ -2,7 +2,7 @@
 
 - **Topic ID:** low-communication-cross-datacenter-training
 - **Status:** WAIT
-- **Next review:** 2026-12-13
+- **Next review:** 2026-12-20
 - **Course change:** none
 - **Candidates:** C-20261108-03
 
@@ -24,3 +24,4 @@ This is a new topic area for Module 09 (a possible 09.4), so the author decides 
 
 - 2026-11-15 — WAIT — underlying DiLoCo family is independently reproduced over three years, but it is a new area for Module 09, and the triggering post is a company blog with unreproduced numbers; scope question to the author — weekly/2026-W46.md — candidates C-20261108-03
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-13 — WAIT — re-judged against this course: Module 9 has no low-communication lesson, so a DiLoCo-family extension of Module 9 (built from the independently reproduced DiLoCo/Streaming DiLoCo literature) is in scope as an extension lesson, not a new module; queued for next week's ADD budget, behind nothing — weekly/2026-W50.md

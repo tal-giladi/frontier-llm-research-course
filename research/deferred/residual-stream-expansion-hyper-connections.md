@@ -2,7 +2,7 @@
 
 - **Topic ID:** residual-stream-expansion-hyper-connections
 - **Status:** WAIT
-- **Next review:** 2026-12-13
+- **Next review:** 2027-01-24
 - **Course change:** none
 - **Candidates:** C-20261110-01, C-20261127-02
 
@@ -31,3 +31,4 @@ ADD a short architecture extension after 05.4 / in Module 12 when (a) the author
 - 2026-11-29 — WAIT — evidence added, date unchanged: Yandex's AliceAI-80B-A3B report is a second lab training with Block Attention Residuals and publishing its own with/without numbers at 5-15B (company claim, no full table); condition (a), the author's scope confirmation, is still open — candidates C-20261127-02 — weekly/2026-W48.md
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
 - 2026-12-06 — WAIT (evidence added, review date unchanged) — Qwen4-35B-A3B ships a 4-stream gated residual in an open-weight model; no ablation; candidate filed under ngram-count-embeddings-host-memory — weekly/2026-W49.md — candidates none new
+- 2026-12-13 — WAIT — re-judged against this course: 06.2 already teaches hyper-connections and mHC, so the parent course's scope question is settled here; the remaining delta (which ingredient matters, gated multi-stream residuals) waits for a released training implementation or an independent ablation — weekly/2026-W50.md

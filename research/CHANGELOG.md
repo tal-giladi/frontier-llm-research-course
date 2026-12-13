@@ -4,6 +4,10 @@ How the course evolves. Changes happen at most once a week through the weekly re
 ([protocol](PROTOCOL-weekly.md)). New material extends existing lessons; it never replaces them.
 "No curriculum changes this week" is a normal entry.
 
+## 2026-W50 (2026-12-13, weekly review)
+
+- **01.5 · Reproducibility and the experiment record** — dated section "Update (2026-12-13): finding where two runs diverge" in *The idea*: the fingerprint-diff-narrow workflow for locating the first operation where two supposedly bit-identical runs diverge (Megatron-LM `mcore-determinism-debug` skill, NVIDIA Megatron-Core post), why whole-tensor XOR hashes miss permutations, why summation order matters only when a partial sum rounds (CertiSum, Certunda; worked in float32), and the reported determinism costs labelled as company/author claims. New lab step 6 (CPU, forward-hook fingerprints, solution in the lesson), two common mistakes, quiz question q5. [Weekly report](weekly/2026-W50.md)
+
 ## 2026-12-07 (Tal's request, outside the weekly cycle)
 
 - **New lesson 14.5 · Score centering: removing the pull toward the sampler**, moved from the parent course, where it was an extension of its lesson 16.4 (added there 2026-11-09). Drift and signal, why group centering leaves drift at each prefix, top-k tail model, combination with importance weights, which correction when. Updated for TRL v1.19.0 (tail-ratio fix, processed log-probabilities); the same tail-ratio bug is fixed in our code. New shared code `labs/common/frontierlab/rlscale/score_centering.py` (15 tests), lab `labs/module-14/lesson-05/`, 5-question quiz. 12.3 and 14.3 link to it; the glossary entry is corrected. Lessons after 68 are renumbered by one in the sidebar (paths unchanged).

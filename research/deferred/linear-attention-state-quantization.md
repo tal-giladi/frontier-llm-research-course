@@ -2,7 +2,7 @@
 
 - **Topic ID:** linear-attention-state-quantization
 - **Status:** WAIT
-- **Next review:** 2026-12-13
+- **Next review:** 2027-01-10
 - **Course change:** none
 - **Candidates:** C-20260930-01, C-20260930-02, C-20261008-02
 
@@ -34,3 +34,4 @@ Update 2026-11-30 (renumbering, requested by Tal outside the weekly cycle): the 
 - 2026-10-18 — WAIT — related evidence from ReplaySSM (mixed read/recurrence precision), recorded under its own topic; next review date unchanged — weekly/2026-W42.md — candidates C-20261014-01
 - 2026-11-29 — WAIT — the 'public code' half of the bar is met (STEPQuant repository with tests, reproduction notes and an SGLang serving path, not upstream) and the cluster grew (scale-state feedback, PACE 4-bit states, 'easier than you think'); now to be judged as an extension of 08.7 and 12.5 against the queue — weekly/2026-W48.md
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-13 — WAIT — re-judged against this course: home is Module 5 (linear attention) with 15.4 (quantisation for serving); STEPQuant code exists but no upstream vLLM/SGLang/fla support or independent comparison yet — weekly/2026-W50.md

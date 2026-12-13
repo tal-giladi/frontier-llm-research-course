@@ -2,7 +2,7 @@
 
 - **Topic ID:** ternary-post-training-quantization
 - **Status:** WAIT
-- **Next review:** 2026-12-13
+- **Next review:** 2027-02-07
 - **Course change:** none
 - **Candidates:** C-20261018-02
 
@@ -26,3 +26,4 @@ Update 2026-11-30 (renumbering, requested by Tal outside the weekly cycle): the 
 - 2026-10-18 — WAIT — single paper and the foundational PTQ material it builds on is not in the course — weekly/2026-W42.md — candidates C-20261018-02
 - 2026-11-15 — WAIT — the PTQ foundation it depended on now exists (08.7); re-judge against it on its own evidence at the scheduled review — weekly/2026-W46.md — candidates none new
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-13 — WAIT — re-judged against this course: home would be 15.4 / Module 8; no code or independent results — weekly/2026-W50.md

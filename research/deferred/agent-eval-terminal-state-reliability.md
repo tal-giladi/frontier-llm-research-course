@@ -2,7 +2,7 @@
 
 - **Topic ID:** agent-eval-terminal-state-reliability
 - **Status:** WAIT
-- **Next review:** 2026-12-13
+- **Next review:** 2027-02-07
 - **Course change:** none
 - **Candidates:** C-20261012-01, C-20261027-01
 
@@ -24,3 +24,4 @@ Use by an independent evaluation suite or lab report; then a short section in 13
 - 2026-10-18 — WAIT — sound evaluation idea but a single benchmark without third-party use — weekly/2026-W42.md — candidates C-20261012-01
 - 2026-11-01 — WAIT — a second single-paper agent-reliability benchmark (harness components, failure attribution); no code, no adoption; next review date unchanged — weekly/2026-W44.md — candidates C-20261027-01
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-13 — WAIT — re-judged against this course: home is Module 16 (agent evaluation, 16.1/16.4) next to pass@k; no code, no independent suite has adopted terminal-state grading or pass^N in this week's daily files — weekly/2026-W50.md

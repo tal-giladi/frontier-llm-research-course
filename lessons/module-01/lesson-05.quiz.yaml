@@ -70,3 +70,24 @@
   explanation: >-
     `torch.equal` compares values, and −0.0 equals 0.0 although the bits differ (it also calls NaN
     unequal to itself). A bitwise claim needs a comparison of raw bytes, as in `frontierlab.record.state_diff`.
+
+- id: q5
+  question: >-
+    Two runs that should be bit-identical are traced with per-operation fingerprints of inputs and
+    outputs. The first differing record is a LayerNorm whose input hash already differs; the record
+    just before it is a matmul whose input hashes match and whose output hashes differ. What do you
+    report as the divergence origin?
+  options:
+    - >-
+      The LayerNorm, because it is the first record in the stream where any hash differs.
+    - >-
+      The matmul, because its inputs matched and its outputs did not, so it created the difference.
+    - >-
+      Neither, because a fingerprint difference is not proof until the final checkpoints differ.
+    - >-
+      The data loader, because any later difference must come from the batch the step received.
+  correct: 1
+  explanation: >-
+    The origin is the first operation with equal inputs and different outputs; every later record
+    differs because its input already differs. Confirm it with a byte comparison, then check whether
+    the same operation is the origin on many ranks.

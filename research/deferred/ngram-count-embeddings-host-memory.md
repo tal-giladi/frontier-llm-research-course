@@ -2,7 +2,7 @@
 
 - **Topic ID:** ngram-count-embeddings-host-memory
 - **Status:** WAIT
-- **Next review:** 2026-12-13
+- **Next review:** 2027-01-10
 - **Course change:** none
 - **Candidates:** C-20261015-02, C-20261206-01
 
@@ -25,3 +25,4 @@ Independent reproduction or a second major model using host-memory n-gram tables
 - 2026-10-18 — WAIT — interesting systems trade-off, single paper — weekly/2026-W42.md — candidates C-20261015-02
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
 - 2026-12-06 — WAIT (evidence added, review date unchanged) — Qwen4-35B-A3B is an Apache-2.0 release with a 20.5B-parameter per-layer n-gram table, but there is no technical report or ablation, so the stated bar (second major model with a published ablation) is half met — weekly/2026-W49.md — candidates C-20261206-01
+- 2026-12-13 — WAIT — re-judged against this course: 06.4 (conditional memory, Engram) already teaches lookup memory, so the delta is host-memory count tables; Qwen4-35B-A3B ships one but no technical report or ablation appeared this week — weekly/2026-W50.md

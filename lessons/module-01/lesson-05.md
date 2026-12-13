@@ -1,14 +1,15 @@
 ---
 id: "01.5"
 module: 1
-minutes: 30
-practice_minutes: 75
+minutes: 40
+practice_minutes: 90
 prerequisites: ["01.1", "01.3", "01.4"]
 objectives:
   - List what must be identical for two runs to be comparable (code, config, data hashes, evaluation windows, seeds, software, hardware where time is compared) and check it from run cards.
   - Use a run-card diff to separate the declared change from bookkeeping, replicates and differences that invalidate a comparison.
   - Explain the main sources of nondeterminism in training and inference, including batch-size-dependent reductions, and say which ones a seed does not control.
   - Demonstrate a bitwise-reproducible CPU rerun and find the one setting that breaks it.
+  - Locate the first operation where two supposedly identical runs diverge from ordered per-operation fingerprints, and tell an origin from a consequence.
 volatility: implementation
 sources:
   - title: "Horace He and Thinking Machines Lab — Defeating Nondeterminism in LLM Inference (2025-09-10): lack of batch invariance; 80 unique completions of 1000 at temperature 0 vs 1000 identical with batch-invariant kernels"
@@ -17,9 +18,17 @@ sources:
     url: https://docs.pytorch.org/docs/stable/notes/randomness.html
   - title: "PyTorch — torch.use_deterministic_algorithms (CUBLAS_WORKSPACE_CONFIG values)"
     url: https://docs.pytorch.org/docs/stable/generated/torch.use_deterministic_algorithms.html
+  - title: "NVIDIA — Scale Bitwise-Deterministic Pretraining with NVIDIA Megatron-Core (2026-10-06)"
+    url: https://developer.nvidia.com/blog/scale-bitwise-deterministic-pretraining-with-nvidia-megatron-core/
+  - title: "Megatron-LM PR #7262 — Add mcore-determinism-debug skill (merged 2026-10-30)"
+    url: https://github.com/NVIDIA/Megatron-LM/pull/7262
+  - title: "CertiSum — Bitwise-Identical MXFP4 Training Across Platforms and Parallelism Layouts (arXiv 2611.21584)"
+    url: https://arxiv.org/abs/2611.21584
+  - title: "Certunda — Certified Rounding for Bit-Identical LLM Inference (arXiv 2612.12468)"
+    url: https://arxiv.org/abs/2612.12468
   - title: "FineWeb-Edu dataset card (Data-v0 source, pinned revision)"
     url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
-last_verified: "2026-11-30"
+last_verified: "2026-12-13"
 ---
 
 # 01.5 · Reproducibility and the experiment record
@@ -76,6 +85,32 @@ The PyTorch reproducibility notes open by saying that completely reproducible re
 - **Bitwise:** same code, config, data, seeds, software, hardware type and parallel layout give identical checkpoints. Achievable on CPU and, with deterministic settings, on one GPU. Use it to test resume and to catch hidden state.
 - **Statistical:** different software or hardware gives results within the seed noise floor of lesson 01.4. This is what a comparison actually needs.
 - **Directional:** a re-implementation reproduces the sign and rough size of a published effect. This is what "reproducing a paper" means at course scale (Module 20).
+
+### Update (2026-12-13): finding where two runs diverge
+
+The rerun in this lesson tells you *that* two runs differ. At scale the harder question is *where*: which step, which rank, which operation first produced different bits. Since October 2026 there is a documented workflow for this, and three independent groups have shown bitwise-identical training or inference across hardware, so it is worth knowing as a debugging method, not only as a property.
+
+**The method: fingerprint, diff, narrow.** NVIDIA's Megatron-Core write-up (2026-10-06) and the `mcore-determinism-debug` skill merged into Megatron-LM (PR #7262, merged 2026-10-30; documentation only) describe the same procedure:
+
+1. Run the job twice in the configuration that is supposed to be bit-identical.
+2. In each run, every rank writes an **ordered stream of fingerprints** to a local file: for each operation, a short hash of its input and output tensors plus shape, dtype and element count. No extra collectives are added, so tracing does not change the parallel schedule. For block-scaled formats (MXFP8, NVFP4) the scale buffers are fingerprinted as well as the values.
+3. Diff the two streams offline. The **divergence origin** is the first record whose inputs hash equal and whose outputs hash differ. A record whose inputs already differ is a consequence, not a cause.
+4. Narrow progressively: compare per-step scalars first (loss, gradient norm), then phases, then modules, then operations, then kernels, turning on detailed tracing only inside the narrowed range, because full tracing is slow and large.
+5. Confirm a fingerprint mismatch with a byte comparison (the `state_diff` check above), and look at the pattern across ranks: the same origin operation on many ranks points at a nondeterministic operation, not at one bad node.
+
+The causes the NVIDIA post reports finding this way are the ones this lesson lists, at scale: a grouped-GEMM epilogue where several tiles added into the same address in arrival order (fixed by giving each tile a private slot and combining them in a fixed order), runtime autotuning picking different kernel configurations, an unfixed reduction order in a fused MoE auxiliary loss, an RNG stream not restored on resume, a library kernel that changed with a container update, and low-precision weights reconstructed differently on checkpoint load (company claim; their runs).
+
+**Choosing the hash.** The skill recommends PyTorch's built-in `torch.hash_tensor` for speed and memory, with one warning: a hash that reduces the whole tensor with an order-insensitive operation such as XOR cannot see a permutation. Worked with tiny numbers: an MoE routing map that sends tokens 0–3 to experts $[0, 1, 2, 3]$ and a buggy one that sends them to $[3, 2, 1, 0]$ both XOR-reduce to $0 \oplus 1 \oplus 2 \oplus 3 = 0$, the same value as an all-zero map. The fix is to hash per row or per chunk (the function's `dim=` argument), not to change the hash. A cryptographic hash of the raw bytes (SHA-256 over `tensor.view(torch.uint8)`) is order-sensitive and catches the same $-0.0$ vs $0.0$ difference as `state_diff`, at a higher cost; it is what the exercise below uses because it needs nothing version-specific.
+
+**Why summation order sometimes does not matter.** CertiSum (Rhyner et al., arXiv 2611.21584) and Certunda (Zhang et al., arXiv 2612.12468) both start from one observation: reordering a floating-point sum changes the result only when some partial sum has to round. In float32 the significand has 24 bits, so every integer up to $2^{24} = 16{,}777{,}216$ is exact. Worked: $(3 + 5) + 7 = 3 + (5 + 7) = 15$ exactly in float32, because no partial sum rounds. But
+
+$$(16{,}777{,}216 + 1) + 1 = 16{,}777{,}216 \quad\text{and}\quad 16{,}777{,}216 + (1 + 1) = 16{,}777{,}218 \quad\text{(float32)}$$
+
+because $16{,}777{,}217$ is not representable: it rounds (to even) back to $16{,}777{,}216$, and the second $1$ is lost the same way. Checked in this build with Python's `struct` float32 packing. Products of 4-bit MXFP4 values have few significant bits, so FP32 accumulation of them is often exact in every order; CertiSum certifies when it was (from statistics collected during quantization) and recomputes the rest exactly. Certunda applies the same idea to inference: specify the correctly rounded result, certify most outputs with an error bound, recompute the rest.
+
+**What it costs (all company or author claims, not measured here).** Megatron-Core: determinism overhead on a trillion-parameter hybrid fell from about 17% to 2% of step time after optimization, 1.5% at 3,072 GPUs, with an 800-step bitwise check at 2,432 GPUs. CertiSum: +11.8% to 60.5% step latency over non-exact MXFP4 at the larger shapes, with 200-step Qwen3-8B-Base runs bit-identical across AMD MI350X and NVIDIA GB200 and across data, tensor and context-parallel layouts. Certunda: Llama-3.1-8B-Instruct bit-identical on H100 and MI300X across batch sizes and tensor-parallel degrees, 2–8% of linear outputs recomputed, small-batch decode 1.6–2.2× slower than the uncertified kernel; RL rollouts from MI300X rescored on H100 agree on every log-probability. Fingerprint storage is small: a 32-byte digest per record, at 1,000 records per step for 100 steps, is $32 \times 1{,}000 \times 100 = 3.2$ MB per rank; the cost is hashing, which reads every traced tensor once more.
+
+Evidence labels: the fingerprint-and-diff workflow is PUBLICLY DOCUMENTED (Megatron-LM skill, NVIDIA post) and REASONABLE INDUSTRY PRACTICE; certified order-independent accumulation is PROMISING (two independent papers, no merged framework support; a third, BitExact, arXiv 2612.14014, reaches cross-hardware bit-identical inference with integer arithmetic at 2.6–7.1 tokens/s, far from serving speed).
 
 ## Worked example
 
@@ -138,7 +173,7 @@ The rules live in one function, `frontierlab.record.diff.classify`, documented i
 
 ## Lab
 
-**Folder:** [`labs/module-01/lesson-05/`](../../labs/module-01/) · **Time:** about 75 minutes · **Pass check:** `pytest labs/module-01/lesson-05` passes; `rerun.py` shows A and B bitwise identical; you can explain every line the run-card diff prints for the provided cards.
+**Folder:** [`labs/module-01/lesson-05/`](../../labs/module-01/) · **Time:** about 90 minutes (75 without step 6) · **Pass check:** `pytest labs/module-01/lesson-05` passes; `rerun.py` shows A and B bitwise identical; you can explain every line the run-card diff prints for the provided cards.
 
 > [!NOTE]
 > This lab checks records and reruns; it compares no methods, so it has no experiment contract.
@@ -154,6 +189,61 @@ The rules live in one function, `frontierlab.record.diff.classify`, documented i
 3. **Rerun bitwise.** Run `python labs/module-01/lesson-05/rerun.py`. Runs A and B use the same thread count; run C uses half. Record how many weight tensors differ for A vs B and for A vs C. Then look at the run-card diff it prints for A vs C and decide whether `hardware.cpu_threads` should be "bookkeeping" for a bitwise claim.
 4. **Measure batch invariance.** Run `python labs/module-01/lesson-05/batch_invariance.py`. Which of its three checks would change if you reran it? Which would change if you ran a single request on a busy server?
 5. **Main path only:** run `batch_invariance.py --device cuda`, then rerun step 3 on the GPU with and without `torch.use_deterministic_algorithms(True)` and `CUBLAS_WORKSPACE_CONFIG=:4096:8` set (add them at the top of a copy of `rerun.py`). Record the speed cost.
+6. **Find the divergence origin (update 2026-12-13, about 15 minutes, CPU).** Write `trace(model, x, row)` that registers a forward hook on every submodule of a model and records, in call order, `(name, digest of input row, digest of output row)`, where a digest is SHA-256 of the row's raw bytes; and `first_divergence(a, b)` that returns the first record whose outputs differ and says whether its inputs were equal. Build `torch.nn.Sequential` of four `Linear(2048, 2048)` + `GELU` pairs (fp32, CPU, seed 0) and an input `x` of shape `(64, 2048)`. Trace row 0 computed alone (`x[:1]`) and row 0 inside the full batch (`x`), then report the origin. Expected (from `batch_invariance.py`'s measurement, not rerun for this step): the origin is the first `Linear` with inputs equal, and every later record differs only because its input already differs.
+
+<details>
+<summary>Hint for step 6</summary>
+
+A forward hook has the signature `hook(module, inputs, output)`; `inputs` is a tuple. Slice the row with `t[row:row + 1]` so a batch of 1 and a batch of 64 give tensors of the same shape, then hash `t.contiguous().view(torch.uint8).numpy().tobytes()`. Skip the root module (its name is the empty string), and remove the hooks when you are done.
+
+</details>
+
+<details>
+<summary>Reference solution for step 6</summary>
+
+```python
+import hashlib
+import torch
+import torch.nn as nn
+
+
+def digest(t: torch.Tensor) -> str:
+    raw = t.detach().cpu().contiguous().view(torch.uint8).numpy().tobytes()
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+def trace(model: nn.Module, x: torch.Tensor, row: int = 0) -> list:
+    records = []
+
+    def make_hook(name):
+        def hook(module, inputs, output):
+            records.append((name, digest(inputs[0][row:row + 1]), digest(output[row:row + 1])))
+        return hook
+
+    handles = [m.register_forward_hook(make_hook(n)) for n, m in model.named_modules() if n]
+    with torch.no_grad():
+        model(x)
+    for h in handles:
+        h.remove()
+    return records
+
+
+def first_divergence(a: list, b: list):
+    for (name, in_a, out_a), (_, in_b, out_b) in zip(a, b):
+        if out_a != out_b:
+            return name, "inputs equal: origin" if in_a == in_b else "inputs already differ: consequence"
+    return None
+
+
+torch.manual_seed(0)
+model = nn.Sequential(*[layer for _ in range(4) for layer in (nn.Linear(2048, 2048), nn.GELU())])
+x = torch.randn(64, 2048)
+print(first_divergence(trace(model, x[:1]), trace(model, x)))   # e.g. ('0', 'inputs equal: origin')
+```
+
+If it prints `None` on your machine, the matmul kernel happened to be batch-invariant for these shapes; try a batch of 2 against 2,048 rows, the case `batch_invariance.py` measured.
+
+</details>
 
 <details>
 <summary>Hint for step 3</summary>
@@ -176,6 +266,8 @@ A seed fixes the random numbers, not the order of additions. With half the threa
 - **Using `torch.equal` as a bitwise check.** It is value equality; use raw bytes when you claim "identical".
 - **Leaving the tree dirty.** The commit hash then does not describe the code that ran; commit or record a patch.
 - **Re-preparing a split "because it was deleted".** Hash it before you use it; a changed hash ends every comparison with older runs.
+- **Blaming the first record that differs.** A record whose inputs already differ is downstream of the cause; the origin is the first one with equal inputs and different outputs.
+- **Fingerprinting with an order-insensitive whole-tensor reduction.** An XOR or sum over a routing map cannot see a permutation; hash per row or chunk, or hash raw bytes.
 - **Asking for bitwise reproducibility across hardware.** Ask for statistical reproducibility (within the noise floor) instead, and say so in the contract.
 
 ## References
@@ -184,6 +276,11 @@ A seed fixes the random numbers, not the order of additions. With half the threa
 - PyTorch, *Reproducibility* (2.14 notes). https://docs.pytorch.org/docs/stable/notes/randomness.html
 - PyTorch, `torch.use_deterministic_algorithms`. https://docs.pytorch.org/docs/stable/generated/torch.use_deterministic_algorithms.html
 - Hugging Face, *FineWeb-Edu* dataset card. https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
+- NVIDIA, *Scale Bitwise-Deterministic Pretraining with NVIDIA Megatron-Core*, 2026-10-06. https://developer.nvidia.com/blog/scale-bitwise-deterministic-pretraining-with-nvidia-megatron-core/
+- NVIDIA Megatron-LM PR #7262, *Add mcore-determinism-debug skill* (merged 2026-10-30). https://github.com/NVIDIA/Megatron-LM/pull/7262
+- Rhyner, Gao, de Lasa, Durvasula, Vijaykumar, *CertiSum: Bitwise-Identical MXFP4 Training Across Platforms and Parallelism Layouts*, arXiv 2611.21584, 2026. https://arxiv.org/abs/2611.21584
+- Zhang, Dimitrov, Bojja Venkatakrishnan, Hamidi Dehshali, *Certunda: Certified Rounding for Bit-Identical LLM Inference Across Independent Implementations*, arXiv 2612.12468, 2026. https://arxiv.org/abs/2612.12468
+- Mao, *BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference with Cryptographic Execution Receipts*, arXiv 2612.14014, 2026. https://arxiv.org/abs/2612.14014
 - Templates: [run card](../../templates/run-card.md), [experiment contract](../../templates/experiment-contract.md).
 
 ## Next
