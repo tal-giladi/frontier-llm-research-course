@@ -68,3 +68,66 @@ candidates here (full records); the weekly review evaluates them, archives this 
 - **Potential course lesson:** an exercise in 06.x: run the prefix-lesion and per-layer expert-norm diagnostic on the course lab MoE checkpoint.
 - **Confidence:** low
 - **Recommendation:** monitor; promote if a second group reports the same early-layer collapse (or its absence) on another MoE family, or code appears.
+
+### C-20261216-01 · Nex N3-266B-Base: agent-rebuilt, standard-verified pretraining pipelines, with 514B tokens of verified data and processing traces released
+
+- **Class:** B
+- **Date discovered:** 2026-12-16
+- **Date published:** 2026-12-12 (arXiv:2612.19608v1)
+- **Source:** https://arxiv.org/abs/2612.19608 (full text https://arxiv.org/html/2612.19608v1)
+- **Organization/researchers:** Nex AGI (Hugging Face org `nex-agi`, GitHub org `sii-nex`; 59 authors incl. Pengfei Liu, Yu Qiao, Qipeng Guo; affiliation not printed on the abstract page)
+- **Category:** data
+- **What changed:** A pretraining technical report whose central claim is about data curation, not architecture: researchers write quality standards per pipeline family; agents test every source-pipeline pair against them, trace failures to causes and rebuild the pipeline; every dataset a pair produces inherits the pair's verdict. Cheap training-free metrics run first, training-based checks after. Unusually, a large slice of the verified data is released with processing traces.
+- **Technical summary:** (authors' numbers) 265.4B total / 13.8B active MoE (43 layers, 3 dense + 40 MoE, 256 routed experts with 6 active plus 1 shared, sparse attention, 1M max context), trained from scratch on 15.8T tokens. The authors report 264 verification experiments and 2,675 evaluations covering more than 4,000 datasets. 17-benchmark base-model average 80.63 vs Hy4-Flash-Base 80.47, DeepSeek-V4-Flash-Base 80.05, MiMo-V2.5-Base 79.17 (authors' screening; differences are within a point). Released: base and pre-anneal (Phase3) checkpoints (Apache-2.0), 514B tokens of pretraining/mid-training/decay data in 12 subsets (CC BY-NC-SA 4.0, gated; the code subset is a file-reference list without bodies), Tiny-SFT data and code. The benchmark parity claim is the report's own and is not the interesting part.
+- **Why it might matter:** Module 10 asks "which data, in which mix?". A public pre-anneal vs annealed checkpoint pair plus the decay corpus and per-pipeline verdicts would let a lesson or lab measure what a curated anneal mix changes, and audit a real filtering pipeline instead of describing one. The "verdict inherited from a source-pipeline pair" design is a concrete alternative to per-document classifier filtering.
+- **Evidence of adoption:** none beyond the authors' own model; released 4 days ago (model page shows 949 downloads last month).
+- **Major organizations using it:** Nex AGI (company claim)
+- **Open-source implementation:** https://github.com/sii-nex/Nex-N3-266B-Base (linked from the paper; GitHub not reachable from this session, not opened)
+- **Paper:** https://arxiv.org/abs/2612.19608
+- **Code:** https://github.com/sii-nex/Nex-N3-266B-Base ; data https://huggingface.co/datasets/nex-agi/Nex-N3-266B-Base-PretrainData ; model https://huggingface.co/nex-agi/Nex-N3-266B-Base
+- **Relationship to existing course material:** module 10 data lessons (lessons/module-10/). `lookup "Nex"` and `"data pipeline agent"`: no topic file; cf. research/deferred/agent-training-data-synthesis-graphforge.md (agent task synthesis, a different question). New.
+- **Potential course lesson:** module-10 lab: compare Phase3 vs annealed base checkpoints on a small held-out probe set and relate the gap to the released decay-subset composition; or audit one released subset against its stated standard.
+- **Confidence:** low
+- **Recommendation:** monitor; promote if the released data is used by an independent group (ablations, other models trained on it) or the pipeline code proves usable at small scale. Note the non-commercial data license and gating for any lab use.
+
+### C-20261216-02 · Entropy ledger for RLVR: early entropy collapse is mostly a state-selection effect, not a within-state one (WISE controller)
+
+- **Class:** B
+- **Date discovered:** 2026-12-16
+- **Date published:** 2026-12-10 (arXiv:2612.19194v1)
+- **Source:** https://arxiv.org/abs/2612.19194 (full text https://arxiv.org/html/2612.19194v1)
+- **Organization/researchers:** Runguo Li (single author, University of Illinois Urbana-Champaign)
+- **Category:** RL/post-training
+- **What changed:** Splits the change in monitored policy entropy during RLVR exactly into W (within-state: new policy scored on the old rollouts by teacher forcing) and S (selection: the shift in which states the policy visits, measured on fresh rollouts). Existing entropy theory and controls (e.g. Cui et al.'s covariance mechanism, KL-Cov, Clip-Cov) reason about W only.
+- **Technical summary:** (author's numbers) Qwen2.5-Math-1.5B, Qwen2.5-Math-7B, Llama-3.2-3B-Instruct; eight recipes incl. GRPO, Clip-Higher, DAPO, KL-Cov, Clip-Cov, SCOPE-RL. Findings: S accounts for over 90% of the entropy drop in the first 100 steps; within W, a response's own update contributes under 2% (the rest is spillover through shared weights); existing controls act on W while entropy explosions come through S. WISE holds W near zero with an adaptive bonus gated by S. On 1.5B with TIS, step 700: WISE 42.9 avg@16 vs GRPO 42.0 and Clip-Cov 42.4; ungated WISE-W exploded in all three seeds. Limitations stated: 1.5B-7B, math only, 7B and per-step ledgers one seed, the per-step ledger measures trainer weights (W about 1.4x larger than on sampler weights), composition term depends on temperature-1 sampling. No code link found.
+- **Why it might matter:** Lessons 12.2 and 14.2 teach entropy as a stability metric through the within-state covariance argument. The ledger is a cheap, exact decomposition a student can compute on the course RL lab, and it changes how an entropy curve is interpreted: a falling curve may mean the policy visits different states, not that per-state distributions sharpened.
+- **Evidence of adoption:** none; single paper, no code, no reproduction. Accuracy gains are under 1 point.
+- **Major organizations using it:** none documented
+- **Open-source implementation:** none found
+- **Paper:** https://arxiv.org/abs/2612.19194
+- **Code:** none
+- **Relationship to existing course material:** lessons/module-12/lesson-02.md (Cui et al. entropy mechanism), lessons/module-14/lesson-02.md and projects/module-14-reasoning-rl.md (entropy stability metrics). `lookup "entropy collapse"` / `"selection term"`: no topic file. New.
+- **Potential course lesson:** an exercise in 14.2: compute W and S on the lab's GRPO run (teacher-force the new policy on stored rollouts vs fresh rollouts) and say which term moved.
+- **Confidence:** low
+- **Recommendation:** monitor; promote if code appears or a second group reports the W/S split on another model family or an RL stack logs it.
+
+### C-20261216-03 · Rescaling removes most of the "trained-in-NVFP4" served-loss advantage: compare format-trained and round-after models only after function-preserving rescaling
+
+- **Class:** B
+- **Date discovered:** 2026-12-16
+- **Date published:** 2026-12-12 (arXiv:2612.19886v1)
+- **Source:** https://arxiv.org/abs/2612.19886 (full text https://arxiv.org/html/2612.19886v1)
+- **Organization/researchers:** Harvey Dam, Ganesh Gopalakrishnan (University of Utah), Vinu Joseph (NVIDIA)
+- **Category:** quantization
+- **What changed:** A methodological result: when a model trained with NVFP4 rounding in the forward pass is compared with a 16-bit model rounded afterward, most of the former's served-loss advantage comes from how scale is distributed across coordinates (storage), not the learned function. A transformer's unrounded predictions are invariant to moving a hidden coordinate's scale between the writing and reading layer; applying the same SmoothQuant-style balancing to both models of a pair changes the comparison.
+- **Technical summary:** (authors' numbers) Qwen2-architecture models of 48M, 114M and 322M trained on FineWeb-Edu at 5-20 tokens per parameter (plus 48M at 60); nine matched pairs analysed. Per-coordinate factors a_j proportional to (||W_col j||^2 / E[x_j^2])^(1/4), geometric mean one, clipped to [1e-3, 1e3], applied at five places. At 48M/20 tpp rescaling lowers the 16-bit model's served loss by 0.0146 nats and raises the format-trained model's by 0.0194. After rescaling the format-trained model has the higher served loss in 8 of 9 pairs; in the ninth (long-trained) rescaling removes ~90% of its lead. Limitations stated: depends on the chosen rescaling rule; one seed at longer training; claim limited to NVFP4 (MXFP4's power-of-two block scales barely change); small models, one architecture and corpus, AdamW, validation loss only; pairs differ in PyTorch build/GPU/micro-batch.
+- **Why it might matter:** Lesson 08.3 teaches the NVFP4 recipe and the projects/module-08-precision-plan.md asks students to decide between low-precision training and rounding after training. This is a cheap, CPU-scale confound check ("did you rescale both before comparing?") that fits the course's "how do we know a change helped" thread.
+- **Evidence of adoption:** none; single small-scale paper, no code.
+- **Major organizations using it:** none documented
+- **Open-source implementation:** none
+- **Paper:** https://arxiv.org/abs/2612.19886
+- **Code:** none
+- **Relationship to existing course material:** lessons/module-08/lesson-01.md and lesson-03.md (block scaling, NVFP4), lessons/module-15/lesson-04.md (SmoothQuant), projects/module-08-precision-plan.md. `lookup "NVFP4"` / `"SmoothQuant"`: no topic file on this question. New.
+- **Potential course lesson:** an 08.3 exercise: take a tiny model, apply function-preserving per-coordinate rescaling, verify unrounded logits are unchanged, then show NVFP4-rounded loss moves.
+- **Confidence:** low
+- **Recommendation:** monitor; promote if confirmed at larger scale or by a second group, or if quantization toolkits adopt pre-rounding rescaling for FP4 comparisons.
