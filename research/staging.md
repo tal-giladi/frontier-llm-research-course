@@ -131,3 +131,24 @@ candidates here (full records); the weekly review evaluates them, archives this 
 - **Potential course lesson:** an 08.3 exercise: take a tiny model, apply function-preserving per-coordinate rescaling, verify unrounded logits are unchanged, then show NVFP4-rounded loss moves.
 - **Confidence:** low
 - **Recommendation:** monitor; promote if confirmed at larger scale or by a second group, or if quantization toolkits adopt pre-rounding rescaling for FP4 comparisons.
+
+### C-20261217-01 · Predicting reward hacking in RLVR from gradient geometry: verifier confusion-matrix statistics (Youden's J, precision) provably cannot predict it; a linearized-kernel simulation ranks verifiers better
+
+- **Class:** B
+- **Date discovered:** 2026-12-17
+- **Date published:** 2026-12-15 (arXiv:2612.24033v1)
+- **Source:** https://arxiv.org/abs/2612.24033 (full text https://arxiv.org/html/2612.24033v1)
+- **Organization/researchers:** Tobias Steinbrecher, Florian E. Dorner, Fanny Yang (ETH Zurich; Dorner also MPI for Intelligent Systems, Tuebingen)
+- **Category:** RL/post-training
+- **What changed:** A theory-plus-experiment argument that the usual way to judge an imperfect verifier before RLVR (its false-positive/false-negative rates, summarized as Youden's J or precision) is not enough. Proposition 1: with a log-linear policy and at least 4 actions, two verifiers with identical initial confusion matrices (J in (1/2, 1)) can drive exact policy gradient to accuracy 1 and to accuracy 0 respectively; what decides it is how true-positive vs false-positive completions align in gradient (feature) space. Proposed predictor: sample a fixed bank of base-model completions, use their gradients as frozen features (tangent kernel K = XX^T, CountSketch-compressed), and simulate linearized policy-gradient RLVR once per verifier on that bank, scoring each simulated policy against oracle labels.
+- **Technical summary:** (authors' numbers) Qwen2.5-1.5B/7B and Llama-3.1-8B on MATH; Qwen2.5-Coder-1.5B/7B on MBPP. Verifiers are real LLM judges (7 judge models 0.5B-12B x 3 prompt templates x acceptance thresholds: 126 verifiers on MATH for two models, 21 for the other pairs); 315 real RLVR runs (Dr. GRPO without IS/KL, SGD lr 0.1). Mean Spearman correlation with post-RLVR accuracy across five pairs: simulation endpoint 0.616, per-verifier peak 0.692, step-20 readout 0.708 (chosen post hoc); baselines precision 0.442, Youden's J 0.276, per-prompt precision 0.51. Wins on 4 of 5 pairs (Qwen2.5-7B/MATH endpoint 0.394). Over ten training seeds in one setting the simulation (0.45) is far above J (-0.01) but indistinguishable from precision (0.43). About 10% of oracle labels keeps correlations within ~0.05. Ablations (shuffled gradients, within-prompt kernel only, identity kernel) drop peak correlation to at most 0.44. Stated limitations: finite bank misses completions that become likely late; kernel fixed at initialization (drift); up to 8B, SGD only, LLM-judge verifiers only; rank correlations over a fixed pool, not absolute accuracy, and still far from perfect.
+- **Why it might matter:** Lesson 12.1 teaches that a verifier is described by its false-positive and false-negative rates, measured on a probe set and on the policy's own samples. This paper gives a clean counterexample and a measured result that those numbers rank verifiers poorly, and says which extra quantity (gradient alignment of accepted-wrong vs accepted-right completions) matters. That sharpens the lesson's claim without replacing the probe-set method.
+- **Evidence of adoption:** none; single paper, released 2 days ago; code linked.
+- **Major organizations using it:** none documented
+- **Open-source implementation:** https://github.com/tobistei/reward-hacking-gradients (linked from the arXiv page; GitHub of outside projects not reachable from this session, not opened)
+- **Paper:** https://arxiv.org/abs/2612.24033
+- **Code:** https://github.com/tobistei/reward-hacking-gradients
+- **Relationship to existing course material:** lessons/module-12/lesson-01.md (verifier false-positive/false-negative rates, probe set, lab Part A); lessons/module-16/lesson-04.md (reward hacking cases); research/daily/2026-12-16.md C line on AWE verifier-truth-gap monitor (2612.20932, same question, listing-level). `lookup "reward hacking"`, `"Youden"`, `"tangent kernel"`: no topic file. New.
+- **Potential course lesson:** a dated 12.1 extension or exercise: reproduce the Proposition 1 counterexample with a 4-action log-linear bandit in a few lines of NumPy (same confusion matrix, opposite outcomes), then discuss why the probe set's false-positive rate is necessary but not sufficient.
+- **Confidence:** low
+- **Recommendation:** monitor; the toy counterexample alone may be teachable. Promote if a second group confirms the ranking gain at larger scale or with non-SGD optimizers, or an RL stack adopts a pre-training verifier check of this kind.
