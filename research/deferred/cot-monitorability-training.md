@@ -2,7 +2,7 @@
 
 - **Topic ID:** cot-monitorability-training
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none
 - **Candidates:** C-20261022-03
 
@@ -22,3 +22,4 @@ Code/benchmark release, a second group's reproduction, or a frontier lab buildin
 
 - 2026-10-25 — WAIT — credible but single paper one day old — weekly/2026-W43.md — candidates C-20261022-03
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — home is 18.2 (chain-of-thought monitorability); still a single paper with no code, benchmark release or second group — weekly/2026-W51.md

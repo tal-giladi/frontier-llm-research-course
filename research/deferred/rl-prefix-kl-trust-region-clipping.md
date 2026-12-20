@@ -2,7 +2,7 @@
 
 - **Topic ID:** rl-prefix-kl-trust-region-clipping
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none (GRPO fixes are taught in F.2)
 - **Candidates:** C-20261022-01
 
@@ -23,3 +23,4 @@ Independent reproduction of the margin or adoption as a selectable loss in verl/
 
 - 2026-10-25 — WAIT — baseline-inclusive code but one self-reported paper — weekly/2026-W43.md — candidates C-20261022-01
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — home is 14.1 (objectives derived) / 14.2 comparison table; no reproduction or adoption as a selectable loss in verl/TRL/OpenRLHF found — weekly/2026-W51.md

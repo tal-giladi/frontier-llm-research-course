@@ -2,7 +2,7 @@
 
 - **Topic ID:** muon-polar-update-theory
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none (Muon is taught in 03.4)
 - **Candidates:** C-20261025-02
 
@@ -22,3 +22,4 @@ Main-venue acceptance or independent reproduction of the singular-value measurem
 
 - 2026-10-25 — WAIT — credible theory bearing on taught code, but workshop-level evidence only — weekly/2026-W43.md — candidates C-20261025-02
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — home is 07.1 (Muon from scratch; the parent's 03.4 and code/src/llmre paths do not apply here); still workshop-level evidence — weekly/2026-W51.md

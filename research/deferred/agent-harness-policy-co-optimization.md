@@ -2,7 +2,7 @@
 
 - **Topic ID:** agent-harness-policy-co-optimization
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none
 - **Candidates:** C-20261021-03, C-20261104-03, C-20261105-05, C-20261108-01
 
@@ -27,3 +27,4 @@ Code release plus a second group reproducing harness co-optimization gains, or a
 - 2026-10-25 — WAIT — three concurrent single papers with different mechanisms; direction not converged, no code — weekly/2026-W43.md — candidates C-20261021-03
 - 2026-11-08 — WAIT — three more mechanisms (Pareto-test search, non-RL trace-to-eval loop, sibling-harness rescue); still no convergence or independent reproduction; next review date unchanged — weekly/2026-W45.md — candidates C-20261104-03, C-20261105-05, C-20261108-01
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — home would be 16.2 (software-engineering tasks); no code plus second-group reproduction, no agent-RL stack adoption — weekly/2026-W51.md

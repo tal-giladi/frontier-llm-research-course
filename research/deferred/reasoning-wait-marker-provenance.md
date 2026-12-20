@@ -2,7 +2,7 @@
 
 - **Topic ID:** reasoning-wait-marker-provenance
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none
 - **Candidates:** C-20261024-03
 
@@ -22,3 +22,4 @@ Venue acceptance, code/data, or a second group's confirmation; then a dated note
 
 - 2026-10-25 — WAIT — single preprint challenging a framing in 17.3; worth correcting only once corroborated — weekly/2026-W43.md — candidates C-20261024-03
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — home would be a dated note next to the reasoning-RL case studies (13.1/14.4); still a single preprint without a second group's confirmation — weekly/2026-W51.md

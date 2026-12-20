@@ -178,4 +178,4 @@ Give the most talkative dimension (TP) an axis inside the slice with short rings
 
 ## Next
 
-The [Module 9 project](../../projects/module-09-infrastructure-plan.md): an infrastructure plan for a 1T-parameter MoE model on a stated cluster.
+The [Module 9 project](../../projects/module-09-infrastructure-plan.md): an infrastructure plan for a 1T-parameter MoE model on a stated cluster. If the cluster spans more than one site, read [09.6 · Low-communication training across sites: DiLoCo](lesson-06.md) (extension) first.

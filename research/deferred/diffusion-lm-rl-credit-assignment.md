@@ -2,7 +2,7 @@
 
 - **Topic ID:** diffusion-lm-rl-credit-assignment
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none
 - **Candidates:** C-20261029-01
 
@@ -22,3 +22,4 @@ The course does not teach diffusion LMs; that is an author-level paradigm questi
 
 - 2026-11-01 — WAIT — depends on a paradigm the course does not cover; single paper, no code — weekly/2026-W44.md — candidates C-20261029-01
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — re-judged against this course: 06.7 teaches masked diffusion LMs, so the paradigm is in scope (home 06.7 or 14.x); still a single paper with no code or adoption in an open diffusion-LM training stack — weekly/2026-W51.md

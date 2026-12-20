@@ -13,6 +13,7 @@ At RLVR's small learning rates, round-to-nearest from FP32 masters to the BF16 w
 ## Evidence
 
 - https://arxiv.org/abs/2611.13545 — abstract-level claims, no code.
+- https://arxiv.org/abs/2612.18291 — (added 2026-12-20, C-20261215-01) stochastic rounding at weight sync lets end-to-end RL post-training of a 26B MoE run in its NVFP4/MXFP8 release format; third single paper on the mechanism, from a different group; no code, no framework named.
 
 ## What would change the decision
 
@@ -22,3 +23,4 @@ Code or an independent confirmation. Then a worked "weight sticking" example and
 
 - 2026-11-15 — WAIT — a clean numerics point, but a single paper with no code or numbers in the abstract — weekly/2026-W46.md — candidates C-20261113-02
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT (evidence added, review date unchanged) — a third independent single paper agrees on the mechanism, still no code or RL-stack integration — weekly/2026-W51.md — candidates C-20261215-01

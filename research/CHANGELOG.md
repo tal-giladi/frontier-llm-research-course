@@ -4,6 +4,10 @@ How the course evolves. Changes happen at most once a week through the weekly re
 ([protocol](PROTOCOL-weekly.md)). New material extends existing lessons; it never replaces them.
 "No curriculum changes this week" is a normal entry.
 
+## 2026-W51 (2026-12-20, weekly review)
+
+- **New extension lesson 09.6 · Low-communication training across sites: DiLoCo.** Why per-step all-reduce breaks across sites; DiLoCo's outer gradient and Nesterov outer optimizer, and why one SGD step with an outer learning rate of 1 is exactly data parallelism; streaming DiLoCo (fragments, overlap, 4-bit outer gradients) and Decoupled DiLoCo (company claim); the bytes and compute utilisation of each scheme on a 10 Gbit/s link; the evidence from DiLoCo, the scaling-law study's tuned baseline, OpenDiLoCo, INTELLECT-1 and the nanochat downstream caveat. New shared code `labs/common/frontierlab/dist/lowcomm.py` with `labs/common/tests/test_dist_lowcomm.py` (9 tests), lab `labs/module-09/lesson-06/` (CPU, measured 4 min 13 s, with a baseline retune that shrinks the apparent DiLoCo advantage), 4-question quiz, glossary entry. Lessons after 47 are renumbered by one in the sidebar (paths unchanged). [Weekly report](weekly/2026-W51.md)
+
 ## 2026-W50 (2026-12-13, weekly review)
 
 - **01.5 · Reproducibility and the experiment record** — dated section "Update (2026-12-13): finding where two runs diverge" in *The idea*: the fingerprint-diff-narrow workflow for locating the first operation where two supposedly bit-identical runs diverge (Megatron-LM `mcore-determinism-debug` skill, NVIDIA Megatron-Core post), why whole-tensor XOR hashes miss permutations, why summation order matters only when a partial sum rounds (CertiSum, Certunda; worked in float32), and the reported determinism costs labelled as company/author claims. New lab step 6 (CPU, forward-hook fingerprints, solution in the lesson), two common mistakes, quiz question q5. [Weekly report](weekly/2026-W50.md)

@@ -9,4 +9,4 @@ It covers the four required lessons:
 - [09.3 · A measured multi-GPU investigation](../lessons/module-09/lesson-03.md)
 - [09.4 · Failure and recovery](../lessons/module-09/lesson-04.md)
 
-The extension lesson [09.5 · TPUs, JAX and hardware co-design](../lessons/module-09/lesson-05.md) has its own quiz and is not part of this one. The module's practical assessment is the [infrastructure plan](../projects/module-09-infrastructure-plan.md).
+The extension lessons [09.5 · TPUs, JAX and hardware co-design](../lessons/module-09/lesson-05.md) and [09.6 · Low-communication training across sites: DiLoCo](../lessons/module-09/lesson-06.md) have their own quizzes and are not part of this one. The module's practical assessment is the [infrastructure plan](../projects/module-09-infrastructure-plan.md).

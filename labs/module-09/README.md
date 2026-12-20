@@ -10,7 +10,7 @@ processes, the capability probes, layout measurements, the recovery harness with
 pip install -r labs/common/requirements-cpu.txt --extra-index-url https://download.pytorch.org/whl/cpu
 pip install -e labs/common
 pytest labs/module-09/lesson-01                       # checks your lab.py (fails until the TODOs are done)
-LAB_TARGET=solution pytest labs/module-09             # all five reference solutions
+LAB_TARGET=solution pytest labs/module-09             # all six reference solutions
 pytest labs/common/tests/test_dist.py                 # the shared Module 9 code
 ```
 
@@ -31,6 +31,7 @@ Scripts load your `lab.py` by default; prefix `LAB_TARGET=solution` to run them 
 | `lesson-03/` | 09.3 A measured multi-GPU investigation | `titan_configs.py`, `run_titan.sh`, `titan_report.py`, `cpu_layouts.py`, `matrix.py`, `sample_titan.log` | torchtitan 0.3.0 configuration functions for FSDP 8 vs FSDP 4 × TP 2 (and optional PP and CP layouts) on Llama 3.1 8B; the main-path runner; the report (tokens/s, MFU, memory per rank, exposed communication from traces); the free CPU variant (DDP, FSDP2, FSDP2 × TP on 4 processes); the tested-capability matrix; a **synthetic** log in torchtitan's format for the parser test |
 | `lesson-04/` | 09.4 Failure and recovery | `kill_and_resume.py`, `reshard.py`, `goodput_calc.py` | hard crash and crash-during-save with bitwise comparison against an uninterrupted run; checkpoint size, sync vs async blocking time, restart cost, lost work; FSDP2 on 2 ranks restored into FSDP2 on 4 and DDP on 1, with stateful vs counter-based RNG; Llama 3's interruption record turned into checkpoint intervals and goodput, with a Monte Carlo check |
 | `lesson-05/` | 09.5 TPUs, JAX and hardware co-design (extension) | `scaling_book.py` | torus hops and bisection for TPU v4/v5p slices, all-gather times from the Scaling Book's table, the four sharded-matmul cases, checkpoint read times at published storage rates |
+| `lesson-06/` | 09.6 Low-communication training across sites: DiLoCo (extension) | `diloco_vs_dp.py` | single worker vs data parallelism vs DiLoCo (H = 25, 100) vs streaming DiLoCo (5 fragments) at equal tokens on a Markov chain with a known loss floor, 3 seeds, paired differences; bytes and peak bytes per sync per worker; workers simulated in one process (`frontierlab.dist.lowcomm`, tests in `labs/common/tests/test_dist_lowcomm.py`) |
 | `project/` | Module project | `plan_1t.py`, `buggy_plan.py` | the infrastructure plan for M9-1T (1.03T total, 40.8B active) on 2,048 H100s from labelled inputs; the debugging task |
 
 ## Hardware and time per variant
@@ -45,6 +46,7 @@ jobs running; expect variation. GPU commands are **not run in this build**; they
 | 09.3 | 1 node, 8× H100 SXM, 4–6 GPU-hours (PROJECTED), USD 10–20: `bash run_titan.sh`, then `titan_report.py WORK --skip 10` | Kaggle 2× T4: `layout_worker(..., device="cuda")` on 2 GPUs and `python -m frontierlab.dist.capability --world 2` (untested; torchtitan 8B does not fit) | `cpu_layouts.py` 5 min 24 s; `matrix.py` 53 s |
 | 09.4 | 8 GPUs, ~30 GPU-min: `kill_and_resume.py --device cuda --world 8 --hidden 2048 --layers 16`, `reshard.py --device cuda`, and a torchtitan kill/restart with checkpointing on | Colab 1 GPU or Kaggle 2× T4: `kill_and_resume.py --device cuda --world 1` / `--world 2` (untested) | `kill_and_resume.py` about 6 min; `reshard.py` about 7 min; `goodput_calc.py` < 1 s |
 | 09.5 | none needed (optional Cloud TPU + JAX, not run) | none needed | `scaling_book.py` < 1 s |
+| 09.6 | 1 GPU, about 1 GPU-hour (PROJECTED): `diloco_vs_dp.py --device cuda --data-root labs/common/data/v0 --vocab 8192 --hidden 384 --layers 6 --seq 256 --batch 16 --steps 2000 --H 50 200 --threads 4` | 1 T4, the same with `--hidden 256 --layers 4 --steps 1000` (untested) | `diloco_vs_dp.py` 4 min 13 s (measured 2026-12-20 on a 4-core Linux Xeon, torch 2.16.0+cpu) |
 | project | uses the 09.3/09.4 main-path outputs | — | `plan_1t.py`, `buggy_plan.py` < 1 s each |
 
 Notes:

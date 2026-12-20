@@ -2,7 +2,7 @@
 
 - **Topic ID:** semi-structured-sparsity-vs-quantization
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none
 - **Candidates:** C-20261022-02
 
@@ -25,3 +25,4 @@ Update 2026-11-30 (renumbering, requested by Tal outside the weekly cycle): the 
 - 2026-10-25 — WAIT — single paper for a foundation (PTQ) the course does not have — weekly/2026-W43.md — candidates C-20261022-02
 - 2026-11-15 — WAIT — the PTQ foundation it depended on now exists (08.7); re-judge against it on its own evidence at the scheduled review — weekly/2026-W46.md — candidates none new
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — home is 15.4 (KV and weight quantisation for serving), which exists; still no independent confirmation of the trade-off result — weekly/2026-W51.md

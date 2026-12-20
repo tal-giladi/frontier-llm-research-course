@@ -2,7 +2,7 @@
 
 - **Topic ID:** kronecker-delta-rule-linear-attention
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none (Gated DeltaNet is taught in 12.5)
 - **Candidates:** C-20261021-01
 
@@ -23,3 +23,4 @@ Independent benchmark reproduction, or adoption in flash-linear-attention mainli
 
 - 2026-10-25 — WAIT — credible group with code and checkpoints, but two days old with no independent validation — weekly/2026-W43.md — candidates C-20261021-01
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — home is 05.1 (linear and hybrid attention); no independent reproduction or flash-linear-attention mainline adoption found — weekly/2026-W51.md

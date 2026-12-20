@@ -2,7 +2,7 @@
 
 - **Topic ID:** multi-token-prediction-training
 - **Status:** WAIT
-- **Next review:** 2026-12-20
+- **Next review:** 2027-02-14
 - **Course change:** none
 - **Candidates:** C-20261031-04
 
@@ -26,3 +26,4 @@ Update 2026-11-30: speculative decoding is now lesson 08.7 (split out of 08.6), 
 - 2026-11-01 — WAIT — MTP is relevant to 08.6 and the DeepSeek-V3 guide but the candidate is a single small-scale paper; base MTP to be considered as its own topic — weekly/2026-W44.md — candidates C-20261031-04
 - 2026-11-15 — WAIT — the PTQ foundation landed this week, so per SCOPE-DECISIONS 2026-11-03 the author-approved MTP foundation may now be an ADD in a later week; this Soft-MTP file is re-judged against it once that exists — weekly/2026-W46.md — candidates none new
 - 2026-11-30 — WAIT — carried over from the parent course (LLM Research Engineer, repo llm-research-engineer-course) when research upkeep moved to this course; lesson numbers above refer to the parent course; re-judge against this course's lessons at the next review — parent research/deferred/ — candidates as above
+- 2026-12-20 — WAIT — re-judged against this course: 06.1 already teaches multi-token prediction as a training objective and drafter, so the MTP foundation exists; Soft-MTP itself still needs an independent reproduction at larger scale, then at most a dated 06.1 note — weekly/2026-W51.md

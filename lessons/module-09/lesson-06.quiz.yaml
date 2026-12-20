@@ -1,0 +1,75 @@
+- id: q1
+  question: >-
+    You implement DiLoCo and want one test that would catch a wrong sign, a wrong average or a broken copy-back.
+    Which configuration should reproduce synchronous data-parallel training exactly?
+  options:
+    - >-
+      H = 1 inner step, inner SGD, outer SGD with learning rate 1 and no momentum.
+    - >-
+      H = 1 inner step, inner AdamW, outer Nesterov with learning rate 0.7 and momentum 0.9.
+    - >-
+      H = 500 inner steps, inner SGD, outer SGD with learning rate 1 and no momentum.
+    - >-
+      One worker, H = 500 inner steps, outer Nesterov with learning rate 0.7 and momentum 0.9.
+  correct: 0
+  explanation: >-
+    With one SGD step each worker ends at theta minus alpha times its gradient, so the outer gradient is alpha times
+    the mean gradient and an outer step of size 1 without momentum applies exactly the data-parallel update. Momentum,
+    AdamW or several inner steps all make the result legitimately different.
+
+- id: q2
+  question: >-
+    Two sites joined by a 10 Gbit/s link train a 1B-parameter model. A colleague proposes streaming DiLoCo with
+    8 fragments instead of plain DiLoCo at the same H, both with FP32 outer gradients. What does the change buy?
+  options:
+    - >-
+      Eight times fewer bytes in total over the run, because each sync now carries one eighth of the model.
+    - >-
+      A shorter effective H for every parameter, because a fragment is synchronised every H / 8 steps.
+    - >-
+      Eight times less data per synchronisation for the link to absorb, with the same total bytes over the run.
+    - >-
+      No change in traffic but better quality, because fragments are averaged with separate outer optimizers.
+  correct: 2
+  explanation: >-
+    Each fragment is still synchronised every H steps, so the total traffic is unchanged; what falls by the number of
+    fragments is the burst per synchronisation, which can then be overlapped with compute. Lower total bytes come from
+    quantising the outer gradient or raising H.
+
+- id: q3
+  question: >-
+    A report says DiLoCo with 4 workers "beats data parallelism at equal tokens" on a 100M model. Data parallelism used
+    the same learning rate as each DiLoCo worker, at four times the batch. What should you ask for before using this
+    to justify a cross-site plan?
+  options:
+    - >-
+      A longer run of the same two arms, because the DiLoCo advantage should grow with the number of tokens.
+    - >-
+      A larger H for DiLoCo, because the result only matters at the H the production run would use.
+    - >-
+      The same comparison measured in wall-clock time, because equal tokens hides the communication saving.
+    - >-
+      A data-parallel baseline with its own tuned learning rate, and downstream evaluations after post-training.
+  correct: 3
+  explanation: >-
+    A larger batch usually wants a larger learning rate, and the scaling-law study found that against a tuned baseline
+    4 workers trail data parallelism at small sizes. One independent study also saw competitive pretraining loss but
+    worse post-trained capabilities, so the loss curve alone does not settle it.
+
+- id: q4
+  question: >-
+    INTELLECT-1 reports about 400 times less bandwidth than data parallelism with H = 100 inner steps. Where does the
+    rest of the factor come from?
+  options:
+    - >-
+      From running 14 nodes instead of 2, which divides each node's share of the all-reduce by seven.
+    - >-
+      From sending the outer gradients in int8 instead of FP32, a further factor of four on each synchronisation.
+    - >-
+      From the outer Nesterov momentum, which lets the run skip three out of four synchronisations.
+    - >-
+      From offloading the outer optimizer to the CPU, which removes the gradient all-reduce from the GPUs.
+  correct: 1
+  explanation: >-
+    Synchronising every 100 steps instead of every step gives 100 times fewer messages, and int8 instead of FP32 makes
+    each one four times smaller: 100 times 4 is 400. Offloading changes where the outer step runs, not how much is sent.
