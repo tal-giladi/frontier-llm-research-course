@@ -26,3 +26,24 @@ candidates here (full records); the weekly review evaluates them, archives this 
 - **Potential course lesson:** a short exercise in 05.1 or 15.4: run the from-scratch delta-rule recurrence with an FP32 vs BF16-RTN vs BF16-SR state and measure state drift for slow-decay heads
 - **Confidence:** medium
 - **Recommendation:** monitor; attach as evidence to linear-attention-state-quantization at its next review; strengthen if an independent reproduction or a vLLM/SGLang change of default (FP32 state or stochastic rounding) appears
+
+### C-20261224-01 · Residual Stream Expansion in Practice: mHC, Block AttnRes and Gated Residuals compared in one setup, plus Embedding Skip Connections
+
+- **Class:** B
+- **Date discovered:** 2026-12-24
+- **Date published:** 2026-12-21
+- **Source:** https://arxiv.org/abs/2612.36000
+- **Organization/researchers:** Natalie Abreu, Artidoro Pagnoni, Maryam Fazel-Zarandi, Mike Lewis, Shruti Bhosale, Sujan Gonugondla, Shashank Rajput (affiliations not shown on the abstract page)
+- **Category:** architecture
+- **What changed:** A common-setup comparison of three residual-stream expansion / learned-residual methods (mHC, Block Attention Residuals, Gated Residuals) at 300M-6B, with their memory, memory-traffic and step-time costs, and a near-free alternative ingredient: Embedding Skip Connections (ESC).
+- **Technical summary:** ESC adds the normalized token embedding to every layer's input through one learned scalar per layer, motivated by the original papers' observation that the learned connections lean heavily on the embedding or early-layer outputs. Authors' claims: ESC alone matches the baseline with about 11% fewer training FLOPs; two-stream mHC + ESC matches four-stream mHC at roughly half the step-time overhead and 40% less memory overhead; ESC also composes with Gated Residuals and Attention Residuals. The paper stresses that keeping the overhead of these methods low needs substantial kernel/infrastructure work.
+- **Why it might matter:** It is the kind of evidence the deferred topic is waiting for: a side-by-side ablation that speaks to *which ingredient matters* (here: direct access to the token embedding explains part of the gain), and it reports cost alongside quality, which is how a 06.2-style experiment should be judged. ESC is a few-line change that the 06.2 lab could test against mHC on the toy model.
+- **Evidence of adoption:** none; single paper, days old, no code
+- **Major organizations using it:** none known for ESC; mHC (DeepSeek-V4), Attention Residuals (Kimi, Yandex) and gated multi-stream residuals (Qwen) per the deferred topic file
+- **Open-source implementation:** none
+- **Paper:** https://arxiv.org/abs/2612.36000
+- **Code:** none
+- **Relationship to existing course material:** research/deferred/residual-stream-expansion-hyper-connections.md (its trigger is "a released training implementation or an independent ablation" of which ingredient matters; this is a candidate ablation, without code); lessons/module-06/lesson-02.md (hyper-connections and mHC lab)
+- **Potential course lesson:** a dated extension to 06.2: add an ESC arm to the mHC lab and report quality vs step-time/memory overhead
+- **Confidence:** medium
+- **Recommendation:** attach as evidence to residual-stream-expansion-hyper-connections at its next review (2027-01-24); strengthen if code is released or another group reproduces the ESC result
