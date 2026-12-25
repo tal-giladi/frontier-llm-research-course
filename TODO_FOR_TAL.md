@@ -56,3 +56,9 @@ Listed right after Module 2; the multimodal elective is now Module 22. All labs 
 - 21.4 (~15 GPU-min): `python labs/module-21/lesson-04/bench_kernels.py --device cuda --rows 8192 --vocab 32768 --dtype bf16 --rounds 30 --hw H100-SXM --out runs/l214/result.json`, then the same with `TORCH_LOGS="output_code" --only compiled --rounds 3`.
 - Project (~30 GPU-min): `pip install liger-kernel==0.8.6`; `python labs/module-21/project/run_project.py --measure --device cuda --rows 8192 --vocab 32768 --dtype bf16 --rounds 30 --hw H100-SXM --out runs/m21/result.json`.
 Unverified: the PaLM section number for z-loss (cited by paragraph).
+
+## Module 23 — GLM-5.4 and DeepSeek-V4.1-Flash-1214 (2026-12-25)
+
+- Done: labs for all six lessons and the project (tests pass on CPU); lessons 23.4–23.6 (DeepSeek) with quizzes, in the sidebar after Module 16.
+- Not done: lessons 23.1–23.3 (GLM-5.4), the project page and the module quiz. Writing 23.1 was stopped by an automated safety filter on 2026-12-25; the labs for those lessons exist.
+- Loop toy result (convert.py, 8 seeds): at equal compute, the gated loop scores 0.016 ± 0.005 below simply training the plain model longer; gated vs overwrite ties. A negative result for lesson 23.2.

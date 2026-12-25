@@ -1,0 +1,71 @@
+- id: q1
+  question: >-
+    Your effort-conditioned RL run gives one prompt four samples: rewards 1.0 and 0.0 at effort 100,
+    and 0.9 and 0.7 at effort 25. What advantage does the 0.7 sample get?
+  options:
+    - >-
+      +0.05, because it beats the mean of all four samples, which is 0.65.
+    - >-
+      -0.1, because it is compared only with the other sample at effort 25.
+    - >-
+      +0.7, because rewards at the lowest effort level are not centred at all.
+    - >-
+      -0.3, because it is compared with the best sample of the whole prompt.
+  correct: 1
+  explanation: >-
+    Rewards are centred within each (prompt, effort) subgroup. The effort-25 mean is 0.8, so 0.7 gets
+    -0.1; the two efforts are never compared.
+
+- id: q2
+  question: >-
+    An asynchronous RL system launches a new prompt only when a whole group of eight samples has
+    finished. What happens to the number of samples in flight?
+  options:
+    - >-
+      It stays at its target, because every finished group is replaced at once by a new one.
+    - >-
+      It grows past its target, because groups with short samples are replaced several times.
+    - >-
+      It oscillates around its target, rising after each training step and falling during rollout.
+    - >-
+      It sinks well below its target, because a few slow samples hold each group open.
+  correct: 3
+  explanation: >-
+    Most samples of a group finish long before its slowest one, and none of their slots is refilled
+    until then. Launching per group's worth of finished samples, from any group, keeps the level steady.
+
+- id: q3
+  question: >-
+    A sample began under policy version 6, was interrupted, and finished under version 9. The trainer
+    is at version 9 and allows a lag of 1. What does DeepSeek's scheme do?
+  options:
+    - >-
+      It masks the tokens written by version 6 and trains on the tokens written by version 9.
+    - >-
+      It drops the whole sample, because its oldest version is more than one version old.
+    - >-
+      It regenerates the whole sample under version 9, so that every token is on-policy.
+    - >-
+      It trains on all the tokens, weighting each by its importance ratio against version 9.
+  correct: 0
+  explanation: >-
+    Stale tokens are masked out of the loss; the rest of the sample still trains. Regenerating from
+    scratch would bias the data toward short answers.
+
+- id: q4
+  question: >-
+    A blog post says DeepSeek-V4.1-Flash-1214 owes its Terminal-Bench gain to a new architecture. What
+    do the released files support?
+  options:
+    - >-
+      The claim, since the 1214 config adds a larger candidate pool to the hierarchical indexer.
+    - >-
+      The claim, since 1214 moved the main cache from FP8 to FP4 to reach longer contexts.
+    - >-
+      Not the claim: the config is unchanged, and DeepSeek has not published how 1214 was trained.
+    - >-
+      Not the claim: 1214 is the same checkpoint as 1017 with a different chat template.
+  correct: 2
+  explanation: >-
+    The 1214 config.json is identical to V4.1-Flash's, so the weights changed, not the architecture. The
+    model card gives results but no training recipe.

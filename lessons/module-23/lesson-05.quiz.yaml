@@ -1,0 +1,71 @@
+- id: q1
+  question: >-
+    You reproduce V4.1-Flash's schedule. What learning rate should your run have after 34T of its 45T
+    tokens?
+  options:
+    - >-
+      2.6e-4, because the rate stays at its peak until the context is extended to 1M tokens.
+    - >-
+      About 1.4e-4, halfway along the cosine between 2.6e-4 at 28T and 2.6e-5 at 40T.
+    - >-
+      2.6e-5, because the decay ends when the context extension starts at 34T tokens.
+    - >-
+      About 2.0e-4, since a cosine falls slowly at first and only drops near its end.
+  correct: 1
+  explanation: >-
+    34T is the midpoint of the 28T-40T cosine, where the rate is the mean of 2.6e-4 and 2.6e-5, about
+    1.43e-4. The context extension at 34T does not change the schedule.
+
+- id: q2
+  question: >-
+    A token appears once in a million documents, so its embedding gradient is tiny. How large is its
+    row of the Sinkhorn-balanced update, compared with a frequent token's row?
+  options:
+    - >-
+      Much smaller, because the update is proportional to the momentum of the gradient.
+    - >-
+      Zero, because every row below the masking threshold is dropped from the update.
+    - >-
+      About the same RMS, unless the row's momentum norm is at or below 1e-3.
+    - >-
+      Larger, because column normalisation moves weight from frequent to rare tokens.
+  correct: 2
+  explanation: >-
+    Every live row ends with RMS 1 before the 0.18 scaling. Only rows whose norm is at most 1e-3 are
+    masked, so the token gets a full-size update once its momentum passes that threshold.
+
+- id: q3
+  question: >-
+    In a multimodal MoE with one balancing bias per expert, the total expert load looks even, yet
+    image tokens crowd into a few experts. Why can the shared bias not fix this?
+  options:
+    - >-
+      It reacts to total counts, which text tokens dominate, so image imbalance hardly moves it.
+    - >-
+      It only changes the expert outputs, so it cannot change which experts the tokens select.
+    - >-
+      It is updated once per step, which is too slow for image tokens that arrive in bursts.
+    - >-
+      It is shared across all layers, so a single layer's imbalance cannot be corrected by it.
+  correct: 0
+  explanation: >-
+    Text is about seven eighths of the tokens, so the total load can be balanced while one modality is
+    not. A separate bias per modality balances each one on its own counts.
+
+- id: q4
+  question: >-
+    Why can V4.1's main cache use E2M1 with one E4M3 scale per 16 values, and leave out NVFP4's second
+    global scale?
+  options:
+    - >-
+      The values are quantised before RoPE, which keeps every channel well inside the format's range.
+    - >-
+      A global scale would be stored for every token, which would add about 32 bytes per entry.
+    - >-
+      The cache is never read by matrix multiplications, so the format's range does not matter.
+    - >-
+      After RMSNorm no channel can exceed about 22.6, far below the 2,688 the format can represent.
+  correct: 3
+  explanation: >-
+    A normalised 512-value vector has length at most about the square root of 512, and RoPE keeps that
+    length. The per-16 scales alone cover the range, and quantisation happens after RoPE.

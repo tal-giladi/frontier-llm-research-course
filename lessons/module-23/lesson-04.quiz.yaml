@@ -1,0 +1,71 @@
+- id: q1
+  question: >-
+    An agent sends a prompt of 100,000 new tokens to DeepSeek-V4.1-Flash. How much of the network does a
+    typical token in the middle of that prompt pass through?
+  options:
+    - >-
+      All 40 layers, because the decoder must build its own global cache from every prompt token.
+    - >-
+      Only the 20 encoder layers, because the decoder's global cache is projected from their output.
+    - >-
+      Only the layers in Full mode, because the other layers reuse both the cache and the indices.
+    - >-
+      All 40 layers, but with half of the experts switched off to reach the 8B active figure.
+  correct: 1
+  explanation: >-
+    The decoder's global keys and values come from the encoder's final hidden state. The decoder itself
+    runs only over the last 128 prompt tokens, to fill its sliding windows.
+
+- id: q2
+  question: >-
+    You change the encoder's compression ratio from 2 to 4 and leave everything else alone. What is the
+    new global cache size per token?
+  options:
+    - >-
+      445 bytes, because the compression ratio divides the whole global cache.
+    - >-
+      801 bytes, because only one of the three encoder caches is affected.
+    - >-
+      890 bytes, because each entry still holds the same number of values.
+    - >-
+      623 bytes, because the encoder caches halve and the decoder cache stays.
+  correct: 3
+  explanation: >-
+    An entry is 356 bytes. The encoder caches go from 3 x 356/2 = 534 to 3 x 356/4 = 267 bytes, and the
+    decoder cache keeps 356, so the total is 623.
+
+- id: q3
+  question: >-
+    A request returns after an hour. Its global cache is still stored but its sliding windows are gone,
+    so the server replays the last 128 tokens. Which statement is right?
+  options:
+    - >-
+      The first layer's window is exact, and deeper layers hold an approximation that training simulated.
+    - >-
+      All windows are exact, since 128 tokens is the full width of every sliding window in the model.
+    - >-
+      All windows are approximate, and the stored global cache is overwritten with approximate values too.
+    - >-
+      The deepest layer's window is exact, and the earlier layers hold an approximation of their state.
+  correct: 0
+  explanation: >-
+    Each window layer looks 128 tokens further back, so only the first is fully determined by the last
+    128 tokens. The replay does not rewrite the stored global cache.
+
+- id: q4
+  question: >-
+    A colleague wants layers 24, 28, 32 and 36 to choose from candidates picked by layer 20, in a model
+    that was trained with full scans. What is the main risk?
+  options:
+    - >-
+      The global cache grows, because the candidate list must be stored for every token.
+    - >-
+      Layer 20 becomes slower, because it now has to run the attention of all four later layers.
+    - >-
+      The later layers may want entries that layer 20 scored low, and those are no longer reachable.
+    - >-
+      The four layers will all select the same 512 entries, so they turn into Reuse layers.
+  correct: 2
+  explanation: >-
+    An entry outside the candidate pool cannot be selected at all. DeepSeek applied the restriction in
+    post-training as well as in serving, so that the layers adapt to it.
