@@ -1,12 +1,13 @@
 ---
 id: "23.3"
 module: 23
-minutes: 40
+minutes: 60
 practice_minutes: 50
 prerequisites: ["23.2", "13.2", "14.1", "14.3", "16.3", "16.4"]
 objectives:
   - Lay out the GLM-5 post-training pipeline and the changes GLM-5.2 made, and say what is published for GLM-5.4 itself.
   - Implement the reasoning-RL loss with the training–inference mismatch filter, the double-sided agentic weight, group cleaning and the distillation advantage.
+  - Plan a production post-training run: framework, placement, environments, defaults for every unpublished constant, monitoring and release checks.
   - Measure why a non-deterministic top-k breaks RL on a sparse-attention model, and how much of a batch each correction rule keeps.
 volatility: implementation
 sources:
@@ -18,12 +19,16 @@ sources:
     url: https://huggingface.co/zai-org/GLM-5.3
   - title: "GLM-5.4 model card and announcement"
     url: https://docs.z.ai/guides/llm/GLM-5.4
+  - title: "GLM-4.5 technical report (sections 3.1-3.5)"
+    url: https://arxiv.org/abs/2508.06471
+  - title: "slime RL framework"
+    url: https://github.com/THUDM/slime
 last_verified: "2026-12-25"
 ---
 
 # 23.3 · GLM-5.4: post-training
 
-Z.ai has not published GLM-5.4's own post-training recipe. What it has published is the recipe of GLM-5 in full, with equations and constants, and the changes GLM-5.2 made to it. GLM-5.3 kept the same base and credited all of its gains to post-training. This lesson teaches the published recipe, the stability rules that make RL work on a sparse-attention model, and how to state clearly where the public record ends.
+Z.ai has not published GLM-5.4's own post-training recipe. What it has published is the recipe of GLM-5 in full, with equations and constants, and the changes GLM-5.2 made to it. GLM-5.3 kept the same base and credited all of its gains to post-training. This lesson teaches the published recipe, the stability rules that make RL work on a sparse-attention model, and how to run all of it on a production cluster, with a defensible default wherever the public record ends.
 
 ## Why this matters at a frontier lab
 
@@ -97,6 +102,45 @@ where sg stops the gradient. A token the teacher likes more than the student get
 ### GLM-5.3 and GLM-5.4
 
 GLM-5.3 uses the same base as GLM-5.2; its model card says every gain came from post-training, but describes no recipe. For GLM-5.4, the only published post-training detail is the one used in its loop ablation: a 200K long-context SFT, evaluated in thinking mode. The recommended inference settings are temperature 1.0, top-p 0.95, reasoning effort "max", and thinking kept across turns (`clear_thinking: false`). Z.ai lists "marathon thinking", overly long reasoning, as its main limitation.
+
+### Running it in production
+
+Labels as in lesson [23.2](lesson-02.md): **[5]** GLM-5 report, **[4.5]** GLM-4.5 report, **[5.2]** GLM-5.2 blog, **[5.4]** GLM-5.4 card and template, **[C]** the course's default where nothing is published.
+
+**The framework.** Z.ai's RL framework is **slime** (github.com/THUDM/slime, Apache-2.0; v0.4.0 is the latest release, checked 2026-12-25). It joins Megatron-LM for training with SGLang for rollouts, uses Ray for placement, and supports synchronous and fully asynchronous training and recovery of the trainer without restarting the rollout servers. Start from its quick-start container and experiment guide.
+
+**Placement.** Reasoning and general RL run **colocated and synchronous**: the same GPUs alternate between generating and training. Agentic RL runs **disaggregated and asynchronous** on separate GPU pools [4.5]. Rollouts generate in FP8 with block-wise quantisation applied to the new weights before each dispatch, while training stays in BF16 [4.5]. GLM-5 adds MTP speculative decoding in rollouts, prefill–decode disaggregation and heartbeat-based fault tolerance, and gives EP64 × DP64 over 8 nodes as an example inference layout [5].
+
+**Stage by stage:**
+
+1. **SFT** [5]: up to 202,752 tokens per sample; three categories (general chat, reasoning, coding and agents); all three thinking modes; faulty steps inside otherwise useful trajectories kept in the context but masked from the loss. GLM-5.4's own recipe mentions a 200K long-context SFT [5.4]. Lessons from GLM-4.5 [4.5]: "millions of samples", rejection sampling, dropping the shortest half of responses by length (+2–4 points on math and science), four sampled responses per prompt (+1–2 points). Not published: data sizes, epochs, learning rate. [C] Cosine from 1e-5 to 1e-6 over 2 epochs, packed with document masks, loss on assistant tokens only, data rendered with the released chat template.
+2. **Reasoning RL** [5]: the constants above, fully on-policy, binary rewards from domain judges, prompts filtered by difficulty. GLM-4.5 adds a two-stage difficulty curriculum and raising the sampling temperature once reward plateaus, to the highest value that keeps validation within 1% [4.5]. Not published: learning rate and steps. [C] Constant 1e-6, rollouts at the longest context you will serve rather than growing it in stages (GLM-4.5 reports an irreversible drop from training at shorter lengths first).
+3. **Agentic RL** [5]:
+   - *Environments:* over 10,000 verifiable software-engineering environments in 9 languages, built automatically and graded by tests that must turn from failing to passing plus tests that must keep passing; thousands of terminal tasks in the Harbor format, with Docker builds that succeed more than 90% of the time; search tasks over a knowledge graph of 2M+ web pages, dropping questions a tool-free model answers in 1 of 8 tries.
+   - *Rollout routing:* each rollout ID is consistently hashed to one data-parallel inference rank, so its growing prefix stays in that rank's cache.
+   - *Context management:* keeping only the 5 most recent tool results raised BrowseComp from 55.3% to 62.0%; additionally discarding everything once the context passes 32K reached 75.9%.
+   - *Failures:* a malformed tool call ends the trajectory with reward 0 [4.5].
+   - Not published: $K$, $\tau$, $\varepsilon_l$, $\varepsilon_h$, learning rate, group size.
+4. **General RL** [5]: rule-based rewards, outcome reward models and generative reward models together, with expert human answers as style anchors.
+5. **Cross-stage distillation** [5]: equation 2, teachers' log-probabilities taken from the inference engine.
+
+**What GLM-5.2 changed, as you would deploy it** [5.2]: replace GRPO with PPO and a critic that scores every token, so sub-traces after a context compaction become separate trainable trajectories; a token-level loss; one parallel on-policy distillation run that merges more than ten expert models (about two days); the online guard in every agent environment, in training and in evaluation.
+
+**Defaults for the missing values.** These are starting points for a first run, to be tuned with the stability logs below:
+
+| Value | Published | Course default and reason |
+|---|---|---|
+| Agentic band $\varepsilon_l$, $\varepsilon_h$ | no | 0.2, 0.28, the reasoning stage's values; the band then keeps about 80% of tokens at moderate drift (toy B) |
+| Staleness limit $\tau$ | no | 4 policy versions; lower it if the share of masked tokens exceeds 20% |
+| Weight push interval $K$ | no | every 4 updates; at 1,000+ concurrent rollouts a faster push mostly costs transfer time |
+| Learning rates (RL stages) | no | 1e-6 constant; halve on any entropy collapse |
+| Agentic group size | no | 8 rollouts per task, the most expensive axis |
+| Critic (GLM-5.2) | no detail | initialise from the SFT checkpoint with a scalar head; GAE with γ = 1, λ = 0.95 |
+| Guard judge | no detail | a separate frozen model; log every flag and every confirmation |
+
+**What to monitor, at every step:** reward and its spread per group; policy entropy; response length per domain; the share of tokens popped (reasoning) or masked by the band (agentic), which should stay small and steady; the share of samples dropped as stale and of groups dropped after environment crashes; top-k agreement between trainer and rollouts on a fixed probe batch, which must be 100%; guard flags, confirmations and judge disagreement; and held-out evaluations that the training reward never sees. A rising pop rate with identical weights means a numerics change in the rollout engine, not a learning problem.
+
+**Before release:** run the evaluation suite of lesson [18.3](../module-18/lesson-03.md) with the guard active, check output length at each effort level (Low, High, Max) against the "marathon thinking" limitation, and quantise for serving. The release is FP8 E4M3 with dynamic activation scales, with embeddings, head, norms, routers and indexer projections left unquantised [5.4]; GLM-5 used INT4 quantisation-aware training during SFT for its INT4 variant, with a kernel that makes training and inference bitwise identical [5].
 
 ## Worked example
 
@@ -196,6 +240,8 @@ A sample is stale when the current version minus the **oldest** version that wro
 - Z.ai, *GLM-5.2* blog, 2026. https://huggingface.co/blog/zai-org/glm-52-blog
 - Z.ai, *GLM-5.3* model card (checked 2026-12-25). https://huggingface.co/zai-org/GLM-5.3
 - Z.ai, *GLM-5.4* announcement, developer docs (checked 2026-12-25). https://docs.z.ai/guides/llm/GLM-5.4
+- GLM-4.5 Team, *GLM-4.5*, 2025, sections 3.1–3.5. https://arxiv.org/abs/2508.06471
+- THUDM, *slime* (v0.4.0, checked 2026-12-25). https://github.com/THUDM/slime
 
 ## Next
 

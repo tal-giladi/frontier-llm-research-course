@@ -1,13 +1,14 @@
 ---
 id: "23.1"
 module: 23
-minutes: 40
+minutes: 65
 practice_minutes: 60
 prerequisites: ["03.1", "05.2", "06.1"]
 objectives:
   - Trace a token through GLM-5.4's 26 prelude layers, 28 core layers run twice, and 24 coda layers.
   - Derive the 744B stored, about 40B active and 55.5B applied parameter figures, and the cache size, from the released config.
   - Implement the per-pass damp gate and the second pass's two-bank attention, and say which details are documented and which are inferred.
+  - Write the full forward pass, the prompt format, the training memory budget and a production serving plan for the released checkpoint.
 volatility: implementation
 sources:
   - title: "GLM-5.4 model card, config.json and LICENSE"
@@ -22,12 +23,16 @@ sources:
     url: https://arxiv.org/abs/2602.15763
   - title: "GLM-5.2 blog (IndexShare, 1M context)"
     url: https://huggingface.co/blog/zai-org/glm-52-blog
+  - title: "DeepSeek-V3.2 report (lightning indexer, equation 1)"
+    url: https://arxiv.org/abs/2512.02556
+  - title: "GLM-4.5 technical report (tool-call format)"
+    url: https://arxiv.org/abs/2508.06471
 last_verified: "2026-12-25"
 ---
 
 # 23.1 · GLM-5.4: the architecture
 
-GLM-5.4, announced by Z.ai in late November 2026, is the first large open-weight model that runs part of its network twice for every token. It takes the 78-layer GLM-5 base, keeps the first 26 and the last 24 layers as they are, and runs the 28 layers in between two times. This lesson takes the model apart from its `config.json`, rebuilds its parameter and cache ledger, and implements the two pieces the loop adds: a gate for each pass and an attention layer that reads two caches.
+GLM-5.4, announced by Z.ai in late November 2026, is the first large open-weight model that runs part of its network twice for every token. It takes the 78-layer GLM-5 base, keeps the first 26 and the last 24 layers as they are, and runs the 28 layers in between two times. This lesson takes the model apart from its `config.json` down to every equation of its forward pass and its prompt format, rebuilds its parameter and cache ledger, sizes the cluster that trains it, and ends with a production serving plan for the released checkpoint.
 
 ## Why this matters at a frontier lab
 
@@ -88,6 +93,69 @@ In the second pass, the same layer has a different input, so it produces new key
 
 The SGLang cookbook states both sources. Our lab joins them in **one softmax**, like DeepSeek's window and global entries in lesson [23.4](lesson-04.md); the cookbook does not say so explicitly, so this is again the course's reading.
 
+### The forward pass, exactly
+
+This is everything a training or serving implementation has to compute for one text token, at full size. Labels: **[D]** documented (config, report, cookbook), **[P]** standard practice in the DeepSeek-style MLA/MoE family that GLM-5's config fields follow, **[I]** the course's inference.
+
+**Embedding.** $x_0 = E[\text{token}]$, $E \in \mathbb{R}^{154{,}880 \times 6{,}144}$ [D]. The output head is a separate matrix (`tie_word_embeddings: false`) [D].
+
+**Every block** (pre-norm, RMSNorm with $\epsilon = 10^{-5}$) [D for eps; P for placement]:
+
+$$x \leftarrow x + \operatorname{Attn}(\operatorname{RMSNorm}(x)), \qquad x \leftarrow x + \operatorname{FFN}(\operatorname{RMSNorm}(x))$$
+
+**Attention (MLA + DSA)**, for input $u \in \mathbb{R}^{6144}$ at position $t$:
+
+1. Queries: $c^Q = \operatorname{RMSNorm}(W^{DQ} u) \in \mathbb{R}^{2048}$, then $W^{UQ} c^Q \to 64$ heads $\times$ (192 non-rotated + 64 rotated) [D for sizes; P for the norm].
+2. Keys and values: $W^{DKV} u \to$ a latent $c^{KV} \in \mathbb{R}^{512}$ plus a shared rotated key $k^R \in \mathbb{R}^{64}$; $\operatorname{RMSNorm}(c^{KV})$, then $W^{UK}, W^{UV}$ give each head 192 key and 256 value dimensions [D for sizes; P for the norm]. The cache stores only $c^{KV}$ and $k^R$: 576 values.
+3. Rotary embedding on the 64 rotated dimensions, interleaved pairs, base 8,000,000 (`rope_interleave: true`). For images and video the 32 rotation pairs are split 8 / 12 / 12 between time, height and width (`mrope_section`) [D].
+4. Score scale $1/\sqrt{256}$ (the query/key head width, `qk_head_dim` 256) [P].
+5. **Indexer** (owner layers only): $I_{t,s} = \sum_{j=1}^{32} w_{t,j}\,\operatorname{ReLU}(q^I_{t,j}\cdot k^I_s)$, with $q^I$ from $c^Q$ (32 heads × 128), $k^I$ from $u$ through its own norm (`indexer.k_norm`), and $w$ from $u$ (`indexer.weights_proj`) [D for the formula in DeepSeek-V3.2, equation 1, and the tensor names in GLM-5.4's quantisation list; I that GLM uses it unchanged]. The indexer has its own interleaved RoPE (`indexer_rope_interleave`) [D].
+6. Selection: the top 2,048 earlier positions by $I_{t,\cdot}$, with a **deterministic** top-k (lesson [23.3](lesson-03.md)) [D]. Non-owner layers reuse the last owner's selection [D]. With fewer than 2,048 earlier tokens, attention is simply dense.
+7. Output: concatenate 64 × 256 values, project to 6,144.
+
+**FFN.** Layers 0–2: SwiGLU, $W_2(\operatorname{SiLU}(W_g u) \odot W_u u)$ with inner width 12,288 (`hidden_act: silu`) [D]. Layers 3–77: MoE [D]:
+
+$$s_e = \sigma(r_e^\top u) \ (\text{float32}), \quad \mathcal{T} = \operatorname{top8}_e\,(s_e + b_e), \quad y = \text{shared}(u) + 2.5 \sum_{e \in \mathcal{T}} \frac{s_e}{\sum_{e' \in \mathcal{T}} s_{e'}}\,\text{expert}_e(u)$$
+
+The bias $b_e$ (`e_score_correction_bias`) picks experts but never weights them (`topk_method: noaux_tc`); it is moved outside the optimizer, up for under-used experts and down for over-used ones (lesson [23.2](lesson-02.md) gives the speed). `n_group: 1`, `topk_group: 1`: no group-limited routing.
+
+**Loop** (layers 26–53, lesson text above): pass 1 → damp gate 1 → pass 2 with two banks and reused indices → damp gate 2 [D for structure; I for the gate formula].
+
+**Output.** RMSNorm, then the 154,880-way head. **MTP:** one extra layer predicts token $t+2$ from the final hidden state at $t$ and the embedding of token $t+1$, sharing embedding and head [D for one layer; P for the input wiring as in DeepSeek-V3].
+
+### Every field that matters in the released config
+
+| Group | Fields (`text_config`) | Value |
+|---|---|---|
+| Size | `hidden_size`, `num_hidden_layers`, `vocab_size` | 6,144; 78; 154,880 |
+| Loop | `loop_prelude_layers`, `loop_layers`, `loop_coda_layers`, `loop_cycles`, `loop_swa_window` | 26, 28, 24, 2, 128 |
+| Attention | `num_attention_heads`, `num_key_value_heads`, `q_lora_rank`, `kv_lora_rank` | 64, 64, 2,048, 512 |
+| Head widths | `qk_nope_head_dim`, `qk_rope_head_dim`, `qk_head_dim`, `v_head_dim` | 192, 64, 256, 256 |
+| Indexer | `index_n_heads`, `index_head_dim`, `index_topk`, `indexer_types` | 32, 128, 2,048; "full" at 0, 1, 2, 6, 10, …, 74, else "shared" |
+| MLP | `first_k_dense_replace`, `intermediate_size`, `moe_intermediate_size` | 3, 12,288, 2,048 |
+| Experts | `n_routed_experts`, `num_experts_per_tok`, `n_shared_experts` | 256, 8, 1 |
+| Router | `scoring_func`, `topk_method`, `norm_topk_prob`, `routed_scaling_factor`, `moe_router_dtype` | sigmoid, noaux_tc, true, 2.5, float32 |
+| Position | `max_position_embeddings`, `rope_theta`, `mrope_section` | 1,048,576; 8,000,000; [8, 12, 12] |
+| MTP | `num_nextn_predict_layers`, `index_share_for_mtp_iteration` | 1, true |
+| Other | `attention_bias`, `rms_norm_eps`, `tie_word_embeddings` | false, 1e-5, false |
+| Vision | `depth`, `hidden_size`, `num_heads`, `patch_size`, `spatial_merge_size`, `temporal_patch_size`, `out_hidden_size` | 24, 1,024, 16, 14, 2, 2, 6,144 |
+| Weights | `quantization_config` | FP8 E4M3, dynamic activation scales; embeddings, head, norms, routers and indexer projections kept unquantised |
+
+The FP8 checkpoint is `zai-org/GLM-5.4`; `zai-org/GLM-5.4-BF16` holds the same weights in BF16.
+
+### The prompt format
+
+From the released `chat_template.jinja`:
+
+- Every prompt starts with `[gMASK]<sop>`. Turns are marked `<|system|>`, `<|user|>`, `<|assistant|>` and `<|observation|>` (tool results).
+- The system block always carries a line `Reasoning Effort: Low`, `High` or `Max`; the default is Max.
+- Generation starts after `<|assistant|><think>`. Earlier assistant turns are rendered as `<think>…</think>` followed by the answer. With `clear_thinking: false` (the default) earlier reasoning is kept; with `true` it is replaced by an empty `<think></think>`.
+- Tools are declared inside `<tools></tools>` in the system block. A call is written `<tool_call>name<arg_key>k</arg_key><arg_value>v</arg_value>…</tool_call>`, and its result comes back as `<tool_response>…</tool_response>` in an observation turn. Arguments are XML-like rather than JSON so that code needs no escaping (the design reason given in the GLM-4.5 report).
+- Images and videos are placed as `<|begin_of_image|><|image|><|end_of_image|>` and the video equivalents.
+- Generation stops at any of the token IDs 154820, 154827 or 154829 (`generation_config.json`).
+
+A fine-tuning set that does not render exactly this format teaches the model a different one. Render training data with the released template, never by hand.
+
 ## Worked example
 
 ### The gate by hand
@@ -127,7 +195,47 @@ At one byte per value (FP8) that is 47.6 KB per token, or 49.9 GB at 1,048,576 t
 
 Norms, the MTP layer and the vision tower are left out of the ledger. The 35% extra compute applies to every token, in prompts and in generation. It is not the "about 10% more training compute" of the announcement, which refers to a 30B conversion experiment (lesson [23.2](lesson-02.md)).
 
-The vLLM recipe reports what this means on hardware: on 8 × H200 with the FP8 checkpoint, a BF16 cache holds about 335K tokens and an FP8 cache about 568K.
+### Training memory and compute at full size
+
+These are the numbers you plan a cluster with. They are arithmetic on the ledger, not published figures.
+
+| Item | Formula | Size |
+|---|---|---|
+| BF16 weights | 744B × 2 bytes | 1.49 TB |
+| BF16 gradients | 744B × 2 bytes | 1.49 TB |
+| FP32 master weights | 744B × 4 bytes | 2.98 TB |
+| Muon momentum (one FP32 buffer) | 744B × 4 bytes | 2.98 TB |
+| Total model and optimizer state | | about 8.9 TB, before activations |
+| Base run compute | 6 × 40B active × 28.5T tokens | $6.8 \times 10^{24}$ FLOPs |
+| One looped training token | 6 × 55.5B | $3.3 \times 10^{11}$ FLOPs |
+
+Muon keeps one buffer where AdamW keeps two, which saves about 3 TB at this size. Spread over 1,024 GPUs with fully sharded state, the 8.9 TB is under 9 GB per GPU, so at 200K-token sequences activations, not state, decide the layout. At a sustained 400 TFLOP/s per GPU (an assumed 40% of an H100's dense BF16 peak), the base run is about 4.7M GPU-hours: some 48 days on 4,096 GPUs. Z.ai does not publish its cluster.
+
+### Serving it in production
+
+**Hardware.** The FP8 checkpoint is about 760 GB (754B parameters at one byte, plus the parts kept in BF16). It fits one node of 8 × H200 (1,128 GB) or larger, not 8 × H100 80 GB (640 GB). The vLLM recipe serves it with tensor parallelism 8 on 8 × H200, and with data-parallel ranks on MI350X and GB200.
+
+**Cache capacity.** Under tensor parallelism, MLA's single 576-value latent cannot be split by head, so every rank keeps the whole cache. Per H200, about 141 − 95 = 46 GB remain after weights. At BF16 (95.2 KB per token) that is about 480K tokens before activations, CUDA graphs and allocator reserve; vLLM measures about 335K. At FP8 KV it measures about 568K. This replication is why MLA models are often served with data-parallel attention instead of tensor-parallel attention for long contexts.
+
+**The loop's pool.** The second pass's window cache is a separate small pool. SGLang sizes it with `--swa-full-tokens-ratio` (0.1 by default in the cookbook, 0.15 on prefill workers).
+
+**Commands** (from the model card and recipes, checked 2026-12-25):
+
+```bash
+vllm serve zai-org/GLM-5.4 --tensor-parallel-size 8
+```
+
+Add `--kv-cache-dtype fp8` for the larger cache. For SGLang, use the cookbook's launch command for your platform; its context-parallel layouts reach 991K-token prompts with a time to first token of 47–60 s on GB300 / B300 nodes.
+
+**Warm-up.** The first request above 512K tokens triggers a one-time DeepGEMM kernel compilation (SGLang), and a cold vLLM start JIT-compiles DeepGEMM kernels; raise `VLLM_ENGINE_READY_TIMEOUT_S` and send warm-up requests before taking traffic.
+
+**Measured throughput** (vLLM recipe, 8 × H200, TP8, FP8 weights, BF16 KV, 1K in / 1K out, 64 concurrent requests): 1,386 output tokens/s with a median 44.5 ms per output token. Z.ai's API reports up to 200 tokens/s per stream off-peak and 70–80 at peak.
+
+**Sampling.** Temperature 1.0, top-p 0.95, reasoning effort Max, thinking enabled and kept across turns (`clear_thinking: false`). Stream both text and tool calls. Budget for long outputs (up to 128K tokens), and watch for the "marathon thinking" Z.ai names as a limitation: set a maximum length per request and alert on its hit rate.
+
+**Speculative decoding.** The built-in MTP layer drafts tokens and reuses the sparse indices across draft steps; enable it with your engine's MTP / NextN speculative option per the recipe.
+
+**Licence.** The custom GLM-5.4 License is MIT-style (use, modify, fine-tune, redistribute with the notice), except that a model-as-a-service operator with more than USD 1 billion of revenue in 12 months must pass Z.ai's security review before commercial use. Read the `LICENSE` file before deploying.
 
 ## Build it
 
@@ -196,6 +304,9 @@ Build the two score matrices, mask bank 1 to the picked and causal positions and
 - vLLM, *GLM-5.4* recipe (checked 2026-12-25). https://recipes.vllm.ai/zai-org/GLM-5.4
 - GLM-5 Team, *GLM-5*, 2026, section 2.1. https://arxiv.org/abs/2602.15763
 - Z.ai, *GLM-5.2* blog, 2026. https://huggingface.co/blog/zai-org/glm-52-blog
+- DeepSeek-AI, *DeepSeek-V3.2*, 2025, section 2.1. https://arxiv.org/abs/2512.02556
+- GLM-4.5 Team, *GLM-4.5*, 2025, section 3.1. https://arxiv.org/abs/2508.06471
+- Z.ai, `chat_template.jinja` and `generation_config.json` of GLM-5.4 (checked 2026-12-25). https://huggingface.co/zai-org/GLM-5.4
 
 ## Next
 

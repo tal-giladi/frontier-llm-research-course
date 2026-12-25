@@ -70,3 +70,21 @@
   explanation: >-
     The weight vectors are large enough to push the gate close to 0 or 1 for aligned inputs. Only the
     distribution of real hidden states decides which values occur.
+
+- id: q5
+  question: >-
+    You serve the FP8 GLM-5.4 checkpoint with tensor parallelism 8 on 8 x H200 and need more cache for
+    long agent sessions. Why does adding GPUs to the tensor-parallel group help less than you expect?
+  options:
+    - >-
+      The FP8 weights cannot be split beyond 8 ranks, so a ninth GPU would sit idle.
+    - >-
+      The MLA latent is one vector per token, so every tensor-parallel rank keeps a full copy of the cache.
+    - >-
+      The loop's window pool grows with the number of ranks and uses up the freed memory.
+    - >-
+      The indexer must scan the cache on every rank, so its compute grows with the rank count.
+  correct: 1
+  explanation: >-
+    MLA's 576-value latent has no head dimension to shard, so tensor parallelism replicates it. More
+    ranks free weight memory per GPU but leave each cache copy whole; data-parallel attention avoids this.

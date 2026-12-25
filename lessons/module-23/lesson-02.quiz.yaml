@@ -70,3 +70,21 @@
   explanation: >-
     "Clear gains" can mean gains over the starting checkpoint or over a baseline trained for the same
     compute. Only the second isolates the loop, and the announcement does not say which was used.
+
+- id: q5
+  question: >-
+    You are planning a GLM-5-style base run. Which of these settings would you take as published, and
+    which must you choose yourself?
+  options:
+    - >-
+      Published: Muon with Muon Split and the 16M-to-64M batch warm-up. Yours: data mixture ratios and parallel layout.
+    - >-
+      Published: data mixture ratios and parallel layout. Yours: the optimizer and the learning-rate schedule.
+    - >-
+      Published: the tokenizer's construction and training precision. Yours: the mid-training context stages.
+    - >-
+      Published: the loop conversion's token count. Yours: the sparse-attention warm-up length and learning rate.
+  correct: 0
+  explanation: >-
+    Muon Split comes from the GLM-5 report and the batch warm-up from GLM-4.5, whose settings GLM-5 says
+    it keeps. Mixture ratios, parallel sizes, precision and the loop's token count are not published.

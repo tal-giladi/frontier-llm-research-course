@@ -70,3 +70,21 @@
   explanation: >-
     GLM-5.2 blocks the action and returns placeholder information, because ending rollouts abruptly
     destabilised training. The rule filter keeps judge calls rare.
+
+- id: q5
+  question: >-
+    In a production RL run, the share of tokens popped by the mismatch filter jumps from 0.5% to 8% right
+    after the inference engine is upgraded, while reward and entropy look normal. What is the likely cause?
+  options:
+    - >-
+      The policy is learning faster, so it moves further from the old policy in each update.
+    - >-
+      The new engine computes different probabilities, for example through a new kernel or top-k.
+    - >-
+      The reward model has started to be hacked, which shows up first in the pop rate.
+    - >-
+      The staleness limit is too loose, so the batches now contain older samples.
+  correct: 1
+  explanation: >-
+    The pop ratio compares trainer and sampler for the same weights, so it measures numerics only.
+    Learning speed, rewards and staleness act on other ratios and other counters.
