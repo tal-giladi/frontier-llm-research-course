@@ -59,6 +59,7 @@ PROJECTED (pending pilot) and the free variants are written after the pilot, per
 - [ ] Course-provided artefacts on Hugging Face (needs Tal's account)
 - [x] Final QA (2026-10-08): dry-run import 85 lessons 0 problems; 0 broken links; 105 quiz files clean; all lab solutions and labs/common tests pass (CPU)
 - [x] Module 21 — Can you read and change a Triton kernel? (added 2026-12-05 at Tal's request; listed after Module 2; 4 required lessons; sub-agent, integrated)
+- [x] Module 23 — Two frontier models, start to end (GLM-5.4 and DeepSeek-V4.1-Flash-1214; 6 lessons, project, module quiz; added 2026-12-25; dry-run 100 lessons, 0 problems)
 - [ ] (after first release) Module 22 — multimodal elective (was Module 21)
 
 ## Who is working on what

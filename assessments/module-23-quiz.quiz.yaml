@@ -1,0 +1,181 @@
+- id: q1
+  question: >-
+    Your agent workload sends long prompts and generates short answers. Per prompt token, roughly how
+    many parameters does each model apply: GLM-5.4 and DeepSeek-V4.1-Flash-1214?
+  options:
+    - >-
+      About 40B and 16B, because both models apply their full active network to every token.
+    - >-
+      About 744B and 552B, because a prompt is processed by every stored parameter once.
+    - >-
+      About 55B and 8B, because GLM loops on every token and DeepSeek's prompt uses only its encoder.
+    - >-
+      About 41B and 8B, because GLM's loop is skipped for prompt tokens and only used in generation.
+  correct: 2
+  explanation: >-
+    GLM-5.4's loop runs for prompt and generated tokens alike, giving about 55.5B applied. DeepSeek's
+    decoder cache comes from the encoder output, so most prompt tokens use only 20 layers (8B).
+
+- id: q2
+  question: >-
+    You must hold 500K tokens of context per request in 80 GB of cache memory. GLM-5.4 needs 47,616
+    values per token, DeepSeek 890 bytes in FP4. What is the honest comparison?
+  options:
+    - >-
+      GLM at FP8 needs about 24 GB per request and DeepSeek about 0.45 GB, but the two use different precisions.
+    - >-
+      GLM needs about 0.45 GB and DeepSeek about 24 GB, because DeepSeek's encoder doubles the cache.
+    - >-
+      Both need about the same memory, because both models use a compressed latent cache of 512 values.
+    - >-
+      GLM cannot hold 500K tokens at all, because its context window is limited to 200K tokens.
+  correct: 0
+  explanation: >-
+    47,616 bytes x 500K is about 24 GB at FP8; 890 bytes x 500K is about 0.45 GB. Comparing them is
+    fair only after stating that one is counted at 8 bits per value and the other at about 4.5.
+
+- id: q3
+  question: >-
+    A lab announces that converting its model to a looped one gave "clear gains for about 10% more
+    training compute". What experiment would you ask for before adopting the method?
+  options:
+    - >-
+      The same conversion on a larger model, since a result at one scale only holds at larger scales.
+    - >-
+      A run with the gates removed, since gates always explain the gain of a looped model.
+    - >-
+      A comparison with the starting checkpoint, since any loss of quality would show up there first.
+    - >-
+      The same checkpoint trained unlooped for equal compute, paired over seeds, with intervals.
+  correct: 3
+  explanation: >-
+    Extra training improves any checkpoint, so only an equal-compute unlooped arm isolates the loop.
+    In the course's toy, that arm beat the gated loop by 0.016 +/- 0.005.
+
+- id: q4
+  question: >-
+    You convert a model to looped form. Right after conversion, before training, the gated version keeps
+    the checkpoint's accuracy and the overwrite version loses three points. After equal training they
+    tie. What do you conclude about the gate?
+  options:
+    - >-
+      It is essential, because the overwrite version will never recover the lost accuracy.
+    - >-
+      It protects the model at the moment of conversion, but training removed the difference here.
+    - >-
+      It harms the model, because it slows down how fast the second pass can learn.
+    - >-
+      It makes no difference at any point, so the gate parameters can be dropped from the design.
+  correct: 1
+  explanation: >-
+    Starting at beta = 0.5 writes only half of the new pass's change, so the converted model behaves
+    like the original. In this toy, training closed the gap; at larger scale a safer start may still matter.
+
+- id: q5
+  question: >-
+    In GLM-5's reasoning RL, the clip ratio and the pop ratio use different pairs of policies. Which
+    pairing is right?
+  options:
+    - >-
+      Clip: current sampler against old sampler. Pop: current trainer against current sampler.
+    - >-
+      Clip: current trainer against old trainer. Pop: old trainer against old sampler.
+    - >-
+      Clip: current trainer against old sampler. Pop: current trainer against old trainer.
+    - >-
+      Clip: old trainer against old sampler. Pop: current trainer against old trainer.
+  correct: 1
+  explanation: >-
+    The clip ratio limits how far an update moves the trainer. The pop ratio measures the numerical
+    gap between trainer and sampler for the same weights and drops tokens where it exceeds beta.
+
+- id: q6
+  question: >-
+    Two teams run asynchronous agent RL. GLM-5 drops a sample whose oldest policy version is too old;
+    DeepSeek-V4.1 masks only the tokens written by too old a policy. A rollout was written by versions
+    3, 9 and 10, the current version is 10 and the limit is 4. What does each do?
+  options:
+    - >-
+      Both keep the whole rollout, because its newest segment was written by the current policy.
+    - >-
+      Both drop the whole rollout, because one of its segments is older than the limit.
+    - >-
+      GLM masks the version-3 tokens; DeepSeek drops the whole rollout.
+    - >-
+      GLM drops the whole rollout; DeepSeek trains on it with the version-3 tokens masked.
+  correct: 3
+  explanation: >-
+    GLM-5 checks current minus oldest version (10 - 3 = 7 > 4) and discards the sample. DeepSeek masks
+    only the stale tokens and keeps the rest.
+
+- id: q7
+  question: >-
+    Your RL run on a model with a learned sparse-attention indexer degrades within a few steps even
+    though trainer and sampler load identical weights. Which change follows GLM-5's published fix?
+  options:
+    - >-
+      Use a deterministic top-k and freeze the indexer during RL.
+    - >-
+      Store the sampler's top-2,048 indices for every token and replay them in the trainer.
+    - >-
+      Add a KL penalty toward the SFT model to slow down the indexer's drift.
+    - >-
+      Switch the indexer to dense attention for RL and back to sparse attention for serving.
+  correct: 0
+  explanation: >-
+    Non-deterministic tie-breaking selects different positions with the same weights. GLM-5 found replay
+    impractical at k = 2,048, used torch.topk, and froze the indexer by default.
+
+- id: q8
+  question: >-
+    A request returns to DeepSeek-V4.1-Flash after its sliding windows were evicted, and the server
+    replays the last 128 tokens. Which part of the state is exact afterwards?
+  options:
+    - >-
+      Every window, since 128 tokens is the full width of each sliding window in the model.
+    - >-
+      Only the deepest layer's window, since it was rebuilt from the most processed hidden states.
+    - >-
+      The stored global cache and the first window layer; deeper windows are approximations.
+    - >-
+      Nothing, because the replay rewrites the global cache with approximate values as well.
+  correct: 2
+  explanation: >-
+    The global cache was stored and is not touched. The first window layer depends only on the last
+    128 tokens; each deeper layer would need 128 more tokens of history to be exact.
+
+- id: q9
+  question: >-
+    DeepSeek-V4.1 updates its 197B Engram tables with a Sinkhorn-balanced step instead of Adam. What is
+    the main reason given?
+  options:
+    - >-
+      It converges in fewer steps than Adam on every table, which the report shows in an ablation.
+    - >-
+      It changes the signs of rare tokens' updates, which stops them from overfitting.
+    - >-
+      It removes the need for any optimizer state, so the tables can be trained on CPUs.
+    - >-
+      It needs one momentum buffer instead of Adam's two, while still giving rare rows full-size updates.
+  correct: 3
+  explanation: >-
+    Adam would add two 197B-parameter state copies. Row and column normalisation gives each row an
+    update of the same size without per-parameter second moments. The report has no ablation table.
+
+- id: q10
+  question: >-
+    You write a dossier entry for GLM-5.4's post-training. Which statement can you label PUBLICLY
+    DOCUMENTED?
+  options:
+    - >-
+      GLM-5.4 was post-trained with critic-based PPO and the online reward-hacking guard.
+    - >-
+      GLM-5's recipe uses GRPO with beta = 2 and no KL; GLM-5.4's own recipe is not published.
+    - >-
+      GLM-5.4 used the same 32-sample groups as GLM-5, because its config is unchanged.
+    - >-
+      GLM-5.4's gains came entirely from post-training, as with GLM-5.3.
+  correct: 1
+  explanation: >-
+    GLM-5's constants are in its report, and GLM-5.2's changes in its blog. Carrying them over to
+    GLM-5.4 is inference; GLM-5.4's gains are attributed to the loop, not to post-training alone.

@@ -1,0 +1,72 @@
+- id: q1
+  question: >-
+    In a reasoning-RL step, a token has trainer probability 0.30 under the old weights and sampler
+    probability 0.10 under the same old weights. Its current trainer probability is also 0.30. What does
+    GLM-5's equation 1 do with it?
+  options:
+    - >-
+      Trains on it with ratio 1.0, because the current and old trainer probabilities are equal.
+    - >-
+      Clips it to 1.28, because the trainer and the sampler disagree by more than the clip range.
+    - >-
+      Drops it, because the old trainer and the old sampler disagree by a factor of 3, above beta = 2.
+    - >-
+      Reweights it by 3, to correct for the sampler having under-sampled the token.
+  correct: 2
+  explanation: >-
+    The pop ratio compares old trainer with old sampler: 0.30 / 0.10 = 3, outside [1/2, 2], so the token
+    contributes nothing. The PPO ratio, trainer against trainer, never enters for it.
+
+- id: q2
+  question: >-
+    Your RL run on a sparse-attention model collapses after a few steps, with entropy falling sharply.
+    The trainer and the inference engine load identical weights. What do you check first?
+  options:
+    - >-
+      Whether the top-k kernel is deterministic, since tie-breaking can select different positions.
+    - >-
+      Whether the KL coefficient is large enough, since GLM-5 relies on KL to stay stable.
+    - >-
+      Whether the group size is at least 64, since small groups cause entropy collapse.
+    - >-
+      Whether the indexer is being trained, since it must adapt quickly during RL.
+  correct: 0
+  explanation: >-
+    Non-deterministic top-k lets trainer and sampler attend to different positions with the same weights,
+    which GLM-5 reports as the cause of rapid degradation. GLM-5 uses no KL term and freezes the indexer.
+
+- id: q3
+  question: >-
+    In agentic RL, a group of 4 rollouts loses one sample to a crashed environment and one to staleness.
+    What does GLM-5's cleaning rule do?
+  options:
+    - >-
+      Keeps the 2 valid samples and trains on a group of size 2.
+    - >-
+      Drops the whole group, because 2 of 4 valid samples is not more than half.
+    - >-
+      Repeats the 2 valid samples to refill the group to 4 and trains on it.
+    - >-
+      Counts the crashed sample as a failure with reward 0 and drops only the stale one.
+  correct: 1
+  explanation: >-
+    A group is refilled by repeating valid samples only if more than half survive. With exactly half, it
+    is dropped.
+
+- id: q4
+  question: >-
+    You add GLM-5.2's online reward-hacking guard to your agent RL. The rule filter flags a call and the
+    judge confirms it is a hack. What should happen next?
+  options:
+    - >-
+      End the rollout and assign reward 0, so the policy learns quickly that hacking fails.
+    - >-
+      Run the call anyway but subtract a penalty from the final reward of the rollout.
+    - >-
+      Send every later call of that rollout to the judge, skipping the rule filter.
+    - >-
+      Block the call, return a dummy result as its output, and let the rollout continue.
+  correct: 3
+  explanation: >-
+    GLM-5.2 blocks the action and returns placeholder information, because ending rollouts abruptly
+    destabilised training. The rule filter keeps judge calls rare.

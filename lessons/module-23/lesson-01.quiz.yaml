@@ -1,0 +1,72 @@
+- id: q1
+  question: >-
+    A colleague budgets GPU time for GLM-5.4 using "40B active parameters per token, like GLM-5". By how
+    much does that underestimate the compute of a generated token?
+  options:
+    - >-
+      Not at all, because the looped layers share their weights and shared weights are free to reuse.
+    - >-
+      By about 10%, because that is the extra compute Z.ai reports for adding the loop.
+    - >-
+      By about 35%, because 28 of the 78 layers are applied a second time to every token.
+    - >-
+      By a factor of two, because the whole network is run twice for every token.
+  correct: 2
+  explanation: >-
+    Shared weights save memory, not compute. The 28 core layers run twice, which takes the applied
+    parameters from about 41B to 55.5B. The 10% figure is total training compute in a 30B experiment.
+
+- id: q2
+  question: >-
+    You serve GLM-5.4 at 1M tokens of context and want to know how much the loop adds to the cache.
+    Which estimate is right?
+  options:
+    - >-
+      About 2 MB in total, because the second pass keeps only a 128-token window per core layer.
+    - >-
+      About 17 GB, because each of the 28 core layers needs a second full cache for its second pass.
+    - >-
+      About 50 GB, because the loop doubles the cache of every layer in the network.
+    - >-
+      Nothing at all, because the second pass reads only the first pass's cache entries.
+  correct: 0
+  explanation: >-
+    The second pass writes new keys and values, but keeps only the last 128 of them: 28 x 128 x 576
+    bytes at FP8, about 2 MB. It also reads the first-pass cache at the reused top-k positions.
+
+- id: q3
+  question: >-
+    A second-pass query has scores 1.0 and 0.0 for two picked first-pass entries and 0.0 for its single
+    window entry. A colleague's kernel takes one softmax per bank and averages the two outputs. What goes
+    wrong?
+  options:
+    - >-
+      Nothing, because averaging two softmaxes gives the same weights as one softmax over all entries.
+    - >-
+      The window entry gets weight 0.5 just for being alone in its bank, instead of about 0.21.
+    - >-
+      The first-pass entries are ignored entirely, because the window bank always dominates the average.
+    - >-
+      The kernel becomes non-causal, because the window bank then includes future tokens.
+  correct: 1
+  explanation: >-
+    One softmax gives 0.576, 0.212 and 0.212. Separate softmaxes give 0.731 and 0.269 in bank 1 and 1.0
+    in bank 2, so averaging gives the lone window entry half of the weight.
+
+- id: q4
+  question: >-
+    The released gate biases are -0.033 and -0.015, so the gates sit near 0.5 when the input direction is
+    ignored. What does this tell you about the claim that pass 1 writes with small gates?
+  options:
+    - >-
+      It disproves the claim, because a gate near 0.5 can never become small for any input.
+    - >-
+      It proves the claim, because pass 1's bias is the more negative of the two biases.
+    - >-
+      Nothing either way, because the biases are not used once the model has been fine-tuned.
+    - >-
+      Little: the gate depends on the hidden-state direction, so it must be measured on real text.
+  correct: 3
+  explanation: >-
+    The weight vectors are large enough to push the gate close to 0 or 1 for aligned inputs. Only the
+    distribution of real hidden states decides which values occur.

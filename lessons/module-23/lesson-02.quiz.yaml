@@ -1,0 +1,72 @@
+- id: q1
+  question: >-
+    You convert a 78-layer model into one that loops 28 layers twice, and train it for 1,000 steps. How
+    many steps should the unlooped control get?
+  options:
+    - >-
+      1,000 steps, because both arms start from the same checkpoint and see the same data.
+    - >-
+      2,000 steps, because the looped model runs its network twice for every token.
+    - >-
+      1,359 steps, because a looped step applies 106 layers and a plain step applies 78.
+    - >-
+      None, because the looped model should be compared with the checkpoint it started from.
+  correct: 2
+  explanation: >-
+    Equal compute means equal layer applications: 1,000 x 106 / 78 = 1,359. Comparing with the start
+    checkpoint mixes the effect of the loop with the effect of extra training.
+
+- id: q2
+  question: >-
+    Your 8-seed loop experiment reports "gated minus plain: -0.016 +/- 0.005". A teammate wants to
+    present the loop as an improvement because the looped model beat its own starting checkpoint. What
+    do you say?
+  options:
+    - >-
+      Agree, because beating the starting checkpoint shows that the conversion worked as intended.
+    - >-
+      At equal compute the loop lost; its gain over the checkpoint came from the extra training.
+    - >-
+      The interval crosses zero, so the result is noise and either reading is equally valid.
+    - >-
+      Rerun with overwrite instead of gates, since that arm is the one that should be presented.
+  correct: 1
+  explanation: >-
+    The paired interval lies entirely below zero, so the plain model trained for the same compute did
+    better. Any extra training improves on the start; the plain arm isolates the loop.
+
+- id: q3
+  question: >-
+    During the sparse-attention warm-up, GLM-5 trains the indexer to imitate dense attention. Which
+    parameters move in each of the three stages of the lab's `trainable` rule?
+  options:
+    - >-
+      Warm-up: everything; joint: only the indexer; RL: only the indexer.
+    - >-
+      Warm-up: only the indexer; joint: everything except the indexer; RL: everything.
+    - >-
+      Warm-up: everything except the indexer; joint: everything; RL: only the indexer.
+    - >-
+      Warm-up: only the indexer; joint: everything; RL: everything except the indexer.
+  correct: 3
+  explanation: >-
+    The warm-up teaches the indexer where dense attention looks, the joint stage adapts the whole model
+    to sparse attention, and RL freezes the indexer by default for stability.
+
+- id: q4
+  question: >-
+    Z.ai reports that a looped 30B model gained clearly with "about 10% more total training compute".
+    What is the most important fact missing before you could reuse that result?
+  options:
+    - >-
+      What the unlooped baseline was trained on, and whether it got the same extra compute.
+    - >-
+      The exact gate formula, because the result cannot hold without the published gate.
+    - >-
+      The 750B model's benchmark table, because 30B results never transfer to larger models.
+    - >-
+      The model's licence, because results from restricted models cannot be cited.
+  correct: 0
+  explanation: >-
+    "Clear gains" can mean gains over the starting checkpoint or over a baseline trained for the same
+    compute. Only the second isolates the loop, and the announcement does not say which was used.

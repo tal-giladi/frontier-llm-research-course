@@ -30,8 +30,9 @@ print(f"80 GB of cache holds {a/1e6:.1f}M GLM tokens or {b/1e6:.1f}M DeepSeek to
 
 print("published figure vs your ledger (tolerance 3%)")
 for name, pub, got in (
-    ("GLM-5.4 total, B", 744, g["stored"] / 1e9), ("GLM-5.4 active, B", 42, g["active"] / 1e9),
-    ("GLM-5.4 compute-equivalent, B", 56, g["applied"] / 1e9), ("GLM-5.4 extra training compute", 1.10, None),
+    ("GLM-5.4 stored, B (cookbook)", 744, g["stored"] / 1e9),
+    ("GLM-5 active w/o embeddings, B", 40, (g["active"] - 2 * GLM54["vocab"] * GLM54["hidden"]) / 1e9),
+    ("loop extra train compute (30B)", 1.10, None),
     ("V4.1 backbone, B", 552, d["backbone"] / 1e9), ("V4.1 Engram, B", 196, d["engram"] / 1e9),
     ("V4.1 prefill, B", 8, d["prefill"] / 1e9), ("V4.1 decode, B", 16, d["decode"] / 1e9),
     ("V4.1 cache, bytes/token", 890, kv_d),
@@ -43,7 +44,7 @@ ROWS = [
     ("GLM base pre-training", "token total, mid-training stages, sparse-attention budget", "GLM-5 report"),
     ("GLM base pre-training", "learning rates of each stage", "GLM-5 report, appendix A"),
     ("GLM base pre-training", "corpus shares by source", None),
-    ("GLM loop conversion", "that it is continued training; about 10% extra compute", "blog"),
+    ("GLM loop conversion", "that it is continued training; about 10% extra compute at 30B", "announcement"),
     ("GLM loop conversion", "token count", None), ("GLM loop conversion", "schedule and data mix", None),
     ("GLM post-training", "GLM-5 stage order, losses, constants", "GLM-5 report"),
     ("GLM post-training", "GLM-5.2 and 5.3 changes", "blogs"), ("GLM post-training", "GLM-5.4's own recipe", None),

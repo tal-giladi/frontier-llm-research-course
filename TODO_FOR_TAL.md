@@ -60,5 +60,7 @@ Unverified: the PaLM section number for z-loss (cited by paragraph).
 ## Module 23 — GLM-5.4 and DeepSeek-V4.1-Flash-1214 (2026-12-25)
 
 - Done: labs for all six lessons and the project (tests pass on CPU); lessons 23.4–23.6 (DeepSeek) with quizzes, in the sidebar after Module 16.
-- Not done: lessons 23.1–23.3 (GLM-5.4), the project page and the module quiz. Writing 23.1 was stopped by an automated safety filter on 2026-12-25; the labs for those lessons exist.
+- Done (2026-12-25, second pass): lessons 23.1-23.3 (GLM-5.4) with quizzes, the project page `projects/module-23-two-model-dossier.md` and the Module 23 quiz (10 questions). Sidebar renumbered (+3 from Module 17 on). Dry-run import: 100 lessons, 0 problems.
+- Sources: GLM-5.4 HF card/config/LICENSE, docs.z.ai GLM-5.4 page, SGLang cookbook, vLLM recipe, GLM-5 report, GLM-5.2 blog, GLM-5.3 card. z.ai/blog pages render empty to fetchers; the Transformers `glm_loop` source was not reachable (404) on 2026-12-25, so the damp-gate formula and the single softmax over both banks are labelled as inferred in 23.1. Re-check when the code is public.
+- Fixed: the project script listed 42B active and 56B compute-equivalent as published GLM-5.4 figures; no source states them. It now grades 744B (SGLang cookbook) and GLM-5's 40B active without embeddings; 55.5B applied is shown as our derivation. GLM-5.4's exact release date is not stated in any source read (research log: announced 2026-11-23).
 - Loop toy result (convert.py, 8 seeds): at equal compute, the gated loop scores 0.016 ± 0.005 below simply training the plain model longer; gated vs overwrite ties. A negative result for lesson 23.2.

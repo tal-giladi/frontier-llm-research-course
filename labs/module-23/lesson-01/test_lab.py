@@ -23,9 +23,9 @@ def test_one_layer_matches_the_released_tensors():
 def test_ledger_reproduces_published_totals():
     t = lab.ledger(GLM54)
     assert (t["layers"], t["applied_layers"]) == (78, 106)
-    assert t["stored"] / 1e9 == pytest.approx(744, abs=1.5)      # published: about 744B
-    assert t["active"] / 1e9 == pytest.approx(42, abs=1.5)       # published: about 42B
-    assert t["applied"] / 1e9 == pytest.approx(56, abs=1.5)      # published: about 56B
+    assert t["stored"] / 1e9 == pytest.approx(744, abs=1.5)      # SGLang cookbook: 744B
+    assert t["active"] / 1e9 == pytest.approx(42, abs=1.5)       # ours, with embeddings; GLM-5 report: 40B without them
+    assert t["applied"] / 1e9 == pytest.approx(56, abs=1.5)      # applied with the loop; not a published figure
 
 
 def test_kv_loop_bank_is_constant():
